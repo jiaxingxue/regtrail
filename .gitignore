@@ -11,3 +11,5 @@ coverage/
 data/
 .forge/
 *.tsbuildinfo
+
+!packages/runner/demo/data/

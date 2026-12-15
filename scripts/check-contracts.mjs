@@ -19,7 +19,8 @@ for (const a of actions.actions) {
   keys.add(a.key);
   if (!a.gateway?.path?.startsWith('/api/')) throw new Error(`action ${a.key} must call /api/*`);
   for (const [name, i] of Object.entries(a.inputs)) {
-    if (!['string', 'integer', 'number', 'boolean'].includes(i.type)) throw new Error(`action ${a.key} input ${name} bad type`);
+    if (!['string', 'integer', 'number', 'boolean'].includes(i.type))
+      throw new Error(`action ${a.key} input ${name} bad type`);
   }
 }
 console.log('✓ contracts/actions.json:', [...keys].join(', '));

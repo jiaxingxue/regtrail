@@ -164,7 +164,7 @@ export interface TestScope {
   period: Period | null;
   /** Radar horizon in business days (kind 'radar'), default 2. */
   withinBusinessDays?: number;
-  /** Seeded sample for judgment rules (RE6). */
+  /** Seeded sample for judgment rules (RE6). seed '' or size 0 = default (first 12 hex of populationQueryHash, size 25). */
   sample?: { size: number; seed: string };
 }
 
@@ -446,7 +446,8 @@ export interface ContextPack {
   generatedAt: IsoDateTime;
   item: JiraItemRef & { kind: 'test-request' | 'issue' | 'mra' | 'radar' | 'other' };
   rule: (Pick<RuleMeta, 'ruleId' | 'title' | 'citation' | 'citationUrl'> & { rulePackVersion: string }) | null;
-  procedure: { title: string; url: string; source: 'confluence' | 'citation' };
+  /** Confluence procedure page linked to the rule (read via api.atlassian.com/ex/confluence/<cloudId>), else the eCFR citation. */
+  procedure: { title: string; url: string; source: 'confluence' | 'citation'; lastUpdated: IsoDate | null };
   owners: {
     role: 'requester' | 'assignee' | 'reporter' | 'partner-ops' | 'testing-owner';
     accountId: string | null;
@@ -480,6 +481,10 @@ export type ErrorCode =
   | 'RUNNER_OFFLINE'
   | 'RUNNER_TIMEOUT'
   | 'SIGNATURE_INVALID'
+  | 'SCOPE_MISMATCH'
+  | 'RESULT_HASH_MISMATCH'
+  | 'ATTESTATION_INVALID'
+  | 'LEASE_LOST'
   | 'JIRA_ERROR'
   | 'INTERNAL';
 

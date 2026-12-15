@@ -2,12 +2,13 @@
 // Also enforces RegTrail invariants: app.id, remote key/baseUrl, scopes decided in Wave 0.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import YAML from 'yaml';
 import Ajv from 'ajv';
 
 const require = createRequire(import.meta.url);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = YAML.parse(fs.readFileSync(path.join(root, 'app/manifest.yml'), 'utf8'));
 let errors = 0;
 const fail = (m) => {

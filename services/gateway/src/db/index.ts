@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 export type Db = Database.Database;
 
@@ -21,7 +22,7 @@ export function resolveSchemaPath(env: Record<string, string | undefined> = proc
   } catch {
     // fall through to the directory walk
   }
-  let dir = path.dirname(new URL(import.meta.url).pathname);
+  let dir = path.dirname(fileURLToPath(import.meta.url));
   for (let i = 0; i < 8; i++) {
     const p = path.join(dir, 'contracts', 'sql-schema.sql');
     if (fs.existsSync(p)) return p;

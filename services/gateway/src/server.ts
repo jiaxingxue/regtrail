@@ -3,6 +3,8 @@
  * Wires the REAL @regtrail/rules, @regtrail/runner (startRunner + error classes) and @regtrail/runner/demo.
  * Tests use fakes through createGateway(config, deps) instead.
  */
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { rules } from '@regtrail/rules';
 import { GatewayHttpError, LeaseLostError, RUNNER_VERSION, RunnerAuthError, startRunner } from '@regtrail/runner';
 import { createDemoConnector } from '@regtrail/runner/demo';
@@ -66,7 +68,8 @@ export async function main(): Promise<void> {
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-const isMain = !!process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+// pathToFileURL handles Windows paths (C:\\...) that a plain `file://` prefix would mangle.
+const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   main().catch((e) => {
     console.error(JSON.stringify({ level: 'error', msg: 'gateway failed to start', ...errFields(e) }));

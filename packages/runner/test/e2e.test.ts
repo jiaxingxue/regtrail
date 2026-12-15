@@ -78,6 +78,39 @@ describe('runner against a local (fake) gateway', () => {
     expect(JSON.stringify(gw.results[0])).not.toContain('KST-a00000');
   });
 
+  it('works with the real @regtrail/rules evaluate (gateway recomputes resultHash)', async () => {
+    const { rules } = await import('@regtrail/rules');
+    const reg = await register({
+      gatewayUrl: gw.url,
+      registrationToken: gw.registrationToken,
+      name: 'Kestrel runner (test)',
+      attestation: 'partner-attested',
+      connector: 'files',
+    });
+    gw.enqueue(makeJob());
+    const handle = startRunner({
+      source: new HttpJobSource({ gatewayUrl: gw.url, runnerId: reg.runnerId, runnerKey: reg.runnerKey }),
+      connector: createFilesConnector({ disputesPath: path.join(dir, 'disputes.csv') }),
+      identity: {
+        runnerId: reg.runnerId,
+        runnerName: 'Kestrel runner (test)',
+        attestation: 'partner-attested',
+        version: '1.0.0',
+      },
+      runnerKey: reg.runnerKey,
+      evaluate: rules.evaluate,
+      idleDelayMs: 10,
+    });
+    await waitFor(() => gw.results.length === 1 || gw.failures.length === 1);
+    await handle.stop();
+    expect(gw.failures).toEqual([]);
+    expect(gw.rejected).toEqual([]);
+    const c = gw.results[0]!.result.computation;
+    expect(c.rowCount).toBe(25);
+    expect(c.rulePackVersion).toMatch(/^regE-1005.11@/);
+    expect(c.rules.map((r) => r.ruleId)).toContain('RE2');
+  });
+
   it('a tampered result is rejected by the gateway (422) and the runner reports it', async () => {
     const reg = await register({
       gatewayUrl: gw.url,
@@ -178,7 +211,6 @@ describe('regtrail-runner CLI', () => {
     const ac = new AbortController();
     const started = runCli(['start', '--config', 'runner.config.json'], {
       ...io,
-      evaluate: stubEvaluate,
       signal: ac.signal,
     });
     await waitFor(() => gw.results.length === 1);

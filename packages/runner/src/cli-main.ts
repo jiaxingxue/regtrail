@@ -2,6 +2,7 @@ import { chmod, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import type { AttestationLabel, DataConnector, RulesApi } from '@regtrail/contracts';
+import { rules } from '@regtrail/rules';
 import { createFilesConnector } from './connectors/files.js';
 import { createPostgresConnector } from './connectors/postgres.js';
 import { RunnerAuthError, safeErrorMessage } from './errors.js';
@@ -157,20 +158,6 @@ async function buildConnector(s: ConnectorSettings, env: Record<string, string |
   return mod.createDemoConnector(s.seed ? { seed: s.seed } : {});
 }
 
-async function loadEvaluate(): Promise<RulesApi['evaluate']> {
-  let mod: { rules?: RulesApi };
-  try {
-    mod = (await import('@regtrail/rules')) as unknown as typeof mod;
-  } catch {
-    mod = {};
-  }
-  if (!mod.rules || typeof mod.rules.evaluate !== 'function') {
-    throw new UsageError('@regtrail/rules is not available (rules.evaluate missing); rebuild the runner');
-  }
-  const rules = mod.rules;
-  return (job, data, opts) => rules.evaluate(job, data, opts);
-}
-
 async function readConfig(p: string): Promise<RunnerConfigFile> {
   let text: string;
   try {
@@ -244,7 +231,7 @@ async function cmdStart(values: Record<string, string | boolean | undefined>, io
     : undefined;
   const settings = connectorFromFlags(values, base, (p) => path.resolve(cwd, p));
   const connector = await buildConnector(settings, env);
-  const evaluate = io.evaluate ?? (await loadEvaluate());
+  const evaluate = io.evaluate ?? ((job, data, o) => rules.evaluate(job, data, o));
   const logger = consoleLogger(io);
   const source = new HttpJobSource({
     gatewayUrl: cfg.gatewayUrl,

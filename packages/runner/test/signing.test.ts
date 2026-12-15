@@ -148,3 +148,16 @@ describe('signRequest / verifyRequestSignature', () => {
     ).toBe(true);
   });
 });
+
+describe('canonicalJson parity with @regtrail/rules', () => {
+  it('produces byte-identical output', async () => {
+    const { rules } = await import('@regtrail/rules');
+    const samples: unknown[] = [
+      { b: 1, a: [1, 'x', null, undefined, { d: true, c: -0.5 }], z: undefined, '10': 'n', '2': 'm' },
+      'plain',
+      [new Date('2026-12-15T00:00:00.000Z'), NaN, Infinity],
+      sampleResult(),
+    ];
+    for (const s of samples) expect(canonicalJson(s)).toBe(rules.canonicalJson(s));
+  });
+});

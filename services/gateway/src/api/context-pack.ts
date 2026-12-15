@@ -336,7 +336,16 @@ export async function buildContextPack(
     const kri = partner?.kris.find((k) => k.ruleId === rule.ruleId);
     const lastTest = related.find((r) => r.kind === 'test' && r.status === 'completed' && r.result);
     const lastTestFail = lastTest?.result?.rules.find((x) => x.ruleId === rule.ruleId && x.fail > 0);
-    if (approved && !lookbackRun) {
+    const lookbackSinceApproval =
+      approved &&
+      related.some(
+        (r) =>
+          r.kind === 'lookback' &&
+          r.issueKey === issueKey &&
+          r.createdAt >= approved.createdAt &&
+          r.status !== 'failed',
+      );
+    if (approved && !lookbackSinceApproval) {
       recommendation = {
         step: 'Assign to RegTrail Test Runner to run the lookback',
         reason: `Lookback scope approved (${approved.value}) on ${approved.createdAt.slice(0, 10)}; no lookback run on record yet`,

@@ -266,7 +266,11 @@ export async function loadDemo(ctx: GatewayContext, forge: ForgeContext): Promis
       try {
         assertInSpace(settings, from);
         assertInSpace(settings, to);
-        await client.linkIssues(from, to, l.type);
+        const cur = await client.getIssue(from, ['issuelinks']);
+        const links =
+          (cur.fields.issuelinks as { inwardIssue?: { key: string }; outwardIssue?: { key: string } }[]) ?? [];
+        if (!links.some((x) => x.inwardIssue?.key === to || x.outwardIssue?.key === to))
+          await client.linkIssues(from, to, l.type);
         ctx.repos.jiraItems.upsert(tenantId, dedupeKey, `${from}>${to}`, null, ctx.now().toISOString());
       } catch (e) {
         logRemoteFailure(ctx, 'demo link', e, { from, to });

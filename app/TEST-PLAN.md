@@ -1,0 +1,132 @@
+# RegTrail Forge app: manual test plan (WP6)
+
+For Chris, on `https://one-atlas-kcud.atlassian.net`, after the WP5 gateway and this app version are deployed.
+Each step lists what to do and what you should see. If a step fails, add a note to `NEEDS-AGENTS.md` with the step
+number, what you saw and the `forge logs` lines.
+
+## 0. Deploy (PowerShell, one command per line)
+
+```powershell
+cd regtrail
+git pull
+npm ci
+npm run build
+cd app
+forge lint
+forge deploy --approve SYSTEM_USER_CHANGE_RULE
+forge install --upgrade --product jira --site one-atlas-kcud.atlassian.net
+forge install --product confluence --site one-atlas-kcud.atlassian.net
+```
+
+- `npm run build` builds `contracts/dist`, which the app's TypeScript imports types from.
+- `forge lint` should report no errors. Paste any warnings into `NEEDS-AGENTS.md`.
+- The Confluence install is only needed once.
+- In Rovo Studio, open Agents, then RegTrail Assistant, then Surfaces, and check that **Work items** is ON. This is a Studio setting, not a manifest setting.
+
+Keep logs open in a second PowerShell window:
+
+```powershell
+cd regtrail\app
+forge logs --tail
+```
+
+## 1. K7 re-check: built-in Assistant assigned to a fresh work item (the paused-session bug)
+
+1. In space RT, create a new Task with the summary `Test RE2 provisional credit for Kestrel since Dec 1`. Don't reuse RT-2.
+2. Assign it to **RegTrail Assistant**.
+   - **Expected:** the agent session asks you to confirm **Run compliance test**, showing the work item key (the new key) and the summary as the request.
+3. Click **Confirm**.
+   - **Expected (forge logs):** `action dispatch key=run-test moduleKey=… inputs=request,issueKey` and then `gateway POST /api/run -> 202`.
+   - **Write down the `moduleKey=` value.** If it shows the action key (`run-test`), the shared `action-fn` dispatch is reliable. If it shows anything else, tell the coordinator.
+4. **Expected (agent session):** one or two lines, for example `Run R-… queued: RE2 · Kestrel Card · 2026-12-01 to …. The result will be posted as a comment on RT-…`. The session ends normally.
+   - **FAIL** if the session says "RegTrail Assistant is paused — I couldn't finish working because of a technical problem on my end".
+   - **FAIL** if the agent calls get-run or any other action.
+5. Within about a minute, a public comment from "RegTrail" appears on the work item. It shows the run ID, rule IDs, the eCFR citation link, the rule-pack version, the result hash, the attestation label and the "Not legal advice" footer.
+6. Repeat with an ambiguous summary, for example `Test RE2 since Dec 1` (no partner).
+   - **Expected:** the agent asks "Which partner? …" and lists the options exactly as given.
+   - **Expected:** no run is created until you answer.
+
+## 2. Rovo Chat with RegTrail Assistant
+
+Open Rovo Chat and pick **RegTrail Assistant** in the agent switcher.
+
+1. Ask `Test RE2 for Kestrel since Dec 1`, then Confirm.
+   - **Expected:** a reply with the run ID and the queued status.
+2. Ask `What's the result of <run ID>?`
+   - **Expected:** status `completed`, per-rule pass rates with citations, up to 5 tokenized exception refs (KST-…), the result hash, the rule-pack version and the "Not legal advice" footer.
+   - **Expected:** no names or account numbers anywhere.
+3. Ask `Which partners breached a KRI this month?`
+   - **Expected:** one line per partner, giving the risk tier and each breached rule with its value and threshold, plus the as-of time.
+4. Ask `What is due on the Deadline Radar?`
+   - **Expected:** a count by partner and rule, and tokenized refs with their due dates.
+5. Ask `Explain RE3`.
+   - **Expected:** the title, summary, citation `12 CFR 1005.11(c)(2)(ii)` with its eCFR link, and the rule-pack version.
+6. Ask `Show the context pack for ISS-7`.
+   - **Expected:** the rule, procedure page, risk tier, repeat finding (MRA-3) and the recommended next step.
+7. Ask `Record severity high on ISS-7` without giving a rationale.
+   - **Expected:** the agent asks for a rationale and does not record anything yet.
+   - After you give a rationale and Confirm, **expected:** "Decision recorded …" with the ledger hash, plus a comment on ISS-7.
+8. Gateway down (optional): run `fly machine list -a regtrail-gw-chris`, then `fly machine stop <id> -a regtrail-gw-chris`, then ask about partner KRIs.
+   - **Expected:** "RegTrail gateway unavailable (…)" in one sentence. No crash and no invented numbers.
+   - Restart the gateway with `fly machine start <id> -a regtrail-gw-chris`.
+
+## 3. RegTrail Hub (Apps, then RegTrail Hub)
+
+1. **Expected:** the page shows a spinner first. Then you see:
+   - the Partner KRIs table (Breach/OK lozenges and a risk-tier lozenge per partner);
+   - a "Trend (monthly pass rate)" chart and the same data in a table below it (the table must always appear);
+   - the Deadline Radar counts and items (tokenized refs only);
+   - Recent runs (status, run ID, short result hash, attestation);
+   - "Data as of … · monitor run R-…".
+2. **Expected:** a **Synthetic demo data** lozenge next to the title while the embedded demo runner is active.
+3. Type `test RE2 for Kestrel since Dec 1` in Run now and click Run.
+   - **Expected:** a green "Run R-… queued" message.
+   - After you click **Refresh**, the run appears in Recent runs.
+4. Type `test RE2 since Dec 1` (no partner) in Run now.
+   - **Expected:** a blue box with the question and one button per option.
+   - Click **Kestrel**. **Expected:** the run is queued.
+5. Stop the gateway and click **Refresh**.
+   - **Expected:** a yellow "RegTrail gateway unavailable" banner. The page doesn't crash.
+6. If you can stop the demo runner (Admin, then Demo runner off) and leave no other runner online:
+   - **Expected:** a yellow "No runner online" banner.
+7. If the LineChart doesn't render (U3 in NEEDS-CHRIS), note it.
+   - **Expected:** the trend table still appears.
+
+## 4. Issue panel on ISS-7
+
+Open ISS-7 ("Late provisional credit – Kestrel") and open the **RegTrail** panel.
+
+1. **Expected:**
+   - Context Pack: the rule RE2 with an eCFR link, and the procedure link (Confluence "Reg E Dispute Procedure" with its last-updated date, or "Regulation citation" if Confluence isn't set up);
+   - owners;
+   - Kestrel Card with its risk-tier lozenge and KRIs;
+   - a Repeat finding lozenge (MRA-3) and the open MRA-3 link;
+   - prior runs, the decision log and a "Recommended: …" box.
+2. **Expected (Latest run for this item):** the summary text, a rules table, exception refs and the result hash. Or the text "No runs for this work item yet".
+3. Click Set severity, then **high**. Leave the rationale empty.
+   - **Expected:** the Record button is disabled and a "rationale is required" message shows.
+   - Type a rationale and click Record. **Expected:** a green "Decision recorded … (ledger …)" message, the decision log refreshes, and a comment appears on ISS-7.
+4. Click Accept risk, then **accepted**, and type a rationale without an expiry date.
+   - **Expected:** the button stays disabled with an expiry message.
+   - Pick a date in the future and click Record. **Expected:** the decision is recorded with that expiry date.
+5. Click Escalate, then **committee**, and Approve lookback scope, then **approved**.
+   - **Expected:** both are recorded the same way.
+
+## 5. Admin page (Jira settings, then Apps, then RegTrail Admin)
+
+1. **Expected:** a yellow "Not legal advice: validate rule packs with your compliance team." notice is visible at the top.
+2. Click **Load demo scenario**.
+   - **Expected:** a green message and a table listing the created or existing items (Test Requests, ISS-7, MRA-3, procedure reference, 3 Confluence pages), plus the monitor run and radar sweep IDs.
+   - Click it a second time. **Expected:** everything shows as `existing`.
+3. Under Runners:
+   - **Expected:** the embedded demo runner shows as `online` with attestation `demo`, and it has no Revoke button.
+   - Create a runner `Kestrel laptop` for Kestrel, `partner-attested`. **Expected:** the register command shows once.
+   - Run that command on the laptop and click **Refresh**. **Expected:** the runner shows as online.
+   - Click **Revoke**. **Expected:** the runner status becomes revoked.
+4. Change the RE2 threshold to `97.5` and click **Save settings**.
+   - **Expected:** "Settings saved."
+   - Reload the page. **Expected:** the field shows `97.5`.
+   - Enter `150`. **Expected:** a validation error.
+5. **Expected (calendar table):** the holidays in the next 12 months, for example 2026-12-25 Christmas Day.
+
+Not legal advice: validate rule packs with your compliance team.

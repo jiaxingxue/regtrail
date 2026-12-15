@@ -26,17 +26,20 @@ export function disputeAsOf(s: ScheduledCase, at: LocalInstant): DisputeCase | n
   const completedVisible = visible(c.investigationCompletedDate, m, at);
   const resultsVisible = completedVisible && visible(c.resultsNoticeDate, m, at);
   const correctionVisible = completedVisible && visible(c.correctionDate, m, at);
+  const confVisible = visible(c.writtenConfirmationReceivedDate, m, at);
   const allDone =
     completedVisible &&
     (c.provisionalCreditDate === null || pcVisible) &&
     (c.provisionalCreditNoticeDate === null || pcNoticeVisible) &&
     (c.resultsNoticeDate === null || resultsVisible) &&
-    (c.correctionDate === null || correctionVisible);
+    (c.correctionDate === null || correctionVisible) &&
+    (c.writtenConfirmationReceivedDate === null || confVisible);
   const rootVisible =
     s.rootCauseDay !== null && (s.rootCauseDay < at.day || (s.rootCauseDay === at.day && m <= at.minute));
   if (allDone && rootVisible === (c.rootCauseCode !== null)) return c;
   return {
     ...c,
+    writtenConfirmationReceivedDate: confVisible ? c.writtenConfirmationReceivedDate : null,
     provisionalCreditDate: pcVisible ? c.provisionalCreditDate : null,
     provisionalCreditAmountCents: pcVisible ? c.provisionalCreditAmountCents : null,
     provisionalCreditNoticeDate: pcNoticeVisible ? c.provisionalCreditNoticeDate : null,

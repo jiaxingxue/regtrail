@@ -10,7 +10,7 @@ export interface CaseBase {
   amountCents: number;
   /** Notice received (always a business day in the demo). */
   notice: DayNum;
-  /** Notice within 30 days of account opening (12 CFR 1005.11(c)(4)). */
+  /** New account: the disputed transfer occurred within 30 days after the first deposit (12 CFR 1005.11(c)(3)). */
   isNew: boolean;
 }
 
@@ -219,6 +219,38 @@ export function buildCase(
     }
   }
 
+  // --- v1.1 fields (drawn last, so every earlier draw — and every v1.0 number — is unchanged) ------------------
+  // First deposit: on the opening day or a few days later, never after the disputed transfer. New accounts stay new
+  // (transfer 1..21 days after opening → within 30 days of the first deposit); established ones stay > 30 days.
+  const firstDeposit =
+    opened +
+    Math.min(
+      rng.weighted<number>([
+        [0, 60],
+        [1, 20],
+        [2, 10],
+        [3, 10],
+      ]),
+      transaction - opened,
+    );
+  // Written confirmation of oral notices (1005.11(b)(2), (c)(2)(i)(A)). The exception (confirmation requested and not
+  // received within 10 business days) is only given to compliant, established-account cases: their provisional
+  // credit or determination is always within 10 business days, so it never changes an RE2 outcome or radar item.
+  let confRequested: boolean | null = null;
+  let confReceived: DayNum | null = null;
+  if (channel === 'oral') {
+    confRequested = rng.chance(0.4);
+    if (confRequested) {
+      const lateOk = !isNew && !flaggedProfile(profile) && !profile.deniedUntimely;
+      const r = rng.next();
+      if (lateOk && r < 0.1)
+        confReceived = null; // never received
+      else if (lateOk && r < 0.2)
+        confReceived = addBusinessDays(notice, rng.int(11, 15)); // received late
+      else confReceived = addBusinessDays(notice, rng.int(2, 9));
+    }
+  }
+
   const events = [pc, pcNotice, completed, results, correction].filter((d): d is DayNum => d !== null);
   const lastEvent = events.length ? Math.max(...events) : notice;
   const rootCauseDay = profile.rootCause ? (profile.pcLateBd !== undefined && pc !== null ? pc : lastEvent) : null;
@@ -233,6 +265,9 @@ export function buildCase(
     noticeReceivedDate: isoDate(notice),
     noticeChannel: channel,
     accountOpenedDate: isoDate(opened),
+    firstDepositDate: isoDate(firstDeposit),
+    writtenConfirmationRequested: confRequested,
+    writtenConfirmationReceivedDate: iso(confReceived),
     timelineApplied,
     provisionalCreditDate: iso(pc),
     provisionalCreditAmountCents: pc === null ? null : base.amountCents,
@@ -247,7 +282,12 @@ export function buildCase(
     status: completed === null ? 'open' : 'closed',
     rootCauseCode: profile.rootCause ?? null,
   };
-  const flagged =
+  const flagged = flaggedProfile(profile);
+  return { c: Object.freeze(c), noticeMinute, eventMinute, rootCauseDay, flagged };
+}
+
+function flaggedProfile(profile: Profile): boolean {
+  return (
     profile.pcLateBd !== undefined ||
     profile.pcAtBd !== undefined ||
     profile.pcNotice !== undefined ||
@@ -257,8 +297,8 @@ export function buildCase(
     profile.deniedUntimely !== undefined ||
     profile.timeline !== undefined ||
     profile.re6Fail === true ||
-    profile.withdrawn === true;
-  return { c: Object.freeze(c), noticeMinute, eventMinute, rootCauseDay, flagged };
+    profile.withdrawn === true
+  );
 }
 
 // --- base attribute distributions -------------------------------------------------------------

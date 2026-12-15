@@ -7,10 +7,11 @@ export type Check = 'pass' | 'fail' | 'n/a' | 'pending';
 
 const D = (s: string | null): DayNum | null => (s === null ? null : dayNum(s));
 
+/** New account: transfer within 30 calendar days after the first deposit (12 CFR 1005.11(c)(3)(i), (c)(3)(ii)(C)). */
 export function isNewAccount(c: DisputeCase): boolean {
-  const n = D(c.noticeReceivedDate);
-  const o = D(c.accountOpenedDate);
-  return n !== null && o !== null && n - o <= 30;
+  const t = D(c.transactionDate);
+  const f = D(c.firstDepositDate);
+  return t !== null && f !== null && t - f >= 0 && t - f <= 30;
 }
 
 export function notCovered(c: DisputeCase): boolean {

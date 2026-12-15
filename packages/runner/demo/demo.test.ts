@@ -112,8 +112,8 @@ describe('history generator', () => {
     expect(ha).toBe(hb);
     const viaApi = generateHistory();
     expect(sha256Hex(canonicalJson({ d: viaApi.disputes, c: viaApi.complaints }))).toBe(ha);
-    // Pinned for generator version 1.0.0 — bump DEMO_GENERATOR_VERSION and this hash together.
-    expect(DEMO_GENERATOR_VERSION).toBe('1.0.0');
+    // Pinned for generator version 1.1.0 — bump DEMO_GENERATOR_VERSION and this hash together.
+    expect(DEMO_GENERATOR_VERSION).toBe('1.1.0');
     expect(ha).toBe(GOLDEN_HASH);
   });
 
@@ -186,6 +186,37 @@ describe('history generator', () => {
     }
     const types = new Set(disputes.filter((c) => c.partnerId === 'pinecone').map((c) => c.transferType));
     expect(types.has('p2p')).toBe(true);
+  });
+
+  it('v1.1 fields: first deposit on/after opening and before the transfer; written confirmation only for oral notices', () => {
+    const { disputes } = generateHistory();
+    const flagged = new Set(PLANTED_FAILURES.flatMap((f) => f.refs));
+    let exceptionCases = 0;
+    for (const c of disputes) {
+      expect(c.firstDepositDate! >= c.accountOpenedDate!).toBe(true);
+      expect(c.firstDepositDate! <= c.transactionDate).toBe(true);
+      if (c.noticeChannel !== 'oral') {
+        expect(c.writtenConfirmationRequested).toBeNull();
+        expect(c.writtenConfirmationReceivedDate).toBeNull();
+        continue;
+      }
+      expect(typeof c.writtenConfirmationRequested).toBe('boolean');
+      if (!c.writtenConfirmationRequested) expect(c.writtenConfirmationReceivedDate).toBeNull();
+      const n = dayNum(c.noticeReceivedDate!);
+      const got = c.writtenConfirmationReceivedDate;
+      const late = c.writtenConfirmationRequested && (got === null || dayNum(got) > addBusinessDays(n, 10));
+      if (!late) continue;
+      // Written-confirmation exception cases are compliant established-account cases only, so the exception never
+      // changes an RE2 outcome (provisional credit or determination is within 10 business days anyway).
+      exceptionCases++;
+      expect(isNewAccount(c)).toBe(false);
+      expect(flagged.has(c.caseRef)).toBe(false);
+      const pc = c.provisionalCreditDate ? dayNum(c.provisionalCreditDate) : null;
+      const done = c.investigationCompletedDate ? dayNum(c.investigationCompletedDate) : null;
+      const due = addBusinessDays(n, 10);
+      expect((pc !== null && pc <= due) || (done !== null && done <= due)).toBe(true);
+    }
+    expect(exceptionCases).toBeGreaterThan(100);
   });
 
   it('is mostly compliant outside the planted windows (97–99.5% on time)', () => {
@@ -635,4 +666,4 @@ export const PLANTED_FAILURES: readonly PlantedFailure[] = ${JSON.stringify(list
 `;
 }
 
-const GOLDEN_HASH = '4e5ec30289571926d766e70ebdb9c220595e43283bade3c44b6d44056547b273';
+const GOLDEN_HASH = '682f20cb11e908e5f6f4552eade04812dd62ea399e361a96092c5fd6bd38da1a';

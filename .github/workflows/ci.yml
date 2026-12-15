@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**', 'wp*/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: regtrail
+          POSTGRES_PASSWORD: regtrail
+          POSTGRES_DB: regtrail_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U regtrail"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Synthetic CI-only database; not a secret.
+      REGTRAIL_TEST_PG_URL: postgres://regtrail:regtrail@localhost:5432/regtrail_test
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run check:manifest
+      - run: npm run check:contracts
+      - run: npm test
+
+  docker:
+    name: Gateway Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build gateway image
+        run: |
+          if [ -f services/gateway/Dockerfile ]; then
+            docker build -f services/gateway/Dockerfile -t regtrail-gateway:ci .
+          else
+            echo "services/gateway/Dockerfile not present yet; skipping"
+          fi
+
+  deploy:
+    name: Deploy gateway to Fly (optional)
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when FLY_API_TOKEN is not configured
+        if: env.FLY_API_TOKEN == ''
+        run: echo "FLY_API_TOKEN secret not set; skipping deploy."
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != '' && hashFiles('services/gateway/fly.toml') != ''
+      - name: fly deploy
+        if: env.FLY_API_TOKEN != '' && hashFiles('services/gateway/fly.toml') != ''
+        run: flyctl deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile --remote-only .

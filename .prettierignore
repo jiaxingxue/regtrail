@@ -1,0 +1,7 @@
+spike-kit/
+test/fixtures/
+docs/design/
+**/dist/
+coverage/
+package-lock.json
+*.md

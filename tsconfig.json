@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "contracts"
+    },
+    {
+      "path": "packages/rules"
+    },
+    {
+      "path": "packages/runner"
+    },
+    {
+      "path": "services/gateway"
+    }
+  ]
+}

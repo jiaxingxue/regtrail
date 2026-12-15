@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://regtrail.dev/contracts/population.schema.json",
+  "title": "RegTrail canonical population (runner-side only; never leaves the runner)",
+  "description": "Connectors (files, postgres, demo) map source rows to these records via a mapping file. Rejected: any column that looks like a name, PAN (13-19 digit card number), account number or email.",
+  "type": "object",
+  "required": ["disputes", "complaints"],
+  "additionalProperties": false,
+  "$defs": {
+    "date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "partnerId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "dispute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caseRef",
+        "partnerId",
+        "transferType",
+        "amountCents",
+        "transactionDate",
+        "statementSentDate",
+        "noticeReceivedDate",
+        "noticeChannel",
+        "accountOpenedDate",
+        "timelineApplied",
+        "provisionalCreditDate",
+        "provisionalCreditAmountCents",
+        "provisionalCreditNoticeDate",
+        "investigationCompletedDate",
+        "determination",
+        "disposition",
+        "resultsNoticeDate",
+        "correctionDate",
+        "writtenExplanationSent",
+        "documentRightsNoticeSent",
+        "status",
+        "rootCauseCode"
+      ],
+      "properties": {
+        "caseRef": { "type": "string", "pattern": "^[A-Z]{3}-[0-9a-f]{6,12}$" },
+        "partnerId": { "$ref": "#/$defs/partnerId" },
+        "transferType": { "enum": ["pos-debit", "atm", "p2p", "ach", "prepaid", "foreign-initiated", "other"] },
+        "amountCents": { "type": "integer", "minimum": 0 },
+        "transactionDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "statementSentDate": { "$ref": "#/$defs/date" },
+        "noticeReceivedDate": { "$ref": "#/$defs/date" },
+        "noticeChannel": { "enum": ["oral", "written", null] },
+        "accountOpenedDate": { "$ref": "#/$defs/date" },
+        "timelineApplied": { "enum": ["standard", "extended", null] },
+        "provisionalCreditDate": { "$ref": "#/$defs/date" },
+        "provisionalCreditAmountCents": { "type": ["integer", "null"], "minimum": 0 },
+        "provisionalCreditNoticeDate": { "$ref": "#/$defs/date" },
+        "investigationCompletedDate": { "$ref": "#/$defs/date" },
+        "determination": { "enum": ["error", "no-error", "pending", null] },
+        "disposition": { "enum": ["corrected", "denied-no-error", "denied-untimely", "withdrawn", "open", null] },
+        "resultsNoticeDate": { "$ref": "#/$defs/date" },
+        "correctionDate": { "$ref": "#/$defs/date" },
+        "writtenExplanationSent": { "type": ["boolean", "null"] },
+        "documentRightsNoticeSent": { "type": ["boolean", "null"] },
+        "status": { "enum": ["open", "closed"] },
+        "rootCauseCode": { "type": ["string", "null"], "maxLength": 40 }
+      }
+    },
+    "complaint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complaintRef",
+        "partnerId",
+        "receivedDate",
+        "firstResponseDate",
+        "firstResponseType",
+        "finalResponseDate",
+        "linkedCaseRef",
+        "issueCategory",
+        "status"
+      ],
+      "properties": {
+        "complaintRef": { "type": "string", "pattern": "^CMP-[0-9a-f]{6,12}$" },
+        "partnerId": { "$ref": "#/$defs/partnerId" },
+        "receivedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "firstResponseDate": { "$ref": "#/$defs/date" },
+        "firstResponseType": { "enum": ["closed", "in-progress", null] },
+        "finalResponseDate": { "$ref": "#/$defs/date" },
+        "linkedCaseRef": { "type": ["string", "null"], "pattern": "^[A-Z]{3}-[0-9a-f]{6,12}$" },
+        "issueCategory": { "type": "string", "maxLength": 80 },
+        "status": { "enum": ["open", "closed"] }
+      }
+    }
+  },
+  "properties": {
+    "disputes": { "type": "array", "items": { "$ref": "#/$defs/dispute" } },
+    "complaints": { "type": "array", "items": { "$ref": "#/$defs/complaint" } }
+  }
+}

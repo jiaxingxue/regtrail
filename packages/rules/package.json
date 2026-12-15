@@ -1,0 +1,18 @@
+{
+  "name": "@regtrail/rules",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Business-day calendar, cited rule packs, testing math, Deadline Radar, scope grammar. Pure TypeScript: no Forge, DB or network imports.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@regtrail/contracts": "1.0.0"
+  }
+}

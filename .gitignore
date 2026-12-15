@@ -8,3 +8,6 @@ runner.config.json
 *.db
 .DS_Store
 coverage/
+data/
+.forge/
+*.tsbuildinfo

@@ -1,0 +1,316 @@
+# RegTrail Forge app manifest. COORDINATOR-OWNED (scopes, remotes, modules).
+# Scope decision (Wave 0, Dec 15): Jira only, no Confluence scopes. See NEEDS-CHRIS.md "Decisions".
+# Deploy: forge deploy --approve SYSTEM_USER_CHANGE_RULE ; forge install --upgrade (Jira)
+modules:
+  # Remote agent (assignable / @mention / Rovo Chat), A2A 1.0 with push notifications — verified in spike K8/K11.
+  rovo:agentConnector:
+    - key: regtrail-test-runner
+      name: RegTrail Test Runner
+      description: Runs cited, versioned compliance rule packs where the data lives and reports results on the work item.
+      productContexts:
+        - jira
+      conversationStarters:
+        - Test RE2 for Kestrel since Dec 1
+        - Which Pinecone disputes are due in 2 business days?
+        - Scope the lookback for this issue
+      protocols:
+        agent2Agent:
+          version: '1.0'
+          jsonRpcTransport:
+            endpoint: a2a-endpoint
+            pushNotifications: true
+
+  # Built-in Rovo agent with actions (verified in spike K10). Users pick it in the Rovo agent switcher.
+  rovo:agent:
+    - key: regtrail-assistant
+      name: RegTrail Assistant
+      description: Answers compliance testing questions from RegTrail results and context, and starts test runs.
+      prompt: >
+        You are RegTrail Assistant, a compliance-testing assistant for a sponsor bank and its fintech partners.
+        Only report facts returned by your actions; never invent results, numbers, case references or citations.
+        To start a test, call run-test with the user's request and the current work item key if available.
+        If run-test returns status needs-input, ask the user the returned question with the returned options verbatim.
+        For run status or results, call get-run with the run ID. For partner health use get-partner-kris; for
+        upcoming deadlines use get-radar; for open issues and MRAs use list-open-issues; to explain a rule use
+        explain-rule; for decision context on a work item use get-context-pack. Only call record-decision after the
+        user explicitly confirms the decision type, value and rationale. Always include rule IDs, citations, run ID
+        and result hash when they are present, and end with: Not legal advice: validate rule packs with your
+        compliance team.
+      conversationStarters:
+        - Which partners breached a KRI this month?
+        - What is due on the Deadline Radar?
+        - Show the context pack for this work item
+      actions:
+        - run-test
+        - get-run
+        - get-partner-kris
+        - get-radar
+        - list-open-issues
+        - explain-rule
+        - get-context-pack
+        - record-decision
+
+  rovo:skill:
+    - key: regtrail-rege-procedure
+      name: Reg E error-resolution testing procedure
+      source:
+        dir: skills/reg-e-testing
+      dependencies:
+        tools:
+          - run-test
+          - get-run
+          - explain-rule
+          - get-context-pack
+
+  action:
+    - key: run-test
+      name: Run compliance test
+      function: action-fn
+      actionVerb: TRIGGER
+      description: Start a RegTrail compliance test run (Reg E error resolution or CFPB complaint timeliness) from a
+        plain-language request and return the run ID, or the clarifying question if the scope is ambiguous.
+      inputs:
+        request:
+          title: Request
+          type: string
+          required: true
+          description: What to test, in the user's words, e.g. test RE2 for Kestrel since Dec 1.
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key to post the result to, if any.
+    - key: get-run
+      name: Get test run result
+      function: action-fn
+      actionVerb: GET
+      description: Get the status and results of a RegTrail run by run ID (pass rates by rule, exceptions with
+        tokenized refs, citations, result hash).
+      inputs:
+        runId:
+          title: Run ID
+          type: string
+          required: true
+          description: RegTrail run ID, e.g. R-7K2M9QXA.
+    - key: get-partner-kris
+      name: Get partner KRIs
+      function: action-fn
+      actionVerb: GET
+      description: Get key risk indicators (timeliness by rule vs. threshold, risk tier, trend) for one or all fintech
+        partners from the latest monitoring run.
+      inputs:
+        partner:
+          title: Partner
+          type: string
+          required: false
+          description: Partner name or ID (Kestrel, Pinecone, Larkspur). Omit for all.
+    - key: get-radar
+      name: Get deadline radar
+      function: action-fn
+      actionVerb: GET
+      description: List open cases that will miss a regulatory deadline within N business days unless action is taken
+        (tokenized refs only).
+      inputs:
+        partner:
+          title: Partner
+          type: string
+          required: false
+          description: Partner name or ID. Omit for all.
+        withinBusinessDays:
+          title: Within business days
+          type: integer
+          required: false
+          description: Horizon in business days (default 2).
+    - key: list-open-issues
+      name: List open compliance issues
+      function: action-fn
+      actionVerb: GET
+      description: List open RegTrail issues, MRAs and radar items in Jira, optionally for one partner.
+      inputs:
+        partner:
+          title: Partner
+          type: string
+          required: false
+          description: Partner name or ID. Omit for all.
+    - key: explain-rule
+      name: Explain a rule
+      function: action-fn
+      actionVerb: GET
+      description: Explain a RegTrail rule (RE1-RE6, CP1-CP3) - what it checks, its regulation citation and eCFR link,
+        and the rule-pack version.
+      inputs:
+        ruleId:
+          title: Rule ID
+          type: string
+          required: true
+          description: Rule ID such as RE2 or CP1.
+    - key: get-context-pack
+      name: Get context pack
+      function: action-fn
+      actionVerb: GET
+      description: Get the decision context for a work item - rule and citation, procedure, owners, prior runs, open
+        issues and MRAs, decision log, repeat-finding flag and the recommended next step.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, e.g. RT-7.
+    - key: record-decision
+      name: Record a decision
+      function: action-fn
+      actionVerb: CREATE
+      description: Record a human compliance decision (severity, escalation, risk acceptance with expiry, lookback
+        scope approval, closure, retest) on a work item. Only call after the user explicitly confirms the decision.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key.
+        type:
+          title: Decision type
+          type: string
+          required: true
+          description: One of severity, escalate, risk-accept, lookback-scope, closure, retest.
+        value:
+          title: Value
+          type: string
+          required: true
+          description: e.g. high (severity), committee (escalate), approved (lookback-scope).
+        rationale:
+          title: Rationale
+          type: string
+          required: true
+          description: Why, in the user's words.
+        expiresAt:
+          title: Expires on
+          type: string
+          required: false
+          description: YYYY-MM-DD; required for risk-accept.
+
+  function:
+    - key: action-fn
+      handler: index.actionHandler
+    - key: hub-resolver
+      handler: index.hubResolver
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: admin-resolver
+      handler: index.adminResolver
+
+  jira:globalPage:
+    - key: regtrail-hub
+      title: RegTrail Hub
+      resource: hub
+      render: native
+      resolver:
+        function: hub-resolver
+
+  jira:issuePanel:
+    - key: regtrail-panel
+      title: RegTrail
+      icon: resource:static;icon.svg
+      resource: panel
+      render: native
+      resolver:
+        function: panel-resolver
+
+  jira:adminPage:
+    - key: regtrail-admin
+      title: RegTrail Admin
+      resource: admin
+      render: native
+      resolver:
+        function: admin-resolver
+
+  # M3 / M4: scheduled triggers routed straight to the gateway (POST to route.path).
+  scheduledTrigger:
+    - key: monitor-trigger
+      endpoint: monitor-endpoint
+      interval: day
+    - key: radar-trigger
+      endpoint: radar-endpoint
+      interval: hour
+
+  trigger:
+    - key: installed-trigger
+      endpoint: installed-endpoint
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+    - key: uninstalled-trigger
+      endpoint: uninstalled-endpoint
+      events:
+        - avi:forge:uninstalled:app
+
+  endpoint:
+    - key: a2a-endpoint
+      remote: gateway
+      route:
+        path: /a2a/json-rpc
+      auth:
+        appUserToken:
+          enabled: true
+        appSystemToken:
+          enabled: true
+    - key: installed-endpoint
+      remote: gateway
+      route:
+        path: /atlassian/installed
+      auth:
+        appSystemToken:
+          enabled: true
+    - key: uninstalled-endpoint
+      remote: gateway
+      route:
+        path: /atlassian/uninstalled
+    - key: monitor-endpoint
+      remote: gateway
+      route:
+        path: /api/monitor
+      auth:
+        appSystemToken:
+          enabled: true
+    - key: radar-endpoint
+      remote: gateway
+      route:
+        path: /api/radar-sweep
+      auth:
+        appSystemToken:
+          enabled: true
+
+resources:
+  - key: hub
+    path: src/frontend/hub.tsx
+  - key: panel
+    path: src/frontend/panel.tsx
+  - key: admin
+    path: src/frontend/admin.tsx
+  - key: static
+    path: static
+
+remotes:
+  - key: gateway
+    baseUrl: https://regtrail-gw-chris.fly.dev
+    operations:
+      - compute
+    auth:
+      appUserToken:
+        enabled: true
+      appSystemToken:
+        enabled: true
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:app-user-token
+    - read:app-system-token
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/574479d2-293a-4abd-9cfd-382118888bec

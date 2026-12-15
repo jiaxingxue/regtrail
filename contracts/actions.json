@@ -1,0 +1,170 @@
+{
+  "$comment": "Rovo action I/O contracts (COORDINATOR-OWNED). 'inputs' mirror the manifest action inputs. Every action calls the gateway via invokeRemote('gateway', {path, method}) and returns { summary, data } as a JSON string: data = the gateway response VERBATIM, summary = a template built only from data. Actions never invent results. On gateway failure: { summary: 'RegTrail gateway unavailable (<status>). Last known: ...', error }.",
+  "version": "1",
+  "actions": [
+    {
+      "key": "run-test",
+      "name": "Run compliance test",
+      "actionVerb": "TRIGGER",
+      "gateway": { "method": "POST", "path": "/api/run" },
+      "description": "Start a RegTrail compliance test run (Reg E error resolution or CFPB complaint timeliness) from a plain-language request and return the run ID, or the clarifying question if the scope is ambiguous.",
+      "inputs": {
+        "request": {
+          "title": "Request",
+          "type": "string",
+          "required": true,
+          "description": "What to test, in the user's words, e.g. 'test RE2 for Kestrel since Dec 1'."
+        },
+        "issueKey": {
+          "title": "Work item key",
+          "type": "string",
+          "required": false,
+          "description": "The Jira work item key to post the result to, if any."
+        }
+      },
+      "output": "POST /api/run response: { runId, status: 'queued', normalized, runners } or { status: 'needs-input', question, options }"
+    },
+    {
+      "key": "get-run",
+      "name": "Get test run result",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/run/{runId}" },
+      "description": "Get the status and results of a RegTrail run by run ID (pass rates by rule, exceptions with tokenized refs, citations, result hash).",
+      "inputs": {
+        "runId": {
+          "title": "Run ID",
+          "type": "string",
+          "required": true,
+          "description": "RegTrail run ID, e.g. R-7K2M9QXA."
+        }
+      },
+      "output": "GET /api/run/:runId response"
+    },
+    {
+      "key": "get-partner-kris",
+      "name": "Get partner KRIs",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/kris?partner={partner}" },
+      "description": "Get key risk indicators (timeliness by rule vs. threshold, risk tier, trend) for one or all fintech partners from the latest monitoring run.",
+      "inputs": {
+        "partner": {
+          "title": "Partner",
+          "type": "string",
+          "required": false,
+          "description": "Partner name or ID (Kestrel, Pinecone, Larkspur). Omit for all."
+        }
+      },
+      "output": "GET /api/kris response"
+    },
+    {
+      "key": "get-radar",
+      "name": "Get deadline radar",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/radar?partner={partner}&within={withinBusinessDays}" },
+      "description": "List open cases that will miss a regulatory deadline within N business days unless action is taken (tokenized refs only).",
+      "inputs": {
+        "partner": {
+          "title": "Partner",
+          "type": "string",
+          "required": false,
+          "description": "Partner name or ID. Omit for all."
+        },
+        "withinBusinessDays": {
+          "title": "Within business days",
+          "type": "integer",
+          "required": false,
+          "description": "Horizon in business days (default 2)."
+        }
+      },
+      "output": "GET /api/radar response"
+    },
+    {
+      "key": "list-open-issues",
+      "name": "List open compliance issues",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/issues?partner={partner}&includeMras=true" },
+      "description": "List open RegTrail issues, MRAs and radar items in Jira, optionally for one partner.",
+      "inputs": {
+        "partner": {
+          "title": "Partner",
+          "type": "string",
+          "required": false,
+          "description": "Partner name or ID. Omit for all."
+        }
+      },
+      "output": "GET /api/issues response"
+    },
+    {
+      "key": "explain-rule",
+      "name": "Explain a rule",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/rules/{ruleId}" },
+      "description": "Explain a RegTrail rule (RE1-RE6, CP1-CP3): what it checks, its regulation citation and eCFR link, and the rule-pack version.",
+      "inputs": {
+        "ruleId": {
+          "title": "Rule ID",
+          "type": "string",
+          "required": true,
+          "description": "Rule ID such as RE2 or CP1."
+        }
+      },
+      "output": "GET /api/rules/:ruleId response"
+    },
+    {
+      "key": "get-context-pack",
+      "name": "Get context pack",
+      "actionVerb": "GET",
+      "gateway": { "method": "GET", "path": "/api/context-pack?issueKey={issueKey}" },
+      "description": "Get the decision context for a work item: rule and citation, procedure, owners, prior runs, open issues and MRAs, decision log, repeat-finding flag and the recommended next step.",
+      "inputs": {
+        "issueKey": {
+          "title": "Work item key",
+          "type": "string",
+          "required": true,
+          "description": "The Jira work item key, e.g. RT-7."
+        }
+      },
+      "output": "ContextPack"
+    },
+    {
+      "key": "record-decision",
+      "name": "Record a decision",
+      "actionVerb": "CREATE",
+      "gateway": { "method": "POST", "path": "/api/decisions" },
+      "description": "Record a human compliance decision (severity, escalation, risk acceptance with expiry, lookback scope approval, closure, retest) on a work item in the RegTrail decision log. Only call after the user explicitly confirms the decision.",
+      "inputs": {
+        "issueKey": {
+          "title": "Work item key",
+          "type": "string",
+          "required": true,
+          "description": "The Jira work item key."
+        },
+        "type": {
+          "title": "Decision type",
+          "type": "string",
+          "required": true,
+          "description": "One of: severity, escalate, risk-accept, lookback-scope, closure, retest."
+        },
+        "value": {
+          "title": "Value",
+          "type": "string",
+          "required": true,
+          "description": "e.g. high (severity), committee (escalate), approved (lookback-scope)."
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string",
+          "required": true,
+          "description": "Why, in the user's words."
+        },
+        "expiresAt": {
+          "title": "Expires on",
+          "type": "string",
+          "required": false,
+          "description": "YYYY-MM-DD; required for risk-accept."
+        }
+      },
+      "output": "POST /api/decisions response"
+    }
+  ]
+}

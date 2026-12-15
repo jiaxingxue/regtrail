@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": ".", "outDir": "dist" },
+  "include": ["src"],
+  "exclude": ["dist", "**/*.test.ts"],
+  "references": [{ "path": "../../contracts" }, { "path": "../../packages/rules" }, { "path": "../../packages/runner" }]
+}

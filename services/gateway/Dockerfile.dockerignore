@@ -1,0 +1,17 @@
+# BuildKit uses this file (next to the Dockerfile) instead of a root .dockerignore.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/data
+**/*.db
+**/*.sqlite
+**/.env
+**/runner.config.json
+**/*.local.json
+.git
+spike-kit
+docs
+test
+coverage
+app/src
+app/.forge

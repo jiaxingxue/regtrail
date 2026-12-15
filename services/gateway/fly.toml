@@ -1,0 +1,39 @@
+# RegTrail gateway on Fly.io (replaces the spike gateway; same app, volume and secrets).
+# Deploy from the REPO ROOT (build context = repo root):
+#   fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
+# Secrets (already set): FORGE_APP_ID, RUNNER_KEY, DEBUG_KEY.
+
+app = 'regtrail-gw-chris'
+primary_region = 'sjc'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  NODE_ENV = 'production'
+  DATA_DIR = '/data'
+  PORT = '8080'
+  GATEWAY_PUBLIC_URL = 'https://regtrail-gw-chris.fly.dev'
+
+[[mounts]]
+  source = 'regtrail_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '20s'
+    method = 'GET'
+    path = '/healthz'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  # DuckDB + ~50k in-memory synthetic demo cases.
+  memory = '512mb'

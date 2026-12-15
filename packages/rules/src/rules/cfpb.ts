@@ -1,5 +1,7 @@
 /**
- * CFPB complaint evaluators (cfpb-complaints@v1). Calendar days; day of receipt is day 0; on-or-before is timely.
+ * CFPB complaint evaluators (cfpb-complaints@v1.1). Calendar days; on-or-before is timely.
+ * Clock start: `receivedDate` = the date the CFPB sent the complaint to the company through the Company Portal (day 0).
+ * Source: https://www.consumerfinance.gov/compliance/consumer-complaint-program/company-process/
  * Not legal advice: validate rule packs with your compliance team.
  */
 import type { ComplaintRecord } from '@regtrail/contracts';

@@ -4,6 +4,7 @@ import { complaint, ctx, dispute, openDispute } from '../testing/fixtures.js';
 import { evalCP1, evalCP2 } from './cfpb.js';
 import { evalCP3 } from './cp3.js';
 import type { Outcome } from './outcome.js';
+import { disputePending } from '../engine/radar.js';
 import { deriveVariant, evalRE1, evalRE2, evalRE3, evalRE4, evalRE5, evalRE6 } from './regE.js';
 
 type Row = [name: string, input: DisputeCase, status: RuleOutcomeStatus, reason?: RegExp | string];
@@ -17,23 +18,59 @@ function check(fn: (c: DisputeCase) => Outcome, rows: Row[]) {
   });
 }
 
-describe('variant selection (1005.11(c)(3), (c)(4))', () => {
+// Base fixture: transactionDate 2026-10-10, notice 2026-11-02.
+const NEW_ACCT = { firstDepositDate: '2026-09-27' } as const; // transfer 13 days after the first deposit
+
+describe('variant selection (1005.11(c)(3)(i), (c)(3)(ii)(A)–(C))', () => {
   it.each([
     ['standard', dispute(), false, 10, 45],
-    ['new account (13 days old)', dispute({ accountOpenedDate: '2026-10-20' }), true, 20, 90],
-    ['new account boundary: exactly 30 days', dispute({ accountOpenedDate: '2026-10-03' }), true, 20, 90],
-    ['31 days is not new', dispute({ accountOpenedDate: '2026-10-02' }), false, 10, 45],
+    ['new account: transfer 13 days after first deposit', dispute(NEW_ACCT), true, 20, 90],
+    [
+      'boundary: transfer exactly 30 days after first deposit',
+      dispute({ firstDepositDate: '2026-09-10' }),
+      true,
+      20,
+      90,
+    ],
+    ['31 days after first deposit is not new', dispute({ firstDepositDate: '2026-09-09' }), false, 10, 45],
+    ['transfer on the first-deposit day is new (day 0)', dispute({ firstDepositDate: '2026-10-10' }), true, 20, 90],
+    ['transfer before the first deposit is not new', dispute({ firstDepositDate: '2026-10-11' }), false, 10, 45],
+    [
+      'old account, recent first deposit: new (anchors on first deposit, not account opening)',
+      dispute({ accountOpenedDate: '2025-03-01', firstDepositDate: '2026-09-20' }),
+      true,
+      20,
+      90,
+    ],
+    [
+      'notice within 30 days of opening but transfer 39 days after first deposit: not new',
+      dispute({ accountOpenedDate: '2026-10-05', firstDepositDate: '2026-09-01' }),
+      false,
+      10,
+      45,
+    ],
     ['POS debit: 90-day outer limit', dispute({ transferType: 'pos-debit' }), false, 10, 90],
     ['foreign-initiated: 90-day outer limit', dispute({ transferType: 'foreign-initiated' }), false, 10, 90],
   ])('%s', (_n, c, isNew, n, outer) => {
     const v = deriveVariant(c);
     expect(v.newAccount).toBe(isNew);
+    expect(v.newAccountBasis).toBe('first-deposit');
     expect(v.determinationBusinessDays).toBe(n);
     expect(v.outerLimitDays).toBe(outer);
   });
-  it('unknown account open date -> variant unknown, standard timing', () => {
-    const v = deriveVariant(dispute({ accountOpenedDate: null }));
+  it('first deposit missing -> account opened date as a labelled approximation', () => {
+    const v = deriveVariant(dispute({ firstDepositDate: null, accountOpenedDate: '2026-09-27' }));
+    expect(v).toMatchObject({
+      newAccount: true,
+      newAccountBasis: 'account-opened-approximation',
+      daysAfterFirstDeposit: 13,
+    });
+    expect(v.determinationBusinessDays).toBe(20);
+  });
+  it('both dates unknown -> variant unknown, standard timing', () => {
+    const v = deriveVariant(dispute({ accountOpenedDate: null, firstDepositDate: null }));
     expect(v.derived).toBeNull();
+    expect(v.newAccountBasis).toBeNull();
     expect(v.determinationBusinessDays).toBe(10);
   });
 });
@@ -151,7 +188,7 @@ describe('RE2 determination / provisional credit (1005.11(c)(1)–(3))', () => {
     [
       'pass: new account, extended 20 business days applied',
       dispute({
-        accountOpenedDate: '2026-10-20',
+        ...NEW_ACCT,
         timelineApplied: 'extended',
         investigationCompletedDate: '2026-11-25',
       }),
@@ -160,23 +197,35 @@ describe('RE2 determination / provisional credit (1005.11(c)(1)–(3))', () => {
     [
       'needs-data (F5): new account handled on standard timelines',
       dispute({
-        accountOpenedDate: '2026-10-20',
+        ...NEW_ACCT,
         timelineApplied: 'standard',
         investigationCompletedDate: '2026-11-25',
       }),
       'needs-data',
-      /^Classification: partner applied standard timelines but account opened 2026-10-20 is a new account/,
+      'Classification: partner applied standard timelines but transfer 2026-10-10 occurred 13 days after the first deposit 2026-09-27, within 30 days, so new-account timelines apply (20 business days / 90 days; 1005.11(c)(3)(i), (c)(3)(ii)(C))',
     ],
     [
       'needs-data (F5): extended timelines applied to a non-new account',
       dispute({ timelineApplied: 'extended' }),
       'needs-data',
-      /^Classification: partner applied extended timelines/,
+      'Classification: partner applied extended timelines but transfer 2026-10-10 occurred 1011 days after the first deposit 2024-01-03, not within 30 days, so standard timelines apply (10 business days / 45 days)',
+    ],
+    [
+      'needs-data (F5): approximation from the account-opened date is labelled',
+      dispute({ firstDepositDate: null, accountOpenedDate: '2026-09-27', timelineApplied: 'standard' }),
+      'needs-data',
+      /^Classification: partner applied standard timelines but transfer 2026-10-10 occurred 13 days after the account opened 2026-09-27 \(approximation: first deposit date missing\), within 30 days/,
+    ],
+    [
+      'needs-data (F5): transfer before the first deposit',
+      dispute({ firstDepositDate: '2026-10-11', timelineApplied: 'extended' }),
+      'needs-data',
+      /transfer 2026-10-10 occurred before the first deposit 2026-10-11, not within 30 days/,
     ],
     [
       'fail wins over F5 classification',
       dispute({
-        accountOpenedDate: '2026-10-20',
+        ...NEW_ACCT,
         timelineApplied: 'standard',
         investigationCompletedDate: '2026-12-10',
       }),
@@ -375,5 +424,134 @@ describe('CP3 complaint ↔ dispute link (P1)', () => {
     ['needs-data: linked case missing dates', 'KST-000004', 'needs-data'],
   ] as const)('%s', (_n, link, status) => {
     expect(evalCP3(complaint({ linkedCaseRef: link }), cases, ctx).status).toBe(status);
+  });
+});
+
+describe('RE2 written-confirmation exception (1005.11(c)(2)(i)(A))', () => {
+  // Notice Mon 2026-11-02: 10-business-day window (and confirmation window) ends 2026-11-17 (Veterans Day skipped);
+  // 45-day outer limit 2026-12-17. Today 2026-12-15.
+  const oral = {
+    noticeChannel: 'oral',
+    writtenConfirmationRequested: true,
+    writtenConfirmationReceivedDate: null,
+    investigationCompletedDate: '2026-12-10',
+  } as const;
+  check(
+    (c) => evalRE2(c, ctx),
+    [
+      [
+        'pass: oral, confirmation requested, never received; no provisional credit; investigation within 45 days',
+        dispute(oral),
+        'pass',
+        'Investigation within the outer limit; written confirmation of the oral notice requested and not received, after 2026-11-17 (10 business days), so provisional credit was not required (1005.11(c)(2)(i)(A))',
+      ],
+      [
+        'pass: confirmation received after the 10 business days',
+        dispute({ ...oral, writtenConfirmationReceivedDate: '2026-11-18' }),
+        'pass',
+        /received 2026-11-18, after 2026-11-17/,
+      ],
+      [
+        'pass: late provisional credit is not a failure under the exception',
+        dispute({ ...oral, provisionalCreditDate: '2026-11-25' }),
+        'pass',
+        /^Investigation within the outer limit/,
+      ],
+      [
+        'fail: the outer limit still applies',
+        dispute({ ...oral, investigationCompletedDate: '2026-12-18' }),
+        'fail',
+        /^Investigation completed 2026-12-18, due 2026-12-17 \(45 calendar days\); written confirmation/,
+      ],
+      [
+        'fail: confirmation received within 10 business days → provisional credit required',
+        dispute({ ...oral, writtenConfirmationReceivedDate: '2026-11-17' }),
+        'fail',
+        /^Determination 2026-12-10, due 2026-11-17 .*no provisional credit$/,
+      ],
+      [
+        'fail: written notice → exception does not apply',
+        dispute({ ...oral, noticeChannel: 'written' }),
+        'fail',
+        /no provisional credit$/,
+      ],
+      [
+        'fail: confirmation not requested (null) → exception does not apply',
+        dispute({ ...oral, writtenConfirmationRequested: null }),
+        'fail',
+        /no provisional credit$/,
+      ],
+      [
+        'pass: open, confirmation window passed, still within the outer limit',
+        openDispute({ ...oral, investigationCompletedDate: null }),
+        'pass',
+        /^Investigation open within the outer limit; written confirmation/,
+      ],
+      [
+        'fail: open past the outer limit',
+        openDispute({
+          ...oral,
+          investigationCompletedDate: null,
+          noticeReceivedDate: '2026-10-26',
+          statementSentDate: '2026-10-15',
+        }),
+        'fail',
+        /^Investigation still open past 2026-12-10 \(45 calendar days\)/,
+      ],
+      [
+        'n/a: open, confirmation window not over yet (receipt still possible)',
+        openDispute({ ...oral, investigationCompletedDate: null, noticeReceivedDate: '2026-12-10' }),
+        'n/a',
+        'not yet due',
+      ],
+    ],
+  );
+
+  it('the 10-business-day confirmation window does not stretch for new accounts', () => {
+    const c = dispute({
+      ...oral,
+      firstDepositDate: '2026-09-27',
+      timelineApplied: 'extended',
+      writtenConfirmationReceivedDate: '2026-11-18',
+      investigationCompletedDate: '2027-01-20',
+    });
+    // New account: 20 business days / 90-day outer limit (2027-01-31); confirmation still due in 10 business days.
+    const o = evalRE2(c, ctx);
+    expect(o.status).toBe('pass');
+    expect(o.dueDate).toBe('2027-01-31');
+  });
+
+  it('radar: no provisional-credit item once the exception applies; the outer limit remains', () => {
+    const c = openDispute({ ...oral, investigationCompletedDate: null });
+    expect(disputePending(c, ctx.cal, ctx.today)).toEqual([
+      { ruleId: 'RE2', missingAction: 'determination', dueDate: '2026-12-17' },
+    ]);
+    const withoutException = openDispute({ investigationCompletedDate: null, noticeReceivedDate: '2026-12-10' });
+    expect(disputePending(withoutException, ctx.cal, ctx.today)[0]).toMatchObject({
+      missingAction: 'determination/provisional-credit',
+    });
+  });
+});
+
+describe('RE2 non-business-day receipt convention', () => {
+  // Notice received Saturday 2026-11-14. next-is-day-1: Mon 11-16 is day 1 → due 2026-11-30.
+  // next-is-day-0: Mon 11-16 is day 0 → due 2026-12-01.
+  const sat = dispute({
+    noticeReceivedDate: '2026-11-14',
+    provisionalCreditDate: '2026-12-01',
+    provisionalCreditNoticeDate: '2026-12-01',
+    investigationCompletedDate: '2026-12-10',
+  });
+  it.each([
+    ['next-is-day-1', 'fail', '2026-11-30', 11],
+    ['next-is-day-0', 'pass', '2026-12-29', 10],
+  ] as const)('%s → %s', (conv, status, due, used) => {
+    const o = evalRE2(sat, { ...ctx, cal: { ...ctx.cal, nonBusinessDayReceipt: conv } });
+    expect(o.status).toBe(status);
+    expect(o.dueDate).toBe(due);
+    expect(o.businessDaysUsed).toBe(used);
+  });
+  it('default calendar uses next-is-day-1', () => {
+    expect(evalRE2(sat, ctx).status).toBe('fail');
   });
 });

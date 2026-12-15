@@ -5,12 +5,13 @@
  *   - A holiday falling on a Sunday is observed the following Monday.
  *   - A holiday falling on a Saturday is NOT observed: Federal Reserve Banks are open the Friday before.
  *   - Business days are Monday–Friday excluding the holidays below. Time zone America/New_York.
+ * Non-business-day receipt convention: 'next-is-day-1' (v1.1; conservative default per the 2026-12-15 domain review).
  * Reg E business days depend on the institution (12 CFR 1005.2(d)); banks can replace this calendar.
  * Source: https://www.federalreserve.gov/aboutthefed/k8.htm
  */
 import type { CalendarConfig } from '@regtrail/contracts';
 
-export const FRB_CALENDAR_VERSION = 'frb-2022-2027@v1';
+export const FRB_CALENDAR_VERSION = 'frb-2022-2027@v1.1';
 export const DEFAULT_TIME_ZONE = 'America/New_York';
 
 export const FRB_HOLIDAYS_2022_2027: readonly { date: string; name: string }[] = [
@@ -89,5 +90,6 @@ export function frbCalendar(): CalendarConfig {
     timeZone: DEFAULT_TIME_ZONE,
     businessWeekdays: [1, 2, 3, 4, 5],
     holidays: FRB_HOLIDAYS_2022_2027.map((h) => ({ ...h })),
+    nonBusinessDayReceipt: 'next-is-day-1',
   };
 }

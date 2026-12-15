@@ -3,6 +3,7 @@
  * from computed results only. Pure functions; no I/O, no clock, no LLM.
  */
 import {
+  DEMO_PARTNERS,
   NOT_LEGAL_ADVICE,
   type RuleId,
   type RuleSummary,
@@ -170,7 +171,10 @@ export function renderRunReply(input: RunReplyInput): Rendered {
 
 export function describeScope(run: Pick<RunRecord, 'scope'>): string {
   const s = run.scope;
-  const parts = [s.ruleIds.length ? s.ruleIds.join(', ') : s.rulePackId, s.partners.join(', ') || 'all partners'];
+  const parts = [
+    s.ruleIds.length ? s.ruleIds.join(', ') : s.rulePackId,
+    s.partners.map((id) => DEMO_PARTNERS.find((p) => p.id === id)?.name ?? id).join(', ') || 'all partners',
+  ];
   if (s.period) parts.push(`${s.period.from} to ${s.period.to}`);
   return parts.join(' · ');
 }

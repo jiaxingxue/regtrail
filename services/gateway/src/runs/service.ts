@@ -116,7 +116,10 @@ export function createRunService(deps: RunServiceDeps): RunService {
     onJobSettled: (runId) => settle(runId),
   });
 
+  let closed = false;
+
   function emit(runId: string) {
+    if (closed) return;
     const run = repos.runs.get(runId);
     if (!run) return;
     for (const l of events.listeners('completed') as RunListener[]) {
@@ -398,6 +401,7 @@ export function createRunService(deps: RunServiceDeps): RunService {
       for (const r of repos.runs.listByStatus(['queued', 'running'])) settle(r.runId);
     },
     close() {
+      closed = true;
       queue.close();
       events.emit('closing');
       events.removeAllListeners();

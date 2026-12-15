@@ -29,7 +29,7 @@ export function sequentialIds(seed = 'T'): Ids {
   const next = () => (++n).toString(36).toUpperCase().padStart(6, '0');
   return {
     uuid: () => `00000000-0000-4000-8000-${seed.padEnd(6, '0').slice(0, 6).toLowerCase()}${next().toLowerCase()}`,
-    runId: () => `R-${seed}${next()}`.slice(0, 10),
+    runId: () => `R-${seed}${next()}`,
     id: (prefix) => `${prefix}_${seed}${next()}`,
   };
 }

@@ -66,7 +66,7 @@ describe('runner protocol', () => {
       createdBy: 'admin',
     });
     expect(tok.command).toBe(
-      `npx @regtrail/runner register --gateway https://regtrail-gw-chris.fly.dev --token ${tok.registrationToken}`,
+      `node packages/runner/dist/src/cli.js register --gateway https://regtrail-gw-chris.fly.dev --token ${tok.registrationToken} --name "Kestrel laptop"`,
     );
     const r = await fetch(`${http.url}/runner/register`, {
       method: 'POST',

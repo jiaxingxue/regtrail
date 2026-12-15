@@ -20,6 +20,7 @@ import {
   type EmbeddedRunnerDeps,
 } from './embedded.js';
 import { defaultIds, type Ids } from './ids.js';
+import { confluenceBaseUrl, createConfluenceClient, type ConfluenceClientFactory } from './confluence/client.js';
 import { createJiraClient, type JiraClientFactory } from './jira/client.js';
 import type { JobQueue } from './jobs/queue.js';
 import { createLifecycleRouter } from './lifecycle.js';
@@ -87,6 +88,8 @@ export function createGateway(config: GatewayConfig, deps: GatewayDeps): Gateway
   const queue = runs.queue;
   const registry = createRunnerRegistry({ repos, config, now, ids, log });
   const jira: JiraClientFactory = (apiBaseUrl, token) => createJiraClient({ apiBaseUrl, token, fetchImpl, sleep });
+  const confluence: ConfluenceClientFactory = (cloudId, token) =>
+    createConfluenceClient({ baseUrl: confluenceBaseUrl(cloudId), token, fetchImpl, sleep });
   const agent = createAgent({
     repos,
     rules,
@@ -116,6 +119,7 @@ export function createGateway(config: GatewayConfig, deps: GatewayDeps): Gateway
     runners: registry,
     agent,
     jira,
+    confluence,
     fitVerifier,
     now,
     ids,

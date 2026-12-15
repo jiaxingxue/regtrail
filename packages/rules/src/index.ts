@@ -14,7 +14,7 @@ import { parseScope } from './grammar/parse-scope.js';
 import { canonicalJson, resultHash, sha256 } from './hash.js';
 import { getRule, listRulePacks } from './rules/meta.js';
 
-export const RULES_PACKAGE_VERSION = '1.0.0';
+export const RULES_PACKAGE_VERSION = '1.1.0';
 
 /** The default institution calendar (FRB holidays 2022–2027, America/New_York). Returns a fresh copy. */
 export function defaultCalendar(): CalendarConfig {
@@ -53,11 +53,26 @@ export const rules: RulesApi = {
 };
 
 // Extras (not part of RulesApi) that other packages may find useful.
-export { isBusinessDay, nextBusinessDayOnOrAfter, holidaysInWindow, holidayName } from './calendar/business-days.js';
+export {
+  isBusinessDay,
+  nextBusinessDayOnOrAfter,
+  holidaysInWindow,
+  holidayName,
+  businessDaysUsed,
+  receiptConvention,
+  DEFAULT_NON_BUSINESS_DAY_RECEIPT,
+} from './calendar/business-days.js';
 export { FRB_CALENDAR_VERSION, DEFAULT_TIME_ZONE, FRB_HOLIDAYS_2022_2027 } from './calendar/frb.js';
 export { dateInTimeZone, addCalendarDays, calendarDaysBetween } from './dates.js';
-export { REG_E_PACK_VERSION, CFPB_PACK_VERSION, ALL_RULE_IDS, packOf, packVersion } from './rules/meta.js';
-export { deriveVariant, isCovered } from './rules/regE.js';
+export {
+  REG_E_PACK_VERSION,
+  CFPB_PACK_VERSION,
+  ALL_RULE_IDS,
+  KNOWN_LIMITATIONS,
+  packOf,
+  packVersion,
+} from './rules/meta.js';
+export { deriveVariant, isCovered, writtenConfirmationException } from './rules/regE.js';
 export { resolveRuleIds } from './engine/evaluate.js';
 export { DEFAULT_SAMPLE_SIZE, defaultSeed } from './engine/sample.js';
 export { DEFAULT_RADAR_WITHIN } from './engine/radar.js';

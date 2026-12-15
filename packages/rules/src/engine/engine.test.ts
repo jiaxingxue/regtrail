@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DisputeCase, Kri, RunComputation } from '@regtrail/contracts';
+import { frbCalendar as defaultCalendar } from '../calendar/frb.js';
 import { addCalendarDays } from '../dates.js';
 import { canonicalJson, resultHash } from '../hash.js';
 import { complaint, dispute, job, openDispute, PQH } from '../testing/fixtures.js';
@@ -38,7 +39,7 @@ const F_DISPUTES: DisputeCase[] = [
   dispute({
     caseRef: 'LKS-00f005',
     partnerId: 'larkspur',
-    accountOpenedDate: '2026-10-20',
+    firstDepositDate: '2026-09-27', // transfer 2026-10-10 is 13 days after the first deposit → new account
     timelineApplied: 'standard',
     investigationCompletedDate: '2026-11-25',
     resultsNoticeDate: '2026-11-25',
@@ -65,8 +66,9 @@ describe('evaluate: F1–F6 on hand-built Reg E fixtures', () => {
 
   it('records provenance', () => {
     expect(c).toMatchObject({
-      rulePackVersion: 'regE-1005.11@v1',
-      calendarVersion: 'frb-2022-2027@v1',
+      rulePackVersion: 'regE-1005.11@v1.1',
+      calendarVersion: 'frb-2022-2027@v1.1',
+      receiptConvention: 'next-is-day-1',
       rowCount: 8,
       populationQueryHash: PQH,
     });
@@ -135,7 +137,7 @@ describe('evaluate: F7 CFPB complaints', () => {
     populationQueryHash: PQH,
   });
   it('CP1 day 19 and CP2 day 75 fail; CP3 not run unless requested', () => {
-    expect(c.rulePackVersion).toBe('cfpb-complaints@v1');
+    expect(c.rulePackVersion).toBe('cfpb-complaints@v1.1');
     expect(c.rules.map((r) => r.ruleId)).toEqual(['CP1', 'CP2']);
     expect(c.rules[0]!.exceptions.map((e) => e.ref)).toEqual(['CMP-00f007']);
     expect(c.rules[1]!.exceptions.map((e) => e.reason)).toEqual([
@@ -483,6 +485,42 @@ describe('lookback (M5)', () => {
   });
 });
 
+describe('evaluate: non-business-day receipt convention', () => {
+  // Saturday notice 2026-11-14 with provisional credit on Tue 2026-12-01.
+  const sat = [
+    dispute({
+      caseRef: 'KST-0005a7',
+      noticeReceivedDate: '2026-11-14',
+      provisionalCreditDate: '2026-12-01',
+      provisionalCreditNoticeDate: '2026-12-01',
+      investigationCompletedDate: '2026-12-10',
+    }),
+  ];
+  const run = (conv?: 'next-is-day-0' | 'next-is-day-1') => {
+    const cal = defaultCalendar();
+    if (conv) cal.nonBusinessDayReceipt = conv;
+    else delete cal.nonBusinessDayReceipt;
+    return evaluate(job({ calendar: cal, scope: { ruleIds: ['RE2'] } }), {
+      disputes: sat,
+      complaints: [],
+      populationQueryHash: PQH,
+    });
+  };
+  it.each([
+    [undefined, 'next-is-day-1', 1],
+    ['next-is-day-1', 'next-is-day-1', 1],
+    ['next-is-day-0', 'next-is-day-0', 0],
+  ] as const)('calendar %s → computation.receiptConvention %s, %i RE2 fail', (conv, recorded, fails) => {
+    const c = run(conv);
+    expect(c.receiptConvention).toBe(recorded);
+    expect(c.rules[0]!.fail).toBe(fails);
+    expect(c.resultHash).toBe(resultHash(c));
+  });
+  it('the convention is part of the result hash', () => {
+    expect(run('next-is-day-0').resultHash).not.toBe(run('next-is-day-1').resultHash);
+  });
+});
+
 describe('mergeComputations', () => {
   const kst = F_DISPUTES.filter((d) => d.partnerId === 'kestrel');
   const pnc = F_DISPUTES.filter((d) => d.partnerId === 'pinecone');
@@ -519,6 +557,7 @@ describe('mergeComputations', () => {
     expect(mergeComputations([b, a]).resultHash).toBe(m.resultHash);
     expect(() => mergeComputations([a, { ...b, runId: 'other' }])).toThrow();
     expect(() => mergeComputations([])).toThrow();
+    expect(() => mergeComputations([a, { ...b, receiptConvention: 'next-is-day-0' }])).toThrow(/receiptConvention/);
   });
   it('merges radar items and lookbacks', () => {
     const r1 = evaluate(job({ kind: 'radar', scope: { kind: 'radar', partners: ['kestrel'], period: null } }), {

@@ -60,8 +60,21 @@ export interface DisputeCase {
   /** Date the institution received the consumer's notice of error. */
   noticeReceivedDate: IsoDate | null;
   noticeChannel: 'oral' | 'written' | null;
-  /** First deposit / account open date; a "new account" is one whose notice is within 30 days of this (1005.11(c)(4)). */
+  /**
+   * Account open date. Used for the new-account test only when `firstDepositDate` is null: a transfer within 30 days
+   * after opening is new (certain); more than 30 days after opening is undecidable -> RE2 needs-data.
+   */
   accountOpenedDate: IsoDate | null;
+  /**
+   * Date the first deposit to the account was made. New account = the disputed transfer occurred within 30 calendar
+   * days after the first deposit (0 <= transactionDate − firstDepositDate <= 30): 20 business days / 90 days
+   * (12 CFR 1005.11(c)(3)(i), (c)(3)(ii)(C)).
+   */
+  firstDepositDate: IsoDate | null;
+  /** Oral notice: the institution asked the consumer for written confirmation (1005.11(b)(2), (c)(2)(i)(A)). */
+  writtenConfirmationRequested: boolean | null;
+  /** Date the requested written confirmation was received (null = not received / not requested). */
+  writtenConfirmationReceivedDate: IsoDate | null;
   /** What the partner applied: standard (10 BD / 45 days) or extended (20 BD / 90 days). Used for F5. */
   timelineApplied: 'standard' | 'extended' | null;
   provisionalCreditDate: IsoDate | null;
@@ -86,6 +99,7 @@ export interface ComplaintRecord {
   /** e.g. 'CMP-81f0a2' */
   complaintRef: string;
   partnerId: PartnerId;
+  /** Date the CFPB sent the complaint to the company through the Company Portal; CP1/CP2 clocks start here. */
   receivedDate: IsoDate;
   firstResponseDate: IsoDate | null;
   firstResponseType: 'closed' | 'in-progress' | null;
@@ -133,13 +147,22 @@ export interface RulePackMeta {
   rules: RuleMeta[];
 }
 
+/**
+ * How a business-day window is counted when its anchor date (e.g. a notice received on a Saturday) is not a business
+ * day. 'next-is-day-0': the next business day is day 0 (counting starts after it). 'next-is-day-1' (default,
+ * conservative): the next business day is day 1, so the deadline is one business day earlier.
+ */
+export type NonBusinessDayReceipt = 'next-is-day-0' | 'next-is-day-1';
+
 export interface CalendarConfig {
-  /** e.g. 'frb-2026-2027@v1' */
+  /** e.g. 'frb-2022-2027@v1.1' */
   version: string;
   timeZone: string;
   /** ISO weekday numbers that are business days (1 = Mon … 7 = Sun). Default [1,2,3,4,5]. */
   businessWeekdays: number[];
   holidays: { date: IsoDate; name: string }[];
+  /** Non-business-day receipt convention; absent = 'next-is-day-1'. */
+  nonBusinessDayReceipt?: NonBusinessDayReceipt;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -331,6 +354,8 @@ export interface RunComputation {
   rulePackId: RulePackId;
   rulePackVersion: string;
   calendarVersion: string;
+  /** Non-business-day receipt convention the business-day windows were counted with (shown in replies/workpapers). */
+  receiptConvention: NonBusinessDayReceipt;
   asOf: IsoDateTime;
   populationQueryHash: Sha256Hex;
   rowCount: number;
@@ -464,6 +489,16 @@ export interface ContextPack {
   /** Deterministic: rule outcome + context -> playbook step. */
   recommendation: { step: string; reason: string } | null;
   freshness: { lastRunAt: IsoDateTime | null; stale: boolean };
+  /** Latest completed lookback for this issue (or rule + partner), for the issue panel. */
+  latestLookback?: {
+    runId: string;
+    period: Period;
+    affectedCases: number;
+    affectedAmountCents: number;
+    affectedRefsHash: Sha256Hex;
+  };
+  /** Present when Jira (or another source) was unavailable; the pack then carries the last known data (CLAUDE.md #9). */
+  degraded?: { reason: string; since: IsoDateTime };
   disclaimer: typeof NOT_LEGAL_ADVICE;
 }
 
@@ -508,7 +543,10 @@ export interface RulesApi {
   listRulePacks(): RulePackMeta[];
   getRule(ruleId: RuleId): RuleMeta | undefined;
   defaultCalendar(): CalendarConfig;
-  /** Adds n business days; if `from` is not a business day the count starts from the next business day. */
+  /**
+   * Adds n business days. If `from` is not a business day: with `cal.nonBusinessDayReceipt` 'next-is-day-0' the next
+   * business day is day 0; with 'next-is-day-1' (default) it is day 1.
+   */
   addBusinessDays(from: IsoDate, n: number, cal?: CalendarConfig): IsoDate;
   /** Business days strictly after `from` up to and including `to` (0 if to <= from). */
   businessDaysBetween(from: IsoDate, to: IsoDate, cal?: CalendarConfig): number;

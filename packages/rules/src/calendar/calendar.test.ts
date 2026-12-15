@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarConfig } from '@regtrail/contracts';
-import { addBusinessDays, businessDaysBetween, holidaysInWindow, isBusinessDay } from './business-days.js';
+import {
+  addBusinessDays,
+  businessDaysBetween,
+  businessDaysUsed,
+  holidaysInWindow,
+  isBusinessDay,
+  receiptConvention,
+} from './business-days.js';
 import { FRB_CALENDAR_VERSION, FRB_HOLIDAYS_2022_2027, frbCalendar } from './frb.js';
 
 const cal = frbCalendar();
@@ -8,7 +15,8 @@ const cal = frbCalendar();
 describe('default FRB calendar', () => {
   it('has the expected version, zone and weekdays', () => {
     expect(cal.version).toBe(FRB_CALENDAR_VERSION);
-    expect(cal.version).toBe('frb-2022-2027@v1');
+    expect(cal.version).toBe('frb-2022-2027@v1.1');
+    expect(cal.nonBusinessDayReceipt).toBe('next-is-day-1');
     expect(cal.timeZone).toBe('America/New_York');
     expect(cal.businessWeekdays).toEqual([1, 2, 3, 4, 5]);
   });
@@ -67,11 +75,6 @@ describe('addBusinessDays (day of receipt = day 0)', () => {
     ['2026-12-30', 2, '2027-01-04', "year-end: New Year's Day Fri 2027-01-01 skipped"],
     ['2026-12-31', 1, '2027-01-04', 'year-end +1'],
     ['2026-12-18', 10, '2027-01-05', 'Christmas and New Year both skipped'],
-    ['2026-12-12', 0, '2026-12-14', 'Saturday: counting starts from Monday'],
-    ['2026-12-12', 1, '2026-12-15', 'Saturday +1 = Tuesday'],
-    ['2026-12-13', 2, '2026-12-16', 'Sunday +2 = Wednesday'],
-    ['2026-11-26', 1, '2026-11-30', 'received on Thanksgiving: day 0 is Fri 11-27'],
-    ['2026-12-25', 0, '2026-12-28', 'received on Christmas: day 0 is Mon 12-28'],
     ['2027-06-17', 2, '2027-06-21', 'Saturday Juneteenth 2027 not observed: Fri 06-18 counts'],
     ['2027-07-02', 1, '2027-07-06', 'July 4 2027 Sunday observed Monday 07-05'],
     ['2026-07-02', 1, '2026-07-03', 'July 4 2026 Saturday not observed: Fri 07-03 open'],
@@ -100,6 +103,42 @@ describe('addBusinessDays (day of receipt = day 0)', () => {
     };
     expect(addBusinessDays('2026-12-11', 1, custom)).toBe('2026-12-12');
     expect(addBusinessDays('2026-12-23', 1, custom)).toBe('2026-12-25'); // Christmas not a holiday here
+  });
+});
+
+describe('non-business-day receipt convention (CalendarConfig.nonBusinessDayReceipt)', () => {
+  const day0: CalendarConfig = { ...frbCalendar(), nonBusinessDayReceipt: 'next-is-day-0' };
+  const day1: CalendarConfig = { ...frbCalendar(), nonBusinessDayReceipt: 'next-is-day-1' };
+  const legacy: CalendarConfig = { ...frbCalendar() };
+  delete legacy.nonBusinessDayReceipt;
+
+  it('defaults to next-is-day-1 (absent field and the FRB calendar)', () => {
+    expect(receiptConvention(legacy)).toBe('next-is-day-1');
+    expect(receiptConvention(cal)).toBe('next-is-day-1');
+    expect(receiptConvention(day0)).toBe('next-is-day-0');
+  });
+
+  it.each([
+    // [from, n, next-is-day-0, next-is-day-1, why]
+    ['2026-12-12', 0, '2026-12-14', '2026-12-14', 'Saturday, n = 0: the next business day either way'],
+    ['2026-12-12', 1, '2026-12-15', '2026-12-14', 'Saturday +1: Tue (Mon = day 0) vs Mon (Mon = day 1)'],
+    ['2026-12-13', 2, '2026-12-16', '2026-12-15', 'Sunday +2'],
+    ['2026-11-14', 10, '2026-12-01', '2026-11-30', 'Saturday notice, 10 business days over Thanksgiving'],
+    ['2026-11-26', 1, '2026-11-30', '2026-11-27', 'received on Thanksgiving'],
+    ['2026-12-25', 0, '2026-12-28', '2026-12-28', 'received on Christmas, n = 0'],
+    ['2026-12-25', 3, '2026-12-31', '2026-12-30', 'received on Christmas +3'],
+    ['2026-11-16', 10, '2026-12-01', '2026-12-01', 'business-day receipt: conventions agree'],
+    ['2026-12-11', 5, '2026-12-18', '2026-12-18', 'Friday receipt: conventions agree'],
+  ])('%s + %i → day-0 %s / day-1 %s (%s)', (from, n, d0, d1) => {
+    expect(addBusinessDays(from, n, day0)).toBe(d0);
+    expect(addBusinessDays(from, n, day1)).toBe(d1);
+    expect(addBusinessDays(from, n, legacy)).toBe(d1);
+    expect(addBusinessDays(from, n)).toBe(d1);
+    // businessDaysUsed agrees with the deadline under each convention
+    if (n > 0) {
+      expect(businessDaysUsed(from, d0, day0)).toBe(n);
+      expect(businessDaysUsed(from, d1, day1)).toBe(n);
+    }
   });
 });
 

@@ -24,6 +24,8 @@ export function mergeComputations(parts: RunComputation[]): RunComputation {
   for (const p of parts) {
     if (p.runId !== first.runId) throw new Error(`mergeComputations: runId mismatch (${p.runId} vs ${first.runId})`);
     if (p.rulePackId !== first.rulePackId) throw new Error('mergeComputations: rulePackId mismatch');
+    if (p.receiptConvention !== first.receiptConvention)
+      throw new Error('mergeComputations: receiptConvention mismatch');
   }
 
   const hashes = [...new Set(parts.map((p) => p.populationQueryHash))].sort();
@@ -37,6 +39,7 @@ export function mergeComputations(parts: RunComputation[]): RunComputation {
     rulePackId: first.rulePackId,
     rulePackVersion: first.rulePackVersion,
     calendarVersion: first.calendarVersion,
+    receiptConvention: first.receiptConvention,
     asOf: first.asOf,
     populationQueryHash: hashes.length === 1 ? (hashes[0] as string) : sha256(canonicalJson(hashes)),
     rowCount: parts.reduce((n, p) => n + p.rowCount, 0),

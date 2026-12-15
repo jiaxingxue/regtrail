@@ -14,7 +14,7 @@ import type {
   Sha256Hex,
   TestScope,
 } from '@regtrail/contracts';
-import { sharedDefaultCalendar } from '../calendar/business-days.js';
+import { receiptConvention, sharedDefaultCalendar } from '../calendar/business-days.js';
 import { dateInTimeZone, monthOf } from '../dates.js';
 import { resultHash } from '../hash.js';
 import { evalCP1, evalCP2 } from '../rules/cfpb.js';
@@ -176,6 +176,7 @@ export function evaluate(job: JobSpec, data: EvaluateData, opts?: { now?: IsoDat
     rulePackId: packId,
     rulePackVersion: packVersion(packId),
     calendarVersion: cal.version,
+    receiptConvention: receiptConvention(cal),
     asOf: job.population.asOf,
     populationQueryHash: data.populationQueryHash,
     rowCount,

@@ -148,6 +148,7 @@ function evaluate(job: JobSpec): RunComputation {
     rulePackId: job.scope.rulePackId,
     rulePackVersion: `${job.scope.rulePackId}@v1`,
     calendarVersion: 'frb-2026-2027@v1',
+    receiptConvention: 'next-is-day-1',
     asOf: job.population.asOf,
     populationQueryHash: sha256Hex(canonicalJson(job.population)),
     rowCount: rows,

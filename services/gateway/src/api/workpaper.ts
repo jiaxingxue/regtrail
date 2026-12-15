@@ -5,6 +5,7 @@
  */
 import type { Router } from 'express';
 import { NOT_LEGAL_ADVICE, type RunRecord } from '@regtrail/contracts';
+import { KNOWN_LIMITATIONS } from '@regtrail/rules';
 import { forgeOf } from '../auth/fit.js';
 import { pageUrl, xmlEscape as x } from '../confluence/client.js';
 import type { GatewayContext } from '../context.js';
@@ -32,6 +33,7 @@ export function workpaperStorage(run: RunRecord): string {
     ['Scope', describeScope(run)],
     ['Rule pack', c.rulePackVersion],
     ['Calendar', c.calendarVersion],
+    ['Non-business-day receipt', c.receiptConvention ?? 'n/a (recorded before rule pack v1.1)'],
     ['As-of watermark', c.asOf],
     ['Population query hash', c.populationQueryHash],
     ['Rows tested', c.rowCount.toLocaleString('en-US')],
@@ -124,6 +126,11 @@ export function workpaperStorage(run: RunRecord): string {
   parts.push(
     `<ul>${c.rules.map((r) => `<li><a href="${x(r.citationUrl)}">${x(`${r.ruleId}: ${r.citation}`)}</a></li>`).join('')}</ul>`,
   );
+  const limits = KNOWN_LIMITATIONS[c.rulePackId] ?? [];
+  if (limits.length) {
+    parts.push('<h2>Known limitations</h2>');
+    parts.push(`<ul>${limits.map((l) => `<li>${x(l)}</li>`).join('')}</ul>`);
+  }
   parts.push(
     `<p>Re-perform: the same scope at the same as-of watermark over the same population reproduces result hash <code>${x(c.resultHash)}</code>.</p>`,
   );

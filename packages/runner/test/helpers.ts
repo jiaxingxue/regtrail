@@ -46,6 +46,7 @@ export const stubEvaluate: RulesApi['evaluate'] = (job, data) => {
     rulePackId: job.scope.rulePackId,
     rulePackVersion: 'regE-1005.11@v1',
     calendarVersion: 'frb-2026-2027@v1',
+    receiptConvention: 'next-is-day-1',
     asOf: job.population.asOf,
     populationQueryHash: data.populationQueryHash,
     rowCount: data.disputes.length + data.complaints.length,

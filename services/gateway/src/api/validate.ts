@@ -44,6 +44,9 @@ export function isCalendarConfig(v: unknown): v is CalendarConfig {
         ISO_DATE.test(h.date) &&
         typeof h.name === 'string' &&
         h.name.length <= 100,
-    )
+    ) &&
+    (c.nonBusinessDayReceipt === undefined ||
+      c.nonBusinessDayReceipt === 'next-is-day-0' ||
+      c.nonBusinessDayReceipt === 'next-is-day-1')
   );
 }

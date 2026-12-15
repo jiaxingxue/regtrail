@@ -1,22 +1,38 @@
 /**
- * Reg E error-resolution evaluators (regE-1005.11@v1). Timing logic, for domain review:
- *   - New account: accountOpenedDate within 30 calendar days before noticeReceivedDate (1005.11(c)(4)).
+ * Reg E error-resolution evaluators (regE-1005.11@v1.1). Timing logic, for domain review:
+ *   - New account: the disputed transfer occurred within 30 calendar days after the first deposit to the account,
+ *     i.e. 0 <= transactionDate − firstDepositDate <= 30 (1005.11(c)(3)(i), (c)(3)(ii)(C)). When firstDepositDate is
+ *     missing (Chris's review, Dec 15): the first deposit cannot precede account opening, so a transfer within 30 days
+ *     after accountOpenedDate is certainly new, and a transfer before opening is certainly not; a transfer more than
+ *     30 days after opening (or no dates at all) is undecidable -> RE2 needs-data ("first deposit date missing; cannot
+ *     determine new-account status"). Standard timelines are never assumed.
  *   - N (determination window) = 10 business days, 20 for new accounts (1005.11(c)(1), (c)(3)(i)).
- *   - Outer limit = 45 calendar days, 90 for new accounts, POS debit card and foreign-initiated transfers (1005.11(c)(3)(ii)).
+ *   - Outer limit = 45 calendar days; 90 for new accounts, POS debit card and foreign-initiated transfers
+ *     (1005.11(c)(3)(ii)(A)–(C)).
+ *   - Written-confirmation exception (1005.11(c)(2)(i)(A)): oral notice, written confirmation requested and not received
+ *     within 10 business days of the oral notice → provisional credit is not required; the outer limit still applies.
  *   - Day of receipt is day 0; deadlines = addBusinessDays(anchor, n) / anchor + calendar days; on-or-before is timely.
+ *     A non-business-day anchor follows CalendarConfig.nonBusinessDayReceipt (default 'next-is-day-1').
  * Not legal advice: validate rule packs with your compliance team.
  */
-import type { DisputeCase, IsoDate } from '@regtrail/contracts';
-import { addBusinessDays, businessDaysBetween } from '../calendar/business-days.js';
+import type { CalendarConfig, DisputeCase, IsoDate } from '@regtrail/contracts';
+import { addBusinessDays, businessDaysUsed } from '../calendar/business-days.js';
 import { addCalendarDays, calendarDaysBetween } from '../dates.js';
 import { bdWindowNote, NOT_YET_DUE, outcome, type EvalContext, type Outcome } from './outcome.js';
 
 export const COVERAGE_DAYS = 60;
 export const NEW_ACCOUNT_DAYS = 30;
+export const NEW_ACCOUNT_UNDETERMINED = 'First deposit date missing; cannot determine new-account status';
+/** Business days after an oral notice within which requested written confirmation must arrive (1005.11(c)(2)(i)(A)). */
+export const WRITTEN_CONFIRMATION_BUSINESS_DAYS = 10;
 
 export interface Variant {
-  /** null when accountOpenedDate or noticeReceivedDate is missing (treated as not new for timing). */
+  /** null when new-account status cannot be determined (RE2 reports needs-data; radar uses the earlier 10-BD deadline). */
   newAccount: boolean | null;
+  /** 'first-deposit' (per 1005.11(c)(3)) or 'account-opened' (firstDepositDate null; decidable only as described above). */
+  newAccountBasis: 'first-deposit' | 'account-opened' | null;
+  /** Calendar days from the first deposit (or account opening, when the first deposit is missing) to the transfer. */
+  daysAfterFirstDeposit: number | null;
   derived: 'standard' | 'extended' | null;
   determinationBusinessDays: 10 | 20;
   outerLimitDays: 45 | 90;
@@ -24,18 +40,46 @@ export interface Variant {
 
 export function deriveVariant(c: DisputeCase): Variant {
   let newAccount: boolean | null = null;
-  if (c.accountOpenedDate && c.noticeReceivedDate) {
-    const age = calendarDaysBetween(c.accountOpenedDate, c.noticeReceivedDate);
-    newAccount = age >= 0 && age <= NEW_ACCOUNT_DAYS;
+  let basis: Variant['newAccountBasis'] = null;
+  let days: number | null = null;
+  if (c.firstDepositDate && c.transactionDate) {
+    basis = 'first-deposit';
+    days = calendarDaysBetween(c.firstDepositDate, c.transactionDate);
+    newAccount = days >= 0 && days <= NEW_ACCOUNT_DAYS;
+  } else if (c.accountOpenedDate && c.transactionDate) {
+    // First deposit >= account opening, so: within 30 days after opening -> new (certain); before opening -> not new
+    // (certain); more than 30 days after opening -> undecidable without the first deposit date.
+    basis = 'account-opened';
+    days = calendarDaysBetween(c.accountOpenedDate, c.transactionDate);
+    newAccount = days < 0 ? false : days <= NEW_ACCOUNT_DAYS ? true : null;
   }
   const isNew = newAccount === true;
   const extendedOuter = isNew || c.transferType === 'pos-debit' || c.transferType === 'foreign-initiated';
   return {
     newAccount,
+    newAccountBasis: basis,
+    daysAfterFirstDeposit: days,
     derived: newAccount === null ? null : isNew ? 'extended' : 'standard',
     determinationBusinessDays: isNew ? 20 : 10,
     outerLimitDays: extendedOuter ? 90 : 45,
   };
+}
+
+/**
+ * Written-confirmation exception (1005.11(c)(2)(i)(A)): true when the notice was oral, the institution requested
+ * written confirmation, and it was not received within 10 business days of the oral notice. A missing receipt date
+ * only counts once that window has passed (or the case is closed).
+ */
+export function writtenConfirmationException(c: DisputeCase, today: IsoDate, cal: CalendarConfig): boolean {
+  if (c.noticeChannel !== 'oral' || c.writtenConfirmationRequested !== true || !c.noticeReceivedDate) return false;
+  const due = writtenConfirmationDue(c.noticeReceivedDate, cal);
+  const got = c.writtenConfirmationReceivedDate;
+  if (got) return got > due;
+  return c.status === 'closed' || today > due;
+}
+
+export function writtenConfirmationDue(notice: IsoDate, cal: CalendarConfig): IsoDate {
+  return addBusinessDays(notice, WRITTEN_CONFIRMATION_BUSINESS_DAYS, cal);
 }
 
 export function coverageDeadline(c: DisputeCase): IsoDate | null {
@@ -80,10 +124,12 @@ export function evalRE2(c: DisputeCase, ctx: EvalContext): Outcome {
   return applyClassificationCheck(c, base);
 }
 
-function re2Timing(c: DisputeCase, { today, cal }: EvalContext): Outcome {
+function re2Timing(c: DisputeCase, ctx: EvalContext): Outcome {
+  const { today, cal } = ctx;
   const notice = c.noticeReceivedDate;
   if (!notice) return outcome('needs-data', 'Notice received date missing');
   const v = deriveVariant(c);
+  if (v.newAccount === null) return outcome('needs-data', NEW_ACCOUNT_UNDETERMINED);
   const n = v.determinationBusinessDays;
   const due = addBusinessDays(notice, n, cal);
   const outer = addCalendarDays(notice, v.outerLimitDays);
@@ -95,11 +141,11 @@ function re2Timing(c: DisputeCase, { today, cal }: EvalContext): Outcome {
     return outcome('pass', 'Determination within the window', {
       dueDate: due,
       actualDate: inv,
-      businessDaysUsed: businessDaysBetween(notice, inv, cal),
+      businessDaysUsed: businessDaysUsed(notice, inv, cal),
     });
   }
   if (pc && pc <= due) {
-    const used = businessDaysBetween(notice, pc, cal);
+    const used = businessDaysUsed(notice, pc, cal);
     if (inv) {
       if (inv <= outer)
         return outcome('pass', 'Provisional credit in time; investigation within the outer limit', {
@@ -127,19 +173,20 @@ function re2Timing(c: DisputeCase, { today, cal }: EvalContext): Outcome {
       businessDaysUsed: used,
     });
   }
+  if (writtenConfirmationException(c, today, cal)) return re2WithoutProvisionalCredit(c, ctx, v);
   // Neither a timely determination nor a timely provisional credit.
   if (pc) {
     return outcome('fail', `Provisional credit ${pc}, due ${due} (${note})`, {
       dueDate: due,
       actualDate: pc,
-      businessDaysUsed: businessDaysBetween(notice, pc, cal),
+      businessDaysUsed: businessDaysUsed(notice, pc, cal),
     });
   }
   if (inv) {
     return outcome('fail', `Determination ${inv}, due ${due} (${note}); no provisional credit`, {
       dueDate: due,
       actualDate: inv,
-      businessDaysUsed: businessDaysBetween(notice, inv, cal),
+      businessDaysUsed: businessDaysUsed(notice, inv, cal),
     });
   }
   if (c.status === 'closed')
@@ -148,7 +195,34 @@ function re2Timing(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   return outcome('fail', `No determination or provisional credit by ${due} (${note})`, {
     dueDate: due,
     actualDate: null,
-    businessDaysUsed: businessDaysBetween(notice, today, cal),
+    businessDaysUsed: businessDaysUsed(notice, today, cal),
+  });
+}
+
+/** RE2 under the written-confirmation exception: no provisional credit required; only the outer limit applies. */
+function re2WithoutProvisionalCredit(c: DisputeCase, { today, cal }: EvalContext, v: Variant): Outcome {
+  const notice = c.noticeReceivedDate as IsoDate;
+  const outer = addCalendarDays(notice, v.outerLimitDays);
+  const conf = c.writtenConfirmationReceivedDate;
+  const why = `written confirmation of the oral notice requested and ${conf ? `received ${conf}` : 'not received'}, after ${writtenConfirmationDue(notice, cal)} (${WRITTEN_CONFIRMATION_BUSINESS_DAYS} business days), so provisional credit was not required (1005.11(c)(2)(i)(A))`;
+  const inv = c.investigationCompletedDate;
+  if (inv) {
+    const extra = { dueDate: outer, actualDate: inv, businessDaysUsed: businessDaysUsed(notice, inv, cal) };
+    if (inv <= outer) return outcome('pass', `Investigation within the outer limit; ${why}`, extra);
+    return outcome(
+      'fail',
+      `Investigation completed ${inv}, due ${outer} (${v.outerLimitDays} calendar days); ${why}`,
+      extra,
+    );
+  }
+  if (c.status === 'closed')
+    return outcome('needs-data', 'Closed case missing investigation completed date', { dueDate: outer });
+  if (today <= outer)
+    return outcome('pass', `Investigation open within the outer limit; ${why}`, { dueDate: outer, actualDate: null });
+  return outcome('fail', `Investigation still open past ${outer} (${v.outerLimitDays} calendar days); ${why}`, {
+    dueDate: outer,
+    actualDate: null,
+    businessDaysUsed: businessDaysUsed(notice, today, cal),
   });
 }
 
@@ -157,10 +231,19 @@ function applyClassificationCheck(c: DisputeCase, o: Outcome): Outcome {
   if (o.status === 'fail') return o;
   const v = deriveVariant(c);
   if (!v.derived || !c.timelineApplied || v.derived === c.timelineApplied) return o;
+  const anchor =
+    v.newAccountBasis === 'account-opened'
+      ? `account opening ${c.accountOpenedDate} (first deposit date missing; the first deposit cannot precede opening)`
+      : `first deposit ${c.firstDepositDate}`;
+  const days = v.daysAfterFirstDeposit as number;
+  const when =
+    days < 0
+      ? `transfer ${c.transactionDate} occurred before the ${anchor}`
+      : `transfer ${c.transactionDate} occurred ${days} days after the ${anchor}`;
   const why =
     v.derived === 'extended'
-      ? `account opened ${c.accountOpenedDate} is a new account (notice within ${NEW_ACCOUNT_DAYS} days), so extended timelines apply (20 business days / 90 days)`
-      : `account opened ${c.accountOpenedDate} is not a new account, so standard timelines apply (10 business days / ${v.outerLimitDays} days)`;
+      ? `${when}, within ${NEW_ACCOUNT_DAYS} days, so new-account timelines apply (20 business days / 90 days; 1005.11(c)(3)(i), (c)(3)(ii)(C))`
+      : `${when}, not within ${NEW_ACCOUNT_DAYS} days, so standard timelines apply (10 business days / ${v.outerLimitDays} days)`;
   return {
     ...o,
     status: 'needs-data',
@@ -184,10 +267,10 @@ export function evalRE3(c: DisputeCase, { today, cal }: EvalContext): Outcome {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
     return outcome('fail', `Provisional credit notice missing, due ${due} (${note})`, {
       dueDate: due,
-      businessDaysUsed: businessDaysBetween(pc, today, cal),
+      businessDaysUsed: businessDaysUsed(pc, today, cal),
     });
   }
-  const used = businessDaysBetween(pc, sent, cal);
+  const used = businessDaysUsed(pc, sent, cal);
   if (sent <= due)
     return outcome('pass', 'Credit notice in time', { dueDate: due, actualDate: sent, businessDaysUsed: used });
   return outcome('fail', `Credit notice ${sent}, due ${due} (${note})`, {
@@ -213,10 +296,10 @@ export function evalRE4(c: DisputeCase, { today, cal }: EvalContext): Outcome {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
     return outcome('fail', `Results notice missing, due ${due} (${note})`, {
       dueDate: due,
-      businessDaysUsed: businessDaysBetween(inv, today, cal),
+      businessDaysUsed: businessDaysUsed(inv, today, cal),
     });
   }
-  const used = businessDaysBetween(inv, sent, cal);
+  const used = businessDaysUsed(inv, sent, cal);
   if (sent <= due)
     return outcome('pass', 'Results notice in time', { dueDate: due, actualDate: sent, businessDaysUsed: used });
   return outcome('fail', `Results notice ${sent}, due ${due} (${note})`, {
@@ -239,10 +322,10 @@ export function evalRE5(c: DisputeCase, { today, cal }: EvalContext): Outcome {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
     return outcome('fail', `Correction missing, due ${due} (${note})`, {
       dueDate: due,
-      businessDaysUsed: businessDaysBetween(inv, today, cal),
+      businessDaysUsed: businessDaysUsed(inv, today, cal),
     });
   }
-  const used = businessDaysBetween(inv, fixed, cal);
+  const used = businessDaysUsed(inv, fixed, cal);
   if (fixed <= due)
     return outcome('pass', 'Corrected in time', { dueDate: due, actualDate: fixed, businessDaysUsed: used });
   return outcome('fail', `Correction ${fixed}, due ${due} (${note})`, {

@@ -6,7 +6,7 @@ import type { CalendarConfig, ComplaintRecord, DisputeCase, IsoDate, RadarItem, 
 import { addBusinessDays, businessDaysBetween } from '../calendar/business-days.js';
 import { addCalendarDays } from '../dates.js';
 import { CP1_DAYS, CP2_DAYS } from '../rules/cfpb.js';
-import { deriveVariant, isCovered } from '../rules/regE.js';
+import { deriveVariant, isCovered, writtenConfirmationException } from '../rules/regE.js';
 import { cmp } from './population.js';
 
 export const DEFAULT_RADAR_WITHIN = 2;
@@ -23,7 +23,7 @@ interface Pending {
   dueDate: IsoDate;
 }
 
-export function disputePending(c: DisputeCase, cal: CalendarConfig): Pending[] {
+export function disputePending(c: DisputeCase, cal: CalendarConfig, today: IsoDate): Pending[] {
   if (c.status !== 'open' || c.disposition === 'withdrawn' || isCovered(c) === false || !c.noticeReceivedDate)
     return [];
   const out: Pending[] = [];
@@ -32,14 +32,15 @@ export function disputePending(c: DisputeCase, cal: CalendarConfig): Pending[] {
   const inv = c.investigationCompletedDate;
   const pc = c.provisionalCreditDate;
   if (!inv) {
-    if (!pc) out.push({ ruleId: 'RE2', missingAction: 'determination/provisional-credit', dueDate: due });
-    else if (pc <= due) {
+    // Written-confirmation exception (1005.11(c)(2)(i)(A)): no provisional credit due; only the outer limit remains.
+    const noPcRequired = (!pc || pc > due) && writtenConfirmationException(c, today, cal);
+    if (noPcRequired || (pc && pc <= due)) {
       out.push({
         ruleId: 'RE2',
         missingAction: 'determination',
         dueDate: addCalendarDays(c.noticeReceivedDate, v.outerLimitDays),
       });
-    }
+    } else if (!pc) out.push({ ruleId: 'RE2', missingAction: 'determination/provisional-credit', dueDate: due });
   }
   if (pc && !c.provisionalCreditNoticeDate) {
     out.push({ ruleId: 'RE3', missingAction: 'credit-notice', dueDate: addBusinessDays(pc, 2, cal) });
@@ -93,7 +94,7 @@ export function buildRadar(args: {
     });
   };
   for (const c of args.disputes)
-    for (const p of disputePending(c, args.cal)) consider(c.caseRef, c.partnerId, c.amountCents, p);
+    for (const p of disputePending(c, args.cal, args.today)) consider(c.caseRef, c.partnerId, c.amountCents, p);
   for (const c of args.complaints) for (const p of complaintPending(c)) consider(c.complaintRef, c.partnerId, null, p);
   return items.sort(compareRadar);
 }

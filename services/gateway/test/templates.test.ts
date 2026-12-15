@@ -1,7 +1,15 @@
 /** Reply templates are pure and deterministic (CLAUDE.md #3). */
 import { describe, expect, it } from 'vitest';
 import { NOT_LEGAL_ADVICE, type RunRecord } from '@regtrail/contracts';
-import { fmtCents, fmtPct, renderHelp, renderQuestion, renderRunFailure, renderRunReply } from '../src/templates.js';
+import {
+  factsLine,
+  fmtCents,
+  fmtPct,
+  renderHelp,
+  renderQuestion,
+  renderRunFailure,
+  renderRunReply,
+} from '../src/templates.js';
 import { createFakeRules } from './helpers/fake-rules.js';
 
 const rules = createFakeRules();
@@ -74,7 +82,7 @@ describe('templates', () => {
     expect(lines[3]).toBe('Top exceptions (1 of 7):');
     expect(lines[4]).toBe('- KES-2b8c44 · RE2 · due 2026-12-01 · actual 2026-12-03');
     expect(lines[5]).toBe(
-      `Run R-ABCDEFGH · rule pack regE-1005.11@v1 · calendar frb-2026-2027@v1 · as of 2026-12-15T17:00:00.000Z · result hash ${run.result!.resultHash.slice(0, 8)}… · runner Ridgeline demo runner (demo)`,
+      `Run R-ABCDEFGH · rule pack regE-1005.11@v1 · calendar frb-2026-2027@v1 (non-business-day receipt: next-is-day-1) · as of 2026-12-15T17:00:00.000Z · result hash ${run.result!.resultHash.slice(0, 8)}… · runner Ridgeline demo runner (demo)`,
     );
     expect(lines[6]).toBe(NOT_LEGAL_ADVICE);
     expect(r.adf.type).toBe('doc');
@@ -83,6 +91,15 @@ describe('templates', () => {
     expect(json).toContain('"marks":[{"type":"link","attrs":{"href":"https://www.ecfr.gov/');
     // Deterministic
     expect(renderRunReply({ run, normalized: 'x' })).toEqual(renderRunReply({ run, normalized: 'x' }));
+  });
+
+  it('facts line shows the non-business-day receipt convention (omitted for results recorded before v1.1)', () => {
+    const run = completedRun();
+    run.result = { ...run.result!, receiptConvention: 'next-is-day-0' };
+    expect(factsLine(run)).toContain('calendar frb-2026-2027@v1 (non-business-day receipt: next-is-day-0) · as of');
+    const legacy = completedRun();
+    delete (legacy.result as Partial<NonNullable<RunRecord['result']>>).receiptConvention;
+    expect(factsLine(legacy)).toContain('calendar frb-2026-2027@v1 · as of');
   });
 
   it('renders radar, lookback and sample blocks when present', () => {

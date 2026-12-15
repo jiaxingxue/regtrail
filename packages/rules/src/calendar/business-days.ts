@@ -1,12 +1,15 @@
 /**
  * Business-day math over a CalendarConfig.
  *
- * Conventions (domain review):
+ * Conventions (domain review 2026-12-15):
  *   - Day of receipt is day 0. "Within N business days after X" means the deadline is addBusinessDays(X, N).
- *   - If X is not a business day, counting starts from the next business day (it becomes day 0).
+ *   - If X is not a business day, `CalendarConfig.nonBusinessDayReceipt` decides:
+ *       'next-is-day-1' (default, conservative): the next business day is day 1 → deadline = N-th business day after X.
+ *       'next-is-day-0': the next business day is day 0 → deadline one business day later.
+ *     The convention applies to every business-day window anchor (notice, provisional credit, investigation).
  *   - An action on or before the deadline date is timely.
  */
-import type { CalendarConfig, IsoDate } from '@regtrail/contracts';
+import type { CalendarConfig, IsoDate, NonBusinessDayReceipt } from '@regtrail/contracts';
 import { fromDayNumber, isoWeekday, toDayNumber } from '../dates.js';
 import { frbCalendar } from './frb.js';
 
@@ -85,13 +88,26 @@ export function nextBusinessDayOnOrAfter(d: IsoDate, cal: CalendarConfig = share
   return fromDayNumber(nextBusinessDayNum(toDayNumber(d), compile(cal)));
 }
 
-/** Adds n (>= 0) business days; if `from` is not a business day the count starts from the next business day. */
+export const DEFAULT_NON_BUSINESS_DAY_RECEIPT: NonBusinessDayReceipt = 'next-is-day-1';
+
+/** The calendar's non-business-day receipt convention (absent = 'next-is-day-1'). */
+export function receiptConvention(cal: CalendarConfig = sharedDefaultCalendar()): NonBusinessDayReceipt {
+  return cal.nonBusinessDayReceipt === 'next-is-day-0' ? 'next-is-day-0' : DEFAULT_NON_BUSINESS_DAY_RECEIPT;
+}
+
+/**
+ * Adds n (>= 0) business days. If `from` is not a business day: 'next-is-day-0' → the next business day is day 0;
+ * 'next-is-day-1' (default) → it is day 1 (n = 0 still yields the next business day).
+ */
 export function addBusinessDays(from: IsoDate, n: number, cal: CalendarConfig = sharedDefaultCalendar()): IsoDate {
   if (!Number.isInteger(n) || n < 0) throw new Error(`addBusinessDays: n must be a non-negative integer, got ${n}`);
   const c = compile(cal);
-  const start = nextBusinessDayNum(toDayNumber(from), c);
+  const fromNum = toDayNumber(from);
+  const start = nextBusinessDayNum(fromNum, c);
+  // 'next-is-day-1': the next business day already counts as day 1 of the window.
+  const k = start !== fromNum && n > 0 && receiptConvention(cal) === 'next-is-day-1' ? n - 1 : n;
   if (inRange(start)) {
-    const target = (c.cum[start - RANGE_START] as number) + n;
+    const target = (c.cum[start - RANGE_START] as number) + k;
     const last = c.cum.length - 1;
     if (target <= (c.cum[last] as number)) {
       // First index whose cumulative count reaches target: that day is the n-th business day.
@@ -106,7 +122,7 @@ export function addBusinessDays(from: IsoDate, n: number, cal: CalendarConfig = 
     }
   }
   let cur = start;
-  let left = n;
+  let left = k;
   while (left > 0) {
     cur++;
     if (isBusinessDayNum(cur, c)) left--;
@@ -124,6 +140,17 @@ export function businessDaysBetween(from: IsoDate, to: IsoDate, cal: CalendarCon
   let count = 0;
   for (let n = a + 1; n <= b; n++) if (isBusinessDayNum(n, c)) count++;
   return count;
+}
+
+/**
+ * Business days used from window anchor `from` to `to`, consistent with addBusinessDays: an action on
+ * addBusinessDays(from, n) has used exactly n. Equals businessDaysBetween except that under 'next-is-day-0' a
+ * non-business-day anchor's next business day counts as day 0.
+ */
+export function businessDaysUsed(from: IsoDate, to: IsoDate, cal: CalendarConfig = sharedDefaultCalendar()): number {
+  const n = businessDaysBetween(from, to, cal);
+  if (n > 0 && receiptConvention(cal) === 'next-is-day-0' && !isBusinessDay(from, cal)) return n - 1;
+  return n;
 }
 
 /** Holidays (by name, in date order) that fall on a configured weekday strictly after `from` up to and including `to`. */

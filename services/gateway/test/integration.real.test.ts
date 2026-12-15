@@ -49,7 +49,8 @@ describe('real rules + real embedded runner + demo data', () => {
       /^RegTrail test result: RE2 · Kestrel Card · 2026-12-01 to 2026-12-15 · [\d,]+ rows tested · (PASS|FAIL)/,
     );
     expect(text).toMatch(/\nRE2 · 12 CFR 1005\.11\(c\)\S* · \d+ of \d+ failed/);
-    expect(text).toContain('rule pack regE-1005.11@v1');
+    expect(text).toContain('rule pack regE-1005.11@v1.1');
+    expect(text).toContain('calendar frb-2022-2027@v1.1 (non-business-day receipt: next-is-day-1)');
     expect(text).toContain('runner Ridgeline demo runner (demo)');
     expect(text.endsWith(NOT_LEGAL_ADVICE)).toBe(true);
     expect(tg.fetch.comments()).toHaveLength(1);

@@ -6,6 +6,8 @@ const DISPUTE_DATE_FIELDS = [
   'statementSentDate',
   'noticeReceivedDate',
   'accountOpenedDate',
+  'firstDepositDate',
+  'writtenConfirmationReceivedDate',
   'provisionalCreditDate',
   'provisionalCreditNoticeDate',
   'investigationCompletedDate',

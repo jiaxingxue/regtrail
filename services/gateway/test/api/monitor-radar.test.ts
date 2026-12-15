@@ -58,7 +58,7 @@ describe('monitor + KRIs', () => {
     expect(comment).toMatch(
       /Pinecone Wallet RE2 \(RE2\.timeliness\) \d+(\.\d)?% for 2026-11-01 to 2026-11-30 vs threshold 98%, -\d+\.\d pts month over month \(trend alert\)/,
     );
-    expect(comment).toContain('rule pack regE-1005.11@v1');
+    expect(comment).toContain('rule pack regE-1005.11@v1.1');
     expect(comment).toContain(NOT_LEGAL_ADVICE);
     expect(comment).not.toMatch(/[\w.]+@[\w-]+\.[a-z]{2,}|\b\d{12,19}\b/i); // no emails / PAN-like numbers
   });

@@ -7,10 +7,11 @@ import type { RuleId, RuleMeta, RulePackId, RulePackMeta } from '@regtrail/contr
 
 const ECFR_1005_11 = 'https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11';
 const ecfr = (para: string) => `${ECFR_1005_11}#p-1005.11${para}`;
-const CFPB_PROCESS = 'https://www.consumerfinance.gov/complaint/process/';
+/** CFPB company complaint process: the clock starts when the CFPB sends the complaint to the company (Company Portal). */
+const CFPB_PROCESS = 'https://www.consumerfinance.gov/compliance/consumer-complaint-program/company-process/';
 
-export const REG_E_PACK_VERSION = 'regE-1005.11@v1';
-export const CFPB_PACK_VERSION = 'cfpb-complaints@v1';
+export const REG_E_PACK_VERSION = 'regE-1005.11@v1.1';
+export const CFPB_PACK_VERSION = 'cfpb-complaints@v1.1';
 const REG_E_EFFECTIVE = '2026-01-01';
 const CFPB_EFFECTIVE = '2026-01-01';
 
@@ -49,7 +50,7 @@ export const REG_E_RULES: readonly RuleMeta[] = [
     ruleId: 'RE2',
     title: 'Determination or provisional credit timing',
     summary:
-      'Determine whether an error occurred within 10 business days of the notice (20 for new accounts), or provisionally credit within that period and complete the investigation within 45 calendar days (90 for new accounts, POS debit card and foreign-initiated transfers).',
+      'Determine within 10 business days of the notice (20 if the transfer was within 30 days after the first deposit), or provisionally credit within that period and finish within 45 calendar days (90 for new accounts, POS debit and foreign-initiated transfers). No provisional credit is due if requested written confirmation of an oral notice is not received within 10 business days.',
     citation: '12 CFR 1005.11(c)(1)–(3)',
     citationUrl: ecfr('(c)(1)'),
     kind: 'automated',
@@ -121,7 +122,8 @@ export const CFPB_RULES: readonly RuleMeta[] = [
   cfpb({
     ruleId: 'CP1',
     title: 'Complaint response within 15 days',
-    summary: 'Respond to a complaint sent through the CFPB portal within 15 calendar days of receipt.',
+    summary:
+      'Respond to a complaint within 15 calendar days of the date the CFPB sent it to the company through the Company Portal.',
     citation: 'CFPB company complaint process (15-day response)',
     citationUrl: CFPB_PROCESS,
     kind: 'automated',
@@ -136,7 +138,7 @@ export const CFPB_RULES: readonly RuleMeta[] = [
     ruleId: 'CP2',
     title: 'Final complaint response within 60 days',
     summary:
-      'When the first response says the work is in progress, send a final response within 60 calendar days of receipt.',
+      'When the first response says the work is in progress, send a final response within 60 calendar days of the date the CFPB sent the complaint to the company.',
     citation: 'CFPB company complaint process (60-day final response)',
     citationUrl: CFPB_PROCESS,
     kind: 'automated',
@@ -179,6 +181,25 @@ export const RULE_PACKS: readonly RulePackMeta[] = [
     rules: [...CFPB_RULES],
   },
 ];
+
+/**
+ * Known limitations per rule pack (domain review 2026-12-15), shown in workpapers and the README. Short plain-language
+ * statements; not regulation text.
+ */
+export const KNOWN_LIMITATIONS: Readonly<Record<RulePackId, readonly string[]>> = {
+  'regE-1005.11': [
+    'Provisional credit amount (the full amount of the alleged error, including interest where applicable) is not checked; only its timing (RE2) and notice (RE3) are tested.',
+    'The notice before debiting a provisional credit (12 CFR 1005.11(d)(2): date and amount; honoring items for 5 business days) is not tested.',
+    'New-account test (transfer within 30 days after the first deposit): when firstDepositDate is missing, a transfer within 30 days after account opening is treated as new (certain); later transfers are reported as needs-data (first deposit date missing; cannot determine new-account status).',
+    'Written-confirmation exception (12 CFR 1005.11(c)(2)(i)(A)) relies on writtenConfirmationRequested and writtenConfirmationReceivedDate; an oral notice with writtenConfirmationRequested unknown is treated as requiring provisional credit.',
+    "The calendar's non-business-day receipt convention applies to every business-day window anchor (notice, provisional credit, investigation completed).",
+    'Reg Z, Reg DD and BSA rule packs are on the roadmap.',
+  ],
+  'cfpb-complaints': [
+    'CP1/CP2 clocks start on receivedDate, which must be the date the CFPB sent the complaint to the company through the Company Portal.',
+    'Reg Z, Reg DD and BSA rule packs are on the roadmap.',
+  ],
+};
 
 const BY_ID = new Map<RuleId, RuleMeta>([...REG_E_RULES, ...CFPB_RULES].map((r) => [r.ruleId, r]));
 

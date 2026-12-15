@@ -1,4 +1,4 @@
-// GENERATED from the demo generator (seed 'ridgeline-2026', version 1.0.0) — do not edit by hand.
+// GENERATED from the demo generator (seed 'ridgeline-2026', version 1.1.0) — do not edit by hand.
 // Regenerate: REGTRAIL_WRITE_DEMO_FILES=1 npx vitest run packages/runner/demo
 import type { PlantedFailure } from './history.js';
 
@@ -108,7 +108,7 @@ export const PLANTED_FAILURES: readonly PlantedFailure[] = [
   {
     id: 'F5',
     description:
-      'Larkspur timelineApplied inconsistent with new-account status: new-account disputes recorded as standard, and established accounts given the extended (20-business-day) timeline with late provisional credit.',
+      'Larkspur timelineApplied inconsistent with new-account status (transfer within 30 days after the first deposit): new-account disputes recorded as standard, and established accounts given the extended (20-business-day) timeline with late provisional credit.',
     partnerId: 'larkspur',
     refs: ['LKS-01caa9', 'LKS-0bc572', 'LKS-1735c8', 'LKS-2c6509', 'LKS-7614c2', 'LKS-d4a6ef'],
     expectedRule: 'RE2',

@@ -148,7 +148,7 @@ describe('A2A contract (recorded fixtures)', () => {
     expect(text).toContain('RE2 · 12 CFR 1005.11(c)(2)(i) · 7 of 100 failed (93% vs 98%)');
     expect(text).toContain('KES-2b8c44');
     expect(text).toMatch(
-      /Run R-\S+ · rule pack regE-1005.11@v1 · calendar frb-2026-2027@v1 · as of .* · result hash [0-9a-f]{8}… · runner Ridgeline demo runner \(demo\)/,
+      /Run R-\S+ · rule pack regE-1005.11@v1 · calendar frb-2026-2027@v1 \(non-business-day receipt: next-is-day-1\) · as of .* · result hash [0-9a-f]{8}… · runner Ridgeline demo runner \(demo\)/,
     );
     expect(text.endsWith(NOT_LEGAL_ADVICE)).toBe(true);
     expect(task.artifacts[0].name).toBe('regtrail-result');

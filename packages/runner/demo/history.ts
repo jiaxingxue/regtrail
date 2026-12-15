@@ -14,7 +14,7 @@ import { Rng, sha256Hex } from './prng.js';
 
 export const DEMO_SEED = 'ridgeline-2026';
 /** Bump whenever generator output changes (it is part of DemoConnector.describe().sourceId). */
-export const DEMO_GENERATOR_VERSION = '1.0.0';
+export const DEMO_GENERATOR_VERSION = '1.1.0';
 /** First notice date in the history. */
 export const HISTORY_START = '2022-12-01';
 /** Last notice date in the history (inclusive). The live feed starts at LIVE_START. */
@@ -245,7 +245,8 @@ export function buildHistory(seed: string = DEMO_SEED): DemoHistory {
     totalAmountCents: sumOf(f4),
   });
 
-  // F5: Larkspur timeline classification inconsistent with new-account status.
+  // F5: Larkspur timeline classification inconsistent with new-account status (transfer within 30 days after the
+  // first deposit, 12 CFR 1005.11(c)(3)(i), (c)(3)(ii)(C)).
   const f5new = choose('larkspur', '2026-09-01', '2026-11-13', 4, { isNew: true });
   for (const s of f5new) s.profile = { timeline: 'standard', rootCause: 'ACCOUNT-CLASSIFICATION' };
   const f5old = choose('larkspur', '2026-09-01', '2026-11-13', 2);
@@ -255,7 +256,7 @@ export function buildHistory(seed: string = DEMO_SEED): DemoHistory {
   planted.push({
     id: 'F5',
     description:
-      'Larkspur timelineApplied inconsistent with new-account status: new-account disputes recorded as standard, and established accounts given the extended (20-business-day) timeline with late provisional credit.',
+      'Larkspur timelineApplied inconsistent with new-account status (transfer within 30 days after the first deposit): new-account disputes recorded as standard, and established accounts given the extended (20-business-day) timeline with late provisional credit.',
     partnerId: 'larkspur',
     refs: refsOf(f5),
     expectedRule: 'RE2',

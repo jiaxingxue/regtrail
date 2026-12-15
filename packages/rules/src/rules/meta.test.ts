@@ -13,7 +13,7 @@ describe('rule-pack metadata', () => {
   const packs = listRulePacks();
 
   it('has both packs with versions and effective dates', () => {
-    expect(packs.map((p) => p.version)).toEqual(['regE-1005.11@v1', 'cfpb-complaints@v1']);
+    expect(packs.map((p) => p.version)).toEqual(['regE-1005.11@v1.1', 'cfpb-complaints@v1.1']);
     for (const p of packs) expect(p.effectiveFrom).toBe('2026-01-01');
   });
 

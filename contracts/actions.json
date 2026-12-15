@@ -1,12 +1,15 @@
 {
-  "$comment": "Rovo action I/O contracts (COORDINATOR-OWNED). 'inputs' mirror the manifest action inputs. Every action calls the gateway via invokeRemote('gateway', {path, method}) and returns { summary, data } as a JSON string: data = the gateway response VERBATIM, summary = a template built only from data. Actions never invent results. On gateway failure: { summary: 'RegTrail gateway unavailable (<status>). Last known: ...', error }.",
+  "$comment": "Rovo action I/O contracts (COORDINATOR-OWNED). 'inputs' mirror the manifest action inputs; each action has its own Forge function (<key>-fn). Every action calls the gateway via invokeRemote('gateway', {path, method}) and returns a SMALL structured object (< 4 KB; K7 finding Dec 15): { status, message, ...fields selected verbatim from the gateway response }. Actions never invent results. On gateway failure: { status: 'error', message: 'RegTrail gateway unavailable (<status>). ...' }.",
   "version": "1",
   "actions": [
     {
       "key": "run-test",
       "name": "Run compliance test",
       "actionVerb": "TRIGGER",
-      "gateway": { "method": "POST", "path": "/api/run" },
+      "gateway": {
+        "method": "POST",
+        "path": "/api/run"
+      },
       "description": "Start a RegTrail compliance test run (Reg E error resolution or CFPB complaint timeliness) from a plain-language request and return the run ID, or the clarifying question if the scope is ambiguous.",
       "inputs": {
         "request": {
@@ -28,7 +31,10 @@
       "key": "get-run",
       "name": "Get test run result",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/run/{runId}" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/run/{runId}"
+      },
       "description": "Get the status and results of a RegTrail run by run ID (pass rates by rule, exceptions with tokenized refs, citations, result hash).",
       "inputs": {
         "runId": {
@@ -44,7 +50,10 @@
       "key": "get-partner-kris",
       "name": "Get partner KRIs",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/kris?partner={partner}" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/kris?partner={partner}"
+      },
       "description": "Get key risk indicators (timeliness by rule vs. threshold, risk tier, trend) for one or all fintech partners from the latest monitoring run.",
       "inputs": {
         "partner": {
@@ -60,7 +69,10 @@
       "key": "get-radar",
       "name": "Get deadline radar",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/radar?partner={partner}&within={withinBusinessDays}" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/radar?partner={partner}&within={withinBusinessDays}"
+      },
       "description": "List open cases that will miss a regulatory deadline within N business days unless action is taken (tokenized refs only).",
       "inputs": {
         "partner": {
@@ -82,7 +94,10 @@
       "key": "list-open-issues",
       "name": "List open compliance issues",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/issues?partner={partner}&includeMras=true" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/issues?partner={partner}&includeMras=true"
+      },
       "description": "List open RegTrail issues, MRAs and radar items in Jira, optionally for one partner.",
       "inputs": {
         "partner": {
@@ -98,7 +113,10 @@
       "key": "explain-rule",
       "name": "Explain a rule",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/rules/{ruleId}" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/rules/{ruleId}"
+      },
       "description": "Explain a RegTrail rule (RE1-RE6, CP1-CP3): what it checks, its regulation citation and eCFR link, and the rule-pack version.",
       "inputs": {
         "ruleId": {
@@ -114,7 +132,10 @@
       "key": "get-context-pack",
       "name": "Get context pack",
       "actionVerb": "GET",
-      "gateway": { "method": "GET", "path": "/api/context-pack?issueKey={issueKey}" },
+      "gateway": {
+        "method": "GET",
+        "path": "/api/context-pack?issueKey={issueKey}"
+      },
       "description": "Get the decision context for a work item: rule and citation, procedure, owners, prior runs, open issues and MRAs, decision log, repeat-finding flag and the recommended next step.",
       "inputs": {
         "issueKey": {
@@ -130,7 +151,10 @@
       "key": "record-decision",
       "name": "Record a decision",
       "actionVerb": "CREATE",
-      "gateway": { "method": "POST", "path": "/api/decisions" },
+      "gateway": {
+        "method": "POST",
+        "path": "/api/decisions"
+      },
       "description": "Record a human compliance decision (severity, escalation, risk acceptance with expiry, lookback scope approval, closure, retest) on a work item in the RegTrail decision log. Only call after the user explicitly confirms the decision.",
       "inputs": {
         "issueKey": {

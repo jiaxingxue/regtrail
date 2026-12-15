@@ -1,0 +1,37 @@
+{
+  "disputes": {
+    "caseRef": "caseRef",
+    "partnerId": "partnerId",
+    "transferType": "transferType",
+    "amountCents": "amountCents",
+    "transactionDate": "transactionDate",
+    "statementSentDate": "statementSentDate",
+    "noticeReceivedDate": "noticeReceivedDate",
+    "noticeChannel": "noticeChannel",
+    "accountOpenedDate": "accountOpenedDate",
+    "timelineApplied": "timelineApplied",
+    "provisionalCreditDate": "provisionalCreditDate",
+    "provisionalCreditAmountCents": "provisionalCreditAmountCents",
+    "provisionalCreditNoticeDate": "provisionalCreditNoticeDate",
+    "investigationCompletedDate": "investigationCompletedDate",
+    "determination": "determination",
+    "disposition": "disposition",
+    "resultsNoticeDate": "resultsNoticeDate",
+    "correctionDate": "correctionDate",
+    "writtenExplanationSent": "writtenExplanationSent",
+    "documentRightsNoticeSent": "documentRightsNoticeSent",
+    "status": "status",
+    "rootCauseCode": "rootCauseCode"
+  },
+  "complaints": {
+    "complaintRef": "complaintRef",
+    "partnerId": "partnerId",
+    "receivedDate": "receivedDate",
+    "firstResponseDate": "firstResponseDate",
+    "firstResponseType": "firstResponseType",
+    "finalResponseDate": "finalResponseDate",
+    "linkedCaseRef": "linkedCaseRef",
+    "issueCategory": "issueCategory",
+    "status": "status"
+  }
+}

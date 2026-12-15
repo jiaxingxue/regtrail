@@ -1,0 +1,39 @@
+complaintRef,partnerId,receivedDate,firstResponseDate,firstResponseType,finalResponseDate,linkedCaseRef,issueCategory,status
+CMP-c6a51b,kestrel,2026-10-01,2026-10-20,in-progress,,,Problem with a company investigation into an existing problem,open
+CMP-4b0ad9,kestrel,2026-10-05,2026-10-10,in-progress,2026-11-14,,Trouble using your card,closed
+CMP-c402b4,kestrel,2026-10-06,2026-10-15,in-progress,2026-12-13,,Managing an account,closed
+CMP-169f0d,kestrel,2026-10-08,2026-10-15,closed,2026-10-15,KST-35e71a,Unauthorized transactions or other transaction problem,closed
+CMP-286132,kestrel,2026-10-17,2026-10-23,closed,2026-10-23,,Fees or interest,closed
+CMP-256fb5,kestrel,2026-10-18,2026-10-20,closed,2026-10-20,,Problem getting a card or closing an account,closed
+CMP-3ed1ea,kestrel,2026-10-18,2026-10-19,closed,2026-10-19,,Fraud or scam,closed
+CMP-c52dde,kestrel,2026-10-18,2026-11-02,in-progress,2026-11-16,,Problem getting a card or closing an account,closed
+CMP-276b2c,kestrel,2026-10-19,2026-11-05,closed,2026-11-05,,Trouble using your card,closed
+CMP-799820,kestrel,2026-10-19,2026-10-29,closed,2026-10-29,,Fraud or scam,closed
+CMP-cdff85,kestrel,2026-10-20,2026-10-29,in-progress,2026-12-08,,Fraud or scam,closed
+CMP-2b7558,kestrel,2026-10-21,2026-10-27,in-progress,2026-11-30,,Managing an account,closed
+CMP-ae9a65,kestrel,2026-10-23,2026-10-25,closed,2026-10-25,,Money was not available when promised,closed
+CMP-da672d,kestrel,2026-10-23,2026-10-31,in-progress,2026-12-12,KST-1fc4f0,Unauthorized transactions or other transaction problem,closed
+CMP-c4f93a,kestrel,2026-10-31,2026-11-09,in-progress,,,Fees or interest,open
+CMP-bc1d23,kestrel,2026-11-02,2026-11-16,closed,2026-11-16,,Problem getting a card or closing an account,closed
+CMP-b5af8a,kestrel,2026-11-03,2026-11-06,closed,2026-11-06,,Problem getting a card or closing an account,closed
+CMP-b69e31,kestrel,2026-11-09,2026-11-16,closed,2026-11-16,,Fraud or scam,closed
+CMP-0a083c,kestrel,2026-11-11,2026-11-24,closed,2026-11-24,,Problem getting a card or closing an account,closed
+CMP-7fbe74,kestrel,2026-11-13,2026-11-15,in-progress,2026-12-10,,Managing an account,closed
+CMP-a4b3b4,kestrel,2026-11-14,2026-11-15,closed,2026-11-15,,Fraud or scam,closed
+CMP-c9f15a,kestrel,2026-11-14,2026-11-15,closed,2026-11-15,,Fees or interest,closed
+CMP-2224ba,kestrel,2026-11-15,2026-11-24,closed,2026-11-24,,Fraud or scam,closed
+CMP-87184b,kestrel,2026-11-18,2026-11-30,closed,2026-11-30,,Fees or interest,closed
+CMP-c30a4c,kestrel,2026-11-18,2026-12-02,closed,2026-12-02,,Fraud or scam,closed
+CMP-f856ef,kestrel,2026-11-20,2026-11-22,closed,2026-11-22,KST-67c264,Problem with a company investigation into an existing problem,closed
+CMP-63d549,kestrel,2026-11-22,2026-11-30,closed,2026-11-30,,Managing an account,closed
+CMP-aa56d6,kestrel,2026-11-22,2026-11-23,closed,2026-11-23,KST-59b954,Unauthorized transactions or other transaction problem,closed
+CMP-b3f6d6,kestrel,2026-11-27,2026-12-09,in-progress,,,Fees or interest,open
+CMP-7f6a9d,kestrel,2026-11-30,2026-12-14,closed,2026-12-14,,Money was not available when promised,closed
+CMP-a1f3da,kestrel,2026-12-01,2026-12-12,in-progress,,,Fees or interest,open
+CMP-603883,kestrel,2026-12-02,2026-12-14,closed,2026-12-14,,Problem getting a card or closing an account,closed
+CMP-9f54dc,kestrel,2026-12-04,2026-12-08,in-progress,,,Fees or interest,open
+CMP-811b9a,kestrel,2026-12-08,2026-12-12,in-progress,,,Fraud or scam,open
+CMP-fd0a7f,kestrel,2026-12-08,2026-12-13,closed,2026-12-13,,Trouble using your card,closed
+CMP-b4a1e9,kestrel,2026-12-09,2026-12-10,in-progress,,,Money was not available when promised,open
+CMP-efbbe8,kestrel,2026-12-11,2026-12-12,in-progress,,,Money was not available when promised,open
+CMP-6fe2fe,kestrel,2026-12-13,,,,,Managing an account,open

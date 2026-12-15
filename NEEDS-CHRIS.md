@@ -49,6 +49,16 @@ fly logs -a regtrail-gw-chris
 ```
 Expected `/healthz`: `{"ok":true,...,"db":"ok","embeddedRunner":"running"}`. `/debug/*` is not mounted in production.
 
+### 1b. Refresh line endings in your Windows checkout (once, after `git pull`; PR #9 added `* text=auto eol=lf`)
+Commit or stash any local changes first: `git reset --hard` discards uncommitted edits (git-ignored files such as `runner.config.json` are not touched).
+```powershell
+git pull
+git rm -r --cached -q .
+git reset --hard
+git status
+```
+`git status` should show a clean tree. Without this, files checked out earlier keep CRLF until they next change.
+
 ### 2. Build and deploy the Forge app (scopes changed → you'll approve the new scopes once)
 ```powershell
 npm ci

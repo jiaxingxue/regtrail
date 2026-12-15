@@ -27,6 +27,10 @@ _Coordinator updates this at the end of every run._
 - Tests on main: 504 passed, 6 skipped (Postgres, CI-only).
 - NEEDS-AGENTS: no new findings since K7.
 
+### Update — Tue Dec 15, 15:35 PT
+- Chris deployed the new gateway (`/healthz` ok). His CRLF entrypoint fix (69c1677) is on main.
+- PR #9 merged: Windows portability audit (`.gitattributes` LF for all text, `fileURLToPath`/`pathToFileURL` in scripts and gateway, runner CLI hints). Tests: 504 passed, 6 skipped.
+
 ### In progress / waiting
 - Waiting on Chris's deploy and Jira/Confluence UI checks (NEEDS-CHRIS steps 1–5).
 

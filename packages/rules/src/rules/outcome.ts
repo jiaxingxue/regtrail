@@ -31,8 +31,9 @@ export const outcome = (
 export const NOT_YET_DUE = 'not yet due';
 
 /** "10 business days; Thanksgiving excluded" — names holidays that fell inside the counting window (F1). */
-export function bdWindowNote(n: number, from: IsoDate, due: IsoDate, cal: CalendarConfig): string {
+export function bdWindowNote(n: number, from: IsoDate, due: IsoDate, cal: CalendarConfig, after = ''): string {
   const names = holidaysInWindow(from, due, cal);
   const unit = n === 1 ? 'business day' : 'business days';
-  return names.length > 0 ? `${n} ${unit}; ${names.join(', ')} excluded` : `${n} ${unit}`;
+  const base = `${n} ${unit}${after ? ` after ${after}` : ''}`;
+  return names.length > 0 ? `${base}; ${names.join(', ')} excluded` : base;
 }

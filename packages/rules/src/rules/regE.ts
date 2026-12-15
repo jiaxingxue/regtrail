@@ -174,11 +174,11 @@ export function evalRE3(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const pc = c.provisionalCreditDate;
   if (!pc) return outcome('n/a', 'No provisional credit');
   const due = addBusinessDays(pc, 2, cal);
-  const note = bdWindowNote(2, pc, due, cal);
+  const note = bdWindowNote(2, pc, due, cal, `credit ${pc}`);
   const sent = c.provisionalCreditNoticeDate;
   if (!sent) {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
-    return outcome('fail', `Provisional credit notice missing, due ${due} (${note} after credit ${pc})`, {
+    return outcome('fail', `Provisional credit notice missing, due ${due} (${note})`, {
       dueDate: due,
       businessDaysUsed: businessDaysBetween(pc, today, cal),
     });
@@ -186,7 +186,7 @@ export function evalRE3(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const used = businessDaysBetween(pc, sent, cal);
   if (sent <= due)
     return outcome('pass', 'Credit notice in time', { dueDate: due, actualDate: sent, businessDaysUsed: used });
-  return outcome('fail', `Credit notice ${sent}, due ${due} (${note} after credit ${pc})`, {
+  return outcome('fail', `Credit notice ${sent}, due ${due} (${note})`, {
     dueDate: due,
     actualDate: sent,
     businessDaysUsed: used,
@@ -203,11 +203,11 @@ export function evalRE4(c: DisputeCase, { today, cal }: EvalContext): Outcome {
       : outcome('n/a', 'Investigation not complete');
   }
   const due = addBusinessDays(inv, 3, cal);
-  const note = bdWindowNote(3, inv, due, cal);
+  const note = bdWindowNote(3, inv, due, cal, `investigation ${inv}`);
   const sent = c.resultsNoticeDate;
   if (!sent) {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
-    return outcome('fail', `Results notice missing, due ${due} (${note} after investigation ${inv})`, {
+    return outcome('fail', `Results notice missing, due ${due} (${note})`, {
       dueDate: due,
       businessDaysUsed: businessDaysBetween(inv, today, cal),
     });
@@ -215,7 +215,7 @@ export function evalRE4(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const used = businessDaysBetween(inv, sent, cal);
   if (sent <= due)
     return outcome('pass', 'Results notice in time', { dueDate: due, actualDate: sent, businessDaysUsed: used });
-  return outcome('fail', `Results notice ${sent}, due ${due} (${note} after investigation ${inv})`, {
+  return outcome('fail', `Results notice ${sent}, due ${due} (${note})`, {
     dueDate: due,
     actualDate: sent,
     businessDaysUsed: used,
@@ -229,11 +229,11 @@ export function evalRE5(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const inv = c.investigationCompletedDate;
   if (!inv) return outcome('needs-data', 'Error determined but investigation completed date missing');
   const due = addBusinessDays(inv, 1, cal);
-  const note = bdWindowNote(1, inv, due, cal);
+  const note = bdWindowNote(1, inv, due, cal, `determination ${inv}`);
   const fixed = c.correctionDate;
   if (!fixed) {
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
-    return outcome('fail', `Correction missing, due ${due} (${note} after determination ${inv})`, {
+    return outcome('fail', `Correction missing, due ${due} (${note})`, {
       dueDate: due,
       businessDaysUsed: businessDaysBetween(inv, today, cal),
     });
@@ -241,7 +241,7 @@ export function evalRE5(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const used = businessDaysBetween(inv, fixed, cal);
   if (fixed <= due)
     return outcome('pass', 'Corrected in time', { dueDate: due, actualDate: fixed, businessDaysUsed: used });
-  return outcome('fail', `Correction ${fixed}, due ${due} (${note} after determination ${inv})`, {
+  return outcome('fail', `Correction ${fixed}, due ${due} (${note})`, {
     dueDate: due,
     actualDate: fixed,
     businessDaysUsed: used,

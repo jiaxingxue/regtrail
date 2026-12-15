@@ -1,0 +1,4 @@
+# Keep shell scripts and Docker files with Linux line endings on every OS (Windows checkouts broke the container entrypoint on Dec 15).
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf

@@ -42,7 +42,7 @@ COPY --from=build /repo/packages/runner/dist ./packages/runner/dist
 COPY --from=build /repo/services/gateway/package.json ./services/gateway/
 COPY --from=build /repo/services/gateway/dist ./services/gateway/dist
 COPY services/gateway/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh && mkdir -p /data && chown node:node /data
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh && chmod 0755 /usr/local/bin/docker-entrypoint.sh && mkdir -p /data && chown node:node /data
 EXPOSE 8080
 # The entrypoint fixes ownership of the Fly volume (mounted root-owned) and drops to the non-root `node` user.
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

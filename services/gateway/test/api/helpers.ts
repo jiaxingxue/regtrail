@@ -120,4 +120,27 @@ export async function runAndWait(env: ApiEnv, body: Record<string, unknown>): Pr
   return done;
 }
 
+/** Drop timestamps and replace run ids (random per gateway) with stable placeholders. */
+export function normalizePack(pack: any): any {
+  const p = structuredClone(pack);
+  delete p.generatedAt;
+  const ids = new Map<string, string>();
+  const rid = (id: string) => {
+    if (!ids.has(id)) ids.set(id, `<run-${ids.size + 1}>`);
+    return ids.get(id)!;
+  };
+  for (const r of p.priorRuns ?? []) {
+    r.runId = rid(r.runId);
+    r.createdAt = '<ts>';
+  }
+  if (p.latestLookback) p.latestLookback.runId = rid(p.latestLookback.runId);
+  if (p.freshness?.lastRunAt) p.freshness.lastRunAt = '<ts>';
+  for (const d of p.decisions ?? []) {
+    d.id = '<id>';
+    d.createdAt = '<ts>';
+    d.ledgerHash = '<hash>';
+  }
+  return p;
+}
+
 export { LABELS };

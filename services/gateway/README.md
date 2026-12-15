@@ -22,7 +22,8 @@ runner job queue + registry, SQLite persistence, and the embedded demo runner. C
 | `src/jira/` | `createJiraClient({ apiBaseUrl, token })` + ADF helpers |
 | `src/templates.ts` | Deterministic reply templates (agent reply, Jira comment, `/api` `summaryText`) |
 | `src/embedded.ts` | Embedded demo runner wiring |
-| `src/api/` | **WP5 owns this directory.** WP4 ships only `POST /api/run` and `GET /api/run/:runId`. |
+| `src/api/` | Every `/api/*` route in `contracts/api.md` §2 (WP5): runs, KRIs, radar, issues, context pack, decisions, rules, runners, settings, status, monitor, radar sweep, demo load, workpaper |
+| `src/confluence/` | `createConfluenceClient({ baseUrl, token })` — REST v2 pages/spaces + CQL, base `https://api.atlassian.com/ex/confluence/<cloudId>` |
 
 ## For WP5: `mountApi(router, ctx)`
 
@@ -48,6 +49,7 @@ runner job queue + registry, SQLite persistence, and the embedded demo runner. C
 | `runs` | `createRun({ tenantId, scope, trigger, issueKey? }) → RunRecord` (returned `failed` with `RUNNER_OFFLINE` when unroutable), `waitForRun(runId, ms)`, `onCompleted(listener) → unsubscribe` (every terminal run: completed/failed/canceled), `cancelRun`, `getForTenant` |
 | `queue` | `JobSource` + `sweep()` |
 | `runners` | `createRegistrationToken({ tenantId, name, partners, attestation, createdBy }) → { registrationToken, expiresAt, command }`, `revokeRunner(tenantId, runnerId, actor?) → boolean` |
+| `confluence(cloudId, token)` | `ConfluenceClient`: `getSpaceByKey`, `findPageByTitle`, `getPage`, `createPage`, `updatePage`, `searchCql`. Errors are `ConfluenceError` (`status`). |
 | `jira(apiBaseUrl, token)` | `JiraClient`: `getIssue`, `addComment(ADF)`, `getTransitions`, `transition`, `transitionTo(name)`, `addLabels`, `createIssue`, `updateIssue`, `linkIssues`, `searchJql`. Errors are `JiraError` (`code: 'JIRA_ERROR'`, `status`). Use `forge.userToken` for user-initiated calls, `forge.systemToken` for scheduled ones (configured space only). |
 | `now()`, `ids`, `log`, `sleep` | Injectable clock, id generator (`ids.runId()`, `ids.id(prefix)`, `ids.uuid()`), JSON logger (redacts secrets), sleep |
 | `embeddedRunnerStatus()` | `'running' \| 'stopped'` |

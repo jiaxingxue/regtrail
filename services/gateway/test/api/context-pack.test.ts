@@ -10,32 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NOT_LEGAL_ADVICE } from '@regtrail/contracts';
 import { rules } from '@regtrail/rules';
-import { createApiEnv, seedDemoJira, triggerClaims, type ApiEnv } from './helpers.js';
+import { createApiEnv, normalizePack, seedDemoJira, triggerClaims, type ApiEnv } from './helpers.js';
 
 const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/context-pack-iss7.json');
-
-/** Drop timestamps and replace run ids (random per gateway) with stable placeholders. */
-export function normalizePack(pack: any): any {
-  const p = structuredClone(pack);
-  delete p.generatedAt;
-  const ids = new Map<string, string>();
-  const rid = (id: string) => {
-    if (!ids.has(id)) ids.set(id, `<run-${ids.size + 1}>`);
-    return ids.get(id)!;
-  };
-  for (const r of p.priorRuns ?? []) {
-    r.runId = rid(r.runId);
-    r.createdAt = '<ts>';
-  }
-  if (p.latestLookback) p.latestLookback.runId = rid(p.latestLookback.runId);
-  if (p.freshness?.lastRunAt) p.freshness.lastRunAt = '<ts>';
-  for (const d of p.decisions ?? []) {
-    d.id = '<id>';
-    d.createdAt = '<ts>';
-    d.ledgerHash = '<hash>';
-  }
-  return p;
-}
 
 describe('context pack (ISS-7)', () => {
   let env: ApiEnv;

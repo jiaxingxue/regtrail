@@ -141,6 +141,19 @@ export function createAgent(deps: AgentDeps): Agent {
     });
   }
 
+  /** Learn https://<site>.atlassian.net from the browsing URL once (used for browse links in /api responses). */
+  function rememberSiteUrl(tenantId: string, browsingUrl: string | null, at: string) {
+    if (!browsingUrl) return;
+    try {
+      const u = new URL(browsingUrl);
+      if (u.protocol !== 'https:' || !/\.atlassian\.net$|\.jira\.com$/.test(u.hostname)) return;
+      if (repos.tenants.getSettings(tenantId).siteUrl !== u.origin)
+        repos.tenants.updateSettings(tenantId, { siteUrl: u.origin }, at);
+    } catch {
+      // not a URL: ignore
+    }
+  }
+
   function routeOf(row: TaskRow, labels: string[], summary: string): NonNullable<TaskInput['route']> {
     const inv = row.invocationType ?? '';
     if (/ASSIGNMENT/.test(inv)) {
@@ -395,6 +408,7 @@ export function createAgent(deps: AgentDeps): Agent {
       const at = nowIso();
       ensureTenant(repos, forge, at);
       const ext = extractInvocation(msg);
+      rememberSiteUrl(forge.tenantId, ext.browsingUrl, at);
       const pushUrl = params.configuration?.taskPushNotificationConfig?.url;
       const sec: TaskSecrets = {
         apiBaseUrl: forge.apiBaseUrl,

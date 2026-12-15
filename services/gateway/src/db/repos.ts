@@ -28,8 +28,20 @@ const pj = <T>(s: string | null | undefined): T | undefined => (s == null ? unde
 
 // ------------------------------------------------------------------------------------------------ tenants
 
+export interface ProcedurePageRef {
+  pageId: string;
+  title: string;
+  url: string;
+}
+
 export interface TenantSettings {
   spaceKey: string;
+  /** Confluence space for procedure pages and workpapers (api.md §2 settings). */
+  confluenceSpaceKey: string;
+  /** Confluence procedure page per rule (set by POST /api/demo/load or the Admin page). */
+  procedurePages?: Partial<Record<RuleId, ProcedurePageRef>>;
+  /** https://<site>.atlassian.net — learned from A2A browsing URLs / Confluence links; used for browse links. */
+  siteUrl?: string;
   timeZone: string;
   thresholds: Partial<Record<RuleId, number>>;
   radarWithinBusinessDays: number;
@@ -40,6 +52,7 @@ export interface TenantSettings {
 
 export const DEFAULT_SETTINGS: TenantSettings = {
   spaceKey: 'RT',
+  confluenceSpaceKey: 'RT',
   timeZone: 'America/New_York',
   thresholds: {},
   radarWithinBusinessDays: 2,

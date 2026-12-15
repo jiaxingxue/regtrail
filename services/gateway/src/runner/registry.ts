@@ -83,7 +83,7 @@ export function createRunnerRegistry(deps: {
       return {
         registrationToken: token,
         expiresAt,
-        command: `npx @regtrail/runner register --gateway ${config.publicUrl} --token ${token}`,
+        command: `node packages/runner/dist/src/cli.js register --gateway ${config.publicUrl} --token ${token} --name "${o.name.slice(0, 80).replace(/"/g, "'")}"`,
       };
     },
 

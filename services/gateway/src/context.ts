@@ -5,6 +5,7 @@ import type { RulesApi } from '@regtrail/contracts';
 import type { Agent } from './a2a/agent.js';
 import type { FitVerifier } from './auth/fit.js';
 import type { GatewayConfig } from './config.js';
+import type { ConfluenceClientFactory } from './confluence/client.js';
 import type { Db } from './db/index.js';
 import type { Repos } from './db/repos.js';
 import type { Ids } from './ids.js';
@@ -32,6 +33,8 @@ export interface GatewayContext {
   agent: Agent;
   /** `jira(apiBaseUrl, token)` → JiraClient. Use forge.userToken for user-initiated calls, forge.systemToken for scheduled ones. */
   jira: JiraClientFactory;
+  /** `confluence(cloudId, token)` → ConfluenceClient (base https://api.atlassian.com/ex/confluence/<cloudId>). */
+  confluence: ConfluenceClientFactory;
   fitVerifier: FitVerifier;
   now: () => Date;
   ids: Ids;

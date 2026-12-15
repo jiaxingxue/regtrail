@@ -60,7 +60,7 @@ describe('context pack (ISS-7)', () => {
       title: re2.title,
       citation: re2.citation,
       citationUrl: re2.citationUrl,
-      rulePackVersion: 'regE-1005.11@v1',
+      rulePackVersion: 'regE-1005.11@v1.1',
     });
     expect(p.partner.id).toBe('kestrel');
     const kri = p.partner.kris.find((k: any) => k.ruleId === 'RE2');

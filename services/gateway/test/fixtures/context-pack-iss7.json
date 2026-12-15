@@ -13,7 +13,7 @@
     "title": "Determination or provisional credit timing",
     "citation": "12 CFR 1005.11(c)(1)–(3)",
     "citationUrl": "https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11#p-1005.11(c)(1)",
-    "rulePackVersion": "regE-1005.11@v1"
+    "rulePackVersion": "regE-1005.11@v1.1"
   },
   "procedure": {
     "title": "Reg E Dispute Procedure",
@@ -147,7 +147,7 @@
           "from": "2025-12-01",
           "to": "2026-12-15"
         },
-        "momChangePts": 0,
+        "momChangePts": null,
         "trendAlert": false
       }
     ]
@@ -157,7 +157,7 @@
       "runId": "<run-1>",
       "status": "completed",
       "createdAt": "<ts>",
-      "resultHash": "91dbbaa0c7c76b58f8b4a794d997d341108bdf2bb4ad6dcf056734406cbfb472",
+      "resultHash": "354ba24f2e4df6170b57f0e1c76cbe1ce090c754f9f1e85031ed4b409c334c3a",
       "summary": "Lookback RE2 · Kestrel Card · 2026-09-01 to 2026-11-30: 41 affected cases, $18,240.00"
     }
   ],

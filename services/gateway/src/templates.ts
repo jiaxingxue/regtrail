@@ -74,13 +74,20 @@ function runnerLabel(run: RunRecord, c: RunComputation | undefined): string {
   return c ? 'unknown runner' : 'no runner';
 }
 
+/** "frb-2022-2027@v1.1 (non-business-day receipt: next-is-day-1)"; older stored results have no convention. */
+export function calendarLabel(c: Pick<RunComputation, 'calendarVersion' | 'receiptConvention'>): string {
+  return c.receiptConvention
+    ? `${c.calendarVersion} (non-business-day receipt: ${c.receiptConvention})`
+    : c.calendarVersion;
+}
+
 export function factsLine(run: RunRecord): string {
   const c = run.result;
   if (!c) return `Run ${run.runId}`;
   return [
     `Run ${run.runId}`,
     `rule pack ${c.rulePackVersion}`,
-    `calendar ${c.calendarVersion}`,
+    `calendar ${calendarLabel(c)}`,
     `as of ${c.asOf}`,
     `result hash ${shortHash(c.resultHash)}`,
     `runner ${runnerLabel(run, c)}`,

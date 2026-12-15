@@ -138,10 +138,10 @@ describe('/api routes', () => {
   // ------------------------------------------------------------------ rules
   it('GET /api/rules and /api/rules/:ruleId (case-insensitive; 404 unknown)', async () => {
     const all = await env.call('GET', '/rules');
-    expect(all.json.rulePacks.map((p: any) => p.version)).toEqual(['regE-1005.11@v1', 'cfpb-complaints@v1']);
+    expect(all.json.rulePacks.map((p: any) => p.version)).toEqual(['regE-1005.11@v1.1', 'cfpb-complaints@v1.1']);
     const one = await env.call('GET', '/rules/re2');
     expect(one.status).toBe(200);
-    expect(one.json).toMatchObject({ rule: { ruleId: 'RE2' }, rulePackVersion: 'regE-1005.11@v1' });
+    expect(one.json).toMatchObject({ rule: { ruleId: 'RE2' }, rulePackVersion: 'regE-1005.11@v1.1' });
     expect(one.json.calendarVersion).toMatch(/^frb-/);
     expect((await env.call('GET', '/rules/RE9')).status).toBe(404);
   });
@@ -203,6 +203,7 @@ describe('/api routes', () => {
       demoRunnerEnabled: true,
     });
     expect(g.json.calendar.version).toMatch(/^frb-/);
+    expect(g.json.calendar.nonBusinessDayReceipt).toBe('next-is-day-1');
     expect(g.json.calendarPreview[0]).toEqual({ date: '2026-12-25', name: expect.stringMatching(/Christmas/) });
     expect(g.json.calendarPreview.every((h: any) => h.date >= '2026-12-15' && h.date < '2027-12-15')).toBe(true);
 
@@ -215,6 +216,7 @@ describe('/api routes', () => {
       { demoRunnerEnabled: 'yes' },
       { procedureUrl: 'http://insecure' },
       { calendar: { version: 'x' } },
+      { calendar: { ...g.json.calendar, nonBusinessDayReceipt: 'next-is-day-2' } },
     ]) {
       expect((await env.call('PUT', '/settings', bad)).status, JSON.stringify(bad)).toBe(400);
     }

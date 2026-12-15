@@ -9,6 +9,7 @@ COORDINATOR-OWNED. Base URL: `https://regtrail-gw-chris.fly.dev` (Forge remote k
 - **Tokens.** `x-forge-oauth-user` (user-initiated: actions, UI resolvers, agent) and `x-forge-oauth-system` (scheduled triggers, install). Held in memory only for the life of the work they authorize; never persisted, never logged. Jira writes from user-initiated calls use the **user** token; `/api/monitor`, `/api/radar-sweep` and `/api/demo/load` use the **system** token and write only to the configured space (default `RT`).
 - **invokeRemote path**: the Forge app passes `path` exactly as listed (it is appended directly to the remote baseUrl — verified). Query strings are allowed. Methods as listed.
 - **Errors**: `{ "error": { "code": ErrorCode, "message": string }, "lastKnown"?: { "asOf": IsoDateTime, ...same shape as success } }`. When a runner or Jira is down, routes that have cached data return `200` with `"degraded": { "reason": string, "since": IsoDateTime }` plus the last known data (CLAUDE.md #9).
+- **Confluence**: base `https://api.atlassian.com/ex/confluence/<cloudId>` (FIT `apiBaseUrl` is Jira-specific), REST v2 (`/wiki/api/v2/pages`, `/wiki/api/v2/spaces`) and CQL search (`/wiki/rest/api/search`). Same token rules as Jira. Scopes: `read:page:confluence`, `write:page:confluence`, `read:space:confluence`, `search:confluence`. Requires the app to be installed on Confluence on the same site; if Confluence calls fail (403/404), fall back to the citation link and say so (`procedure.source = 'citation'`).
 - **Every success body** that reports results includes `disclaimer: "Not legal advice: validate rule packs with your compliance team."`
 - JSON only; max body 1 MB. No consumer data in any response (tokenized refs only).
 
@@ -74,15 +75,18 @@ Body `{ name, partners: PartnerId[], attestation: 'bank-executed'|'partner-attes
 ### `DELETE /api/runners/:runnerId`
 → `200 { runnerId, status: 'revoked' }`
 
+### `POST /api/run/:runId/workpaper` (P1)
+Creates (idempotently) a Confluence workpaper page for a completed run in `confluenceSpaceKey`: scope, population query hash, row count, seed, rule-pack/calendar versions, per-rule results, tokenized exceptions, citations, ledger hash, "Not legal advice". User token. → `201 { pageId, url }`.
+
 ### `GET /api/settings` · `PUT /api/settings`
-`{ spaceKey: 'RT', timeZone: 'America/New_York', thresholds: Partial<Record<RuleId, number>>, radarWithinBusinessDays: 2, demoRunnerEnabled: true, procedureUrl?: string, calendar: CalendarConfig }` (`PUT` = partial update; admin page). `GET` also returns `calendarPreview: { date, name }[]` for the next 12 months.
+`{ spaceKey: 'RT', confluenceSpaceKey: 'RT', procedurePages?: Partial<Record<RuleId, { pageId: string; title: string; url: string }>>, timeZone: 'America/New_York', thresholds: Partial<Record<RuleId, number>>, radarWithinBusinessDays: 2, demoRunnerEnabled: true, procedureUrl?: string, calendar: CalendarConfig }` (`PUT` = partial update; admin page). `GET` also returns `calendarPreview: { date, name }[]` for the next 12 months.
 
 ### `GET /api/status`
 For Hub/Admin banners. → `{ gateway: { version, time }, runners: {online, offline}, lastMonitorAt, lastRadarAt, tenant: { installed: true, spaceKey } }`
 
 ### `POST /api/demo/load`
-Creates (idempotently, by label + summary) in the configured space: 3 Test Request tasks (`regtrail-test-request`), ISS-7 "Late provisional credit – Kestrel" (`regtrail-issue`, linked "relates to" MRA-3), MRA-3 (`regtrail-mra`), a procedure reference item (`regtrail-procedure`), and triggers one monitor run + one radar sweep. System token.
-→ `200 { created: JiraItemRef[], existing: JiraItemRef[], monitorRunId, radarRunId }`
+Creates (idempotently, by label + summary) in the configured space: 3 Test Request tasks (`regtrail-test-request`), ISS-7 "Late provisional credit – Kestrel" (`regtrail-issue`, linked "relates to" MRA-3), MRA-3 (`regtrail-mra`), a procedure reference item (`regtrail-procedure`), **3 Confluence procedure pages** in `confluenceSpaceKey` ("Reg E Dispute Procedure", "Complaint Handling Procedure", "Partner Oversight Policy"; synthetic content, idempotent by title; page ids stored in settings.procedurePages; skipped with a warning if Confluence is not installed or the space is missing), and triggers one monitor run + one radar sweep. System token.
+→ `200 { created: JiraItemRef[], existing: JiraItemRef[], confluencePages: { title, url, status: 'created'|'existing'|'skipped' }[], monitorRunId, radarRunId }`
 
 ### `POST /api/monitor` (scheduledTrigger, daily)
 Body: Forge scheduled-trigger event (ignored except for logging the module key). Runs `kind: 'monitor'` over all partners, both packs, period = trailing 13 months. On KRI breach opens or updates **one deduplicated** item per partner+rule (`regtrail-issue`, `regtrail-monitor`) with a comment; system token.
@@ -104,4 +108,4 @@ Runs `kind: 'radar'` (open cases, within `radarWithinBusinessDays`). Creates/upd
 | continuation | SendMessage with `message.taskId` = a task in `INPUT_REQUIRED` | merge the reply (exact option or free text through the grammar) into the stored partial scope; continue |
 | other | unrecognized scope | `TASK_STATE_COMPLETED` with a help message listing example requests (never guess) |
 
-Always, on completion: status message (private session reply) **and** a public Jira ADF comment, both from the same template, citing rule IDs, citations (eCFR links), run ID, rule-pack version, result hash, runner + attestation label, and ending with the "Not legal advice" footer. Push callback after every state change (`WORKING` → `INPUT_REQUIRED` | `COMPLETED` | `FAILED`). Tasks, contexts and partial scopes are persisted in SQLite; tokens are held in memory only (if the gateway restarts mid-task, the task resumes and the comment is posted with the system token, which is permitted only in the configured space).
+Always, on completion: status message (private session reply) **and** a public Jira ADF comment, both from the same template, citing rule IDs, citations (eCFR links), run ID, rule-pack version, result hash, runner + attestation label, and ending with the "Not legal advice" footer. Push callback after every state change (`WORKING` → `INPUT_REQUIRED` | `COMPLETED` | `FAILED`). Tasks, contexts and partial scopes are persisted in SQLite; tokens are held in memory only, so after a restart a resumed task records its result for GetTask but cannot post a comment or push (the run is still visible in the Hub and issue panel).

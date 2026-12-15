@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+.git
+spike-kit
+docs
+test
+coverage
+**/*.tsbuildinfo
+data

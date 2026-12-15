@@ -172,7 +172,11 @@ export function evalRE3(c: DisputeCase, { today, cal }: EvalContext): Outcome {
   const g = gate(c);
   if (g) return g;
   const pc = c.provisionalCreditDate;
-  if (!pc) return outcome('n/a', 'No provisional credit');
+  if (!pc) {
+    if (c.provisionalCreditNoticeDate)
+      return outcome('needs-data', 'Credit notice recorded without a provisional credit date');
+    return outcome('n/a', 'No provisional credit');
+  }
   const due = addBusinessDays(pc, 2, cal);
   const note = bdWindowNote(2, pc, due, cal, `credit ${pc}`);
   const sent = c.provisionalCreditNoticeDate;

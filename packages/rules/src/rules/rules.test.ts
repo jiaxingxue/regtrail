@@ -221,6 +221,12 @@ describe('RE3 provisional credit notice (1005.11(c)(2)(ii))', () => {
     ],
     ['n/a: notice not yet due', openDispute({ provisionalCreditDate: '2026-12-14' }), 'n/a', 'not yet due'],
     ['n/a: withdrawn', dispute({ ...credited, disposition: 'withdrawn' }), 'n/a'],
+    [
+      'needs-data: credit notice without a credit date',
+      dispute({ provisionalCreditNoticeDate: '2026-11-12' }),
+      'needs-data',
+      'Credit notice recorded without a provisional credit date',
+    ],
   ]);
 });
 
@@ -317,6 +323,7 @@ describe('CP1 / CP2 complaint timeliness', () => {
       'n/a',
       'not yet due',
     ],
+    ['CP1 needs-data: response type without a date', evalCP1, complaint({ firstResponseDate: null }), 'needs-data'],
     ['CP2 n/a: closed at first response', evalCP2, complaint(), 'n/a'],
     [
       'CP2 pass: final on day 59',
@@ -357,6 +364,7 @@ describe('CP3 complaint ↔ dispute link (P1)', () => {
     ['KST-000001', dispute()],
     ['KST-000002', openDispute({ caseRef: 'KST-000002' })],
     ['KST-000003', dispute({ caseRef: 'KST-000003', resultsNoticeDate: null })],
+    ['KST-000004', dispute({ caseRef: 'KST-000004', noticeReceivedDate: null })],
   ]);
   it.each([
     ['n/a: no linked case', null, 'n/a'],
@@ -364,6 +372,7 @@ describe('CP3 complaint ↔ dispute link (P1)', () => {
     ['fail (F8): linked case missing', 'KST-999999', 'fail'],
     ['fail: linked case fails RE2', 'KST-000002', 'fail'],
     ['fail: linked case closed without results notice', 'KST-000003', 'fail'],
+    ['needs-data: linked case missing dates', 'KST-000004', 'needs-data'],
   ] as const)('%s', (_n, link, status) => {
     expect(evalCP3(complaint({ linkedCaseRef: link }), cases, ctx).status).toBe(status);
   });

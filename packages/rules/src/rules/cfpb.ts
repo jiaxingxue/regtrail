@@ -13,6 +13,8 @@ export function evalCP1(c: ComplaintRecord, { today }: EvalContext): Outcome {
   const due = addCalendarDays(c.receivedDate, CP1_DAYS);
   const first = c.firstResponseDate;
   if (!first) {
+    if (c.firstResponseType)
+      return outcome('needs-data', 'First response type recorded without a date', { dueDate: due });
     if (today <= due) return outcome('n/a', NOT_YET_DUE, { dueDate: due });
     return outcome('fail', `No response by ${due} (${CP1_DAYS} calendar days)`, { dueDate: due });
   }

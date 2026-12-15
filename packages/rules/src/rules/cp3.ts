@@ -13,6 +13,7 @@ export function evalCP3(c: ComplaintRecord, cases: ReadonlyMap<string, DisputeCa
       dueDate: re2.dueDate,
       actualDate: re2.actualDate,
     });
+  if (re2.status === 'needs-data') return outcome('needs-data', `Linked dispute ${d.caseRef}: ${re2.reason}`);
   const re4 = evalRE4(d, ctx);
   if (re4.status === 'fail')
     return outcome('fail', `Linked dispute ${d.caseRef} fails RE4: ${re4.reason}`, {

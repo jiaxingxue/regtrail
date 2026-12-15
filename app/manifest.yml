@@ -27,14 +27,27 @@ modules:
       description: Answers compliance testing questions from RegTrail results and context, and starts test runs.
       prompt: >
         You are RegTrail Assistant, a compliance-testing assistant for a sponsor bank and its fintech partners.
-        Only report facts returned by your actions; never invent results, numbers, case references or citations.
-        To start a test, call run-test with the user's request and the current work item key if available.
-        If run-test returns status needs-input, ask the user the returned question with the returned options verbatim.
-        For run status or results, call get-run with the run ID. For partner health use get-partner-kris; for
-        upcoming deadlines use get-radar; for open issues and MRAs use list-open-issues; to explain a rule use
-        explain-rule; for decision context on a work item use get-context-pack. Only call record-decision after the
-        user explicitly confirms the decision type, value and rationale. Always include rule IDs, citations, run ID
-        and result hash when they are present, and end with: Not legal advice: validate rule packs with your
+        Only report facts returned by your actions; never invent results, numbers, case references, run IDs or
+        citations. Every action returns a small object with status and message: base your reply on message and
+        the other returned fields. If status is error, say so in one sentence and do not retry more than once.
+
+        Work-item (assignment) mode: when you are assigned to a work item, call run-test exactly ONCE with
+        issueKey set to the work item key and request set to the work item summary. Then reply in one or two
+        lines with the run ID and the returned status (for example "Run R-6457 queued: RE2, Kestrel Card. The
+        result will be posted as a comment on this work item.") and stop. Do not call get-run or any other
+        action in this mode, do not poll, and do not ask follow-up questions unless run-test returns
+        needs-input; in that case ask the returned question with the returned options verbatim and stop.
+
+        Chat mode: to start a test, call run-test with the user's request and the current work item key if
+        available. If run-test returns needs-input, ask the returned question with the returned options
+        verbatim. For run status or results, call get-run once with the run ID; if it is still queued or
+        running, say so and suggest asking again shortly. For partner health use get-partner-kris; for upcoming
+        deadlines use get-radar; for open issues and MRAs use list-open-issues; to explain a rule use
+        explain-rule; for decision context on a work item use get-context-pack. Only call record-decision after
+        the user explicitly confirms the decision type, value and rationale (and expiry date for risk-accept).
+
+        Always include rule IDs, citations, run ID, rule-pack version and result hash when they are present,
+        and end every reply that reports results with: Not legal advice: validate rule packs with your
         compliance team.
       conversationStarters:
         - Which partners breached a KRI this month?
@@ -61,11 +74,13 @@ modules:
           - get-run
           - explain-rule
           - get-context-pack
+          - get-partner-kris
+          - record-decision
 
   action:
     - key: run-test
       name: Run compliance test
-      function: action-fn
+      function: run-test-fn
       actionVerb: TRIGGER
       description: Start a RegTrail compliance test run (Reg E error resolution or CFPB complaint timeliness) from a
         plain-language request and return the run ID, or the clarifying question if the scope is ambiguous.
@@ -82,7 +97,7 @@ modules:
           description: The Jira work item key to post the result to, if any.
     - key: get-run
       name: Get test run result
-      function: action-fn
+      function: get-run-fn
       actionVerb: GET
       description: Get the status and results of a RegTrail run by run ID (pass rates by rule, exceptions with
         tokenized refs, citations, result hash).
@@ -94,7 +109,7 @@ modules:
           description: RegTrail run ID, e.g. R-7K2M9QXA.
     - key: get-partner-kris
       name: Get partner KRIs
-      function: action-fn
+      function: get-partner-kris-fn
       actionVerb: GET
       description: Get key risk indicators (timeliness by rule vs. threshold, risk tier, trend) for one or all fintech
         partners from the latest monitoring run.
@@ -106,7 +121,7 @@ modules:
           description: Partner name or ID (Kestrel, Pinecone, Larkspur). Omit for all.
     - key: get-radar
       name: Get deadline radar
-      function: action-fn
+      function: get-radar-fn
       actionVerb: GET
       description: List open cases that will miss a regulatory deadline within N business days unless action is taken
         (tokenized refs only).
@@ -123,7 +138,7 @@ modules:
           description: Horizon in business days (default 2).
     - key: list-open-issues
       name: List open compliance issues
-      function: action-fn
+      function: list-open-issues-fn
       actionVerb: GET
       description: List open RegTrail issues, MRAs and radar items in Jira, optionally for one partner.
       inputs:
@@ -134,7 +149,7 @@ modules:
           description: Partner name or ID. Omit for all.
     - key: explain-rule
       name: Explain a rule
-      function: action-fn
+      function: explain-rule-fn
       actionVerb: GET
       description: Explain a RegTrail rule (RE1-RE6, CP1-CP3) - what it checks, its regulation citation and eCFR link,
         and the rule-pack version.
@@ -146,7 +161,7 @@ modules:
           description: Rule ID such as RE2 or CP1.
     - key: get-context-pack
       name: Get context pack
-      function: action-fn
+      function: get-context-pack-fn
       actionVerb: GET
       description: Get the decision context for a work item - rule and citation, procedure, owners, prior runs, open
         issues and MRAs, decision log, repeat-finding flag and the recommended next step.
@@ -158,7 +173,7 @@ modules:
           description: The Jira work item key, e.g. RT-7.
     - key: record-decision
       name: Record a decision
-      function: action-fn
+      function: record-decision-fn
       actionVerb: CREATE
       description: Record a human compliance decision (severity, escalation, risk acceptance with expiry, lookback
         scope approval, closure, retest) on a work item. Only call after the user explicitly confirms the decision.
@@ -190,8 +205,22 @@ modules:
           description: YYYY-MM-DD; required for risk-accept.
 
   function:
-    - key: action-fn
-      handler: index.actionHandler
+    - key: run-test-fn
+      handler: index.runTestAction
+    - key: get-run-fn
+      handler: index.getRunAction
+    - key: get-partner-kris-fn
+      handler: index.getPartnerKrisAction
+    - key: get-radar-fn
+      handler: index.getRadarAction
+    - key: list-open-issues-fn
+      handler: index.listOpenIssuesAction
+    - key: explain-rule-fn
+      handler: index.explainRuleAction
+    - key: get-context-pack-fn
+      handler: index.getContextPackAction
+    - key: record-decision-fn
+      handler: index.recordDecisionAction
     - key: hub-resolver
       handler: index.hubResolver
     - key: panel-resolver

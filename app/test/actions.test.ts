@@ -116,7 +116,7 @@ describe('get-run', () => {
     expect(r.runId).toBe('R-7K2M9QXA');
     expect(r.message).toBe(SUMMARY_TEXT);
     expect(r.resultHash).toBe(HASH);
-    expect(r.rulePackVersion).toBe('regE-1005.11@v1');
+    expect(r.rulePackVersion).toBe('regE-1005.11@v1.1');
     expect(r.rules).toEqual(
       run.result!.rules.map((x) => ({
         ruleId: x.ruleId,
@@ -242,7 +242,7 @@ describe('other actions', () => {
           defaultThreshold: 0.98,
           playbook: { onFail: 'a', onRepeat: 'b' },
         },
-        rulePackVersion: 'regE-1005.11@v1',
+        rulePackVersion: 'regE-1005.11@v1.1',
         calendarVersion: 'frb-2026-2027@v1',
       }),
     );
@@ -251,7 +251,7 @@ describe('other actions', () => {
     expect(r).toMatchObject({
       citation: '12 CFR 1005.11(c)(2)(i)',
       citationUrl: 'https://www.ecfr.gov/x',
-      rulePackVersion: 'regE-1005.11@v1',
+      rulePackVersion: 'regE-1005.11@v1.1',
     });
   });
 

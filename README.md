@@ -2,10 +2,10 @@
 
 **Test where the data lives. Decide with full context.**
 
-RegTrail is an Atlassian Forge app for **regulatory compliance testing and monitoring** in banking and fintech. A sponsor bank and its fintech partners run cited, versioned rule packs (Reg E error resolution, 12 CFR 1005.11; CFPB complaint timeliness) **on demand, continuously, and before deadlines are missed**, on data that never leaves its owner.
+RegTrail is an Atlassian Forge app for **regulatory compliance testing and monitoring** in banking and fintech. A sponsor bank and its fintech partners run cited, versioned rule packs (Reg E error resolution, [12 CFR 1005.11](https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11); CFPB complaint timeliness) **on demand, continuously, and before deadlines are missed**, on data that never leaves its owner. Results land in Jira, beside the context needed to decide what to do about them.
 
-- **RegTrail Test Runner:** a remote agent you can assign or @mention on Jira work items (Forge `rovo:agentConnector`, A2A 1.0).
-- **RegTrail Assistant:** a Rovo agent with actions for Rovo Chat.
+- **RegTrail Test Runner:** a remote agent (Forge `rovo:agentConnector`, A2A 1.0) that you **assign** or **@mention** on Jira work items.
+- **RegTrail Assistant:** a built-in Rovo agent (`rovo:agent`) with 8 actions, used from Rovo Chat and also **assignable** on Jira work items.
 - **Runners** execute the rules where the data lives (bank, fintech partner, testing firm, or the built-in demo runner) and return only aggregates, tokenized references and hashes.
 - **Context Pack + decision log** in Jira: the rule and citation, procedure, owners, prior runs, open issues and MRAs, and what was already decided.
 
@@ -13,10 +13,83 @@ RegTrail is an Atlassian Forge app for **regulatory compliance testing and monit
 
 Built for **Codegeist 2026** (Apps for Specialized Industries — finance).
 
+## Two agents, both assignable
+
+| Agent | Forge module | How you use it | What it does |
+|---|---|---|---|
+| **RegTrail Test Runner** | `rovo:agentConnector` (remote agent, A2A 1.0 with push notifications) | Assign a Jira work item to it, or @mention it in a comment | Parses the scope from the work item or comment, runs the rule pack on a runner, replies in the **Agent sessions** panel, posts a public comment with citations, run ID, rule-pack version and result hash, and moves Test Requests to **In Review**. If the scope is ambiguous, it asks (input required) with explicit options and never guesses. Assigning an issue (ISS-7) runs a **lookback** and asks for the period. |
+| **RegTrail Assistant** | `rovo:agent` + 8 actions + a `rovo:skill` (Reg E testing procedure) | Rovo Chat (pick it in the agent switcher), or assign a work item to it once **Studio → Agents → RegTrail Assistant → Surfaces → Work items** is ON | Actions: `run-test`, `get-run`, `get-partner-kris`, `get-radar`, `list-open-issues`, `explain-rule`, `get-context-pack`, `record-decision`. Every action calls the gateway and returns its data verbatim; the agent never invents results. Rovo shows a **Confirm** step before actions that change something (human in the loop). |
+
+Agents can be assigned Jira software and business work items, not Jira Service Management requests.
+
+## Surfaces
+
+| Surface | Forge module | What it shows |
+|---|---|---|
+| **RegTrail Hub** (Apps → RegTrail Hub) | `jira:globalPage` | Partner KRIs with thresholds and risk tiers, monthly trends, **Deadline Radar** (open cases due within N business days with the required action missing), recent runs, "Run now", data freshness and runner status |
+| **RegTrail** issue panel | `jira:issuePanel` | The **Context Pack** (rule + eCFR citation, procedure page, owners, partner KRIs, repeat finding vs. prior MRA, prior runs, decision log, a deterministic recommendation), the latest run for the item, and decision buttons (severity, escalate, risk-accept with expiry, approve lookback scope) |
+| **RegTrail Admin** (Jira settings → Apps) | `jira:adminPage` | Runners (create registration token, list, revoke), thresholds, business-day calendar, **Load demo scenario**, the "Not legal advice" notice |
+| Scheduled monitoring | `scheduledTrigger` | Daily full-population monitor (KRIs, deduplicated issues on breach) and an hourly Deadline Radar sweep (one Radar item per partner per day) |
+
+## Runners and attestation labels
+
+A runner is a small Node process that connects **outbound only** to the gateway (like a self-hosted CI runner), reads the population from a local source (CSV/Parquet files via DuckDB, or Postgres), runs `@regtrail/rules` on that machine and returns a **signed** result. Each result carries the runner identity and an attestation label:
+
+| Label | Meaning |
+|---|---|
+| `bank-executed` | Run by the sponsor bank on its own data |
+| `partner-attested` | Run by the fintech partner on its own data (for example a laptop or server at Kestrel Card) |
+| `demo` | The gateway's embedded runner on the synthetic Ridgeline dataset |
+
+See [docs/runner-guide.md](docs/runner-guide.md).
+
+## Data-direction guarantees
+
+- **Consumer data never leaves the runner.** Only aggregates, rule outcomes, tokenized case refs (for example `KST-2b8c44`) and hashes reach the gateway, Jira, Confluence or logs. No names, card numbers, account numbers or emails.
+- The runner's connector refuses sources with columns or values that look like consumer identifiers (PII screen).
+- Results are deterministic and re-performable: every run records the rule-pack version, calendar version, as-of watermark, population query hash, row count, sample seed, result hash, runner ID and attestation label in a hash-chained ledger.
+- No LLM calls anywhere. Agent replies are templates filled from computed results.
+- Forge tokens are held in memory only for the work they authorize; they are never stored or logged.
+
+Details and diagrams: [docs/architecture.md](docs/architecture.md).
+
+## Developer quick start
+
+Requires Node 24 (Forge CLI 16.1.0 needs Node 24.22 or later). PowerShell, from the repo root:
+
+```powershell
+npm ci
+npm run build
+npm test
+```
+
+Other checks CI runs: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run check:manifest`, `npm run check:contracts`. The Postgres connector tests run when `REGTRAIL_TEST_PG_URL` is set.
+
+Run the gateway locally: see [services/gateway/README.md](services/gateway/README.md).
+
+## Deploy (summary)
+
+- **Gateway** (Fly.io, SQLite on a `/data` volume): `fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .` from the repo root. See [services/gateway/README.md](services/gateway/README.md).
+- **Forge app** (`app/`): `forge deploy --approve SYSTEM_USER_CHANGE_RULE`, then install on **both Jira and Confluence** on the same site.
+- **Trying it as a judge or evaluator:** follow [docs/judge-guide.md](docs/judge-guide.md) (about 10 minutes on a fresh site).
+
+## Docs
+
+| Doc | What |
+|---|---|
+| [docs/judge-guide.md](docs/judge-guide.md) | Install, load the demo, and try both agents, the Hub and the Context Pack |
+| [docs/architecture.md](docs/architecture.md) | Components, assignment sequence, data direction, trust controls |
+| [docs/runner-guide.md](docs/runner-guide.md) | Run a partner runner on a laptop or server |
+| [docs/devpost.md](docs/devpost.md) | Devpost submission draft |
+| [docs/video-script.md](docs/video-script.md) | Demo video script (4:30) |
+
 ## Repo
 | Path | What |
 |---|---|
 | `docs/BUILD-SPEC.md` | Build source of truth |
+| `docs/judge-guide.md`, `docs/architecture.md`, `docs/runner-guide.md` | Judge guide, architecture, runner guide |
+| `docs/devpost.md`, `docs/video-script.md` | Submission drafts |
+| `contracts/` | Shared types, A2A types, gateway API, job protocol, SQL schema |
 | `docs/COORDINATOR-PROMPT.md` | Prompt for the cloud coordinator agent |
 | `docs/design/` | Design history (v6–v10) |
 | `docs/spikes.md`, `test/fixtures/a2a/` | Verified platform behavior and real recorded payloads |

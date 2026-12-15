@@ -341,7 +341,10 @@ export interface RunComputation {
   radar?: RadarItem[];
   lookback?: LookbackSummary;
   sample?: SampleSelection;
-  /** sha256(canonicalJson(this object without resultHash)). */
+  /**
+   * sha256(canonicalJson(this object without `resultHash` and `runId`)), so re-performing the same scope at the
+   * same `asOf` over the same population reproduces the same hash under a new run ID.
+   */
   resultHash: Sha256Hex;
 }
 
@@ -515,8 +518,12 @@ export interface RulesApi {
   mergeComputations(parts: RunComputation[]): RunComputation;
   canonicalJson(value: unknown): string;
   sha256(text: string): Sha256Hex;
+  /** Hash of a computation excluding `runId` and `resultHash`. */
   resultHash(c: Omit<RunComputation, 'resultHash'>): Sha256Hex;
-  /** Seeded, re-performable sample (same seed + same refs -> same selection). */
+  /** high: any breach > 10 pts below threshold or >= 2 breached KRIs; elevated: any breach or trend alert; else normal. */
+  riskTier(kris: Kri[]): RiskTier;
+  /** Seeded, re-performable sample (same seed + same refs -> same selection, independent of input order).
+   *  Default seed when scope.sample is absent: first 12 hex chars of populationQueryHash. Default RE6 sample size 25. */
   seededSample(refs: string[], size: number, seed: string): string[];
 }
 

@@ -27,7 +27,7 @@ COORDINATOR-OWNED. Base URL: `https://regtrail-gw-chris.fly.dev` (Forge remote k
 ## 2. `/api/*` routes (Forge `invokeRemote`, actions, UI resolvers, scheduled triggers)
 
 ### `POST /api/run`
-Body `{ text?: string, scope?: TestScope, issueKey?: string, source?: RunTrigger['source'] }` (one of `text` / `scope` required).
+Body `{ text?: string, scope?: TestScope, issueKey?: string, source?: RunTrigger['source'] }` (one of `text` / `scope` required). `scope.sample` with seed `''` or size `0` = default (first 12 hex of the population query hash, size 25).
 - `text` is parsed with `rules.parseScope` (today = tenant TZ).
 - → `202 { runId, status: 'queued', normalized: string, runners: [{runnerId, runnerName, attestation, partners}] }`
 - → `200 { status: 'needs-input', question, options: string[], partial }` when ambiguous (no run created).
@@ -41,7 +41,7 @@ Body `{ text?: string, scope?: TestScope, issueKey?: string, source?: RunTrigger
 → `{ runs: (RunRecord without result.rules[].exceptions)[] }` newest first.
 
 ### `GET /api/kris?partner=`
-Latest completed **monitor** run per partner.
+Latest completed **monitor** run per partner. KRIs (automated rules) are reported for the **last full month** before the as-of month; `trend` covers the trailing 13 months.
 → `{ asOf, lastRunId, partners: [{ partnerId, name, riskTier, kris: Kri[], trend: KriMonthPoint[] }], freshness: { lastRunAt, stale: boolean /* > 26 h */ }, disclaimer }`
 
 ### `GET /api/radar?partner=&within=2`
@@ -53,7 +53,7 @@ Open Jira items labelled `regtrail-issue` / `regtrail-mra` / `regtrail-radar` (J
 → `{ issues: JiraItemRef[], mras: JiraItemRef[], radar: JiraItemRef[] }`
 
 ### `GET /api/context-pack?issueKey=RT-7`
-→ `ContextPack` (`contracts/types.ts`). Sources: Jira issue + links + labels + comments (user token), run history, decisions, rule metadata, procedure link (configured Confluence URL, else rule citation link). Recommendation is deterministic (rule outcome + repeat flag + decisions → playbook step).
+→ `ContextPack` (`contracts/types.ts`), including the optional `latestLookback` (latest completed lookback for the issue or its rule + partner) and `degraded` (when Jira was unavailable). Sources: Jira issue + links + labels + comments (user token), run history, decisions, rule metadata, procedure link (configured Confluence URL, else rule citation link). Recommendation is deterministic (rule outcome + repeat flag + decisions → playbook step).
 
 ### `GET /api/decisions?issueKey=`
 → `{ decisions: Decision[] }`
@@ -70,7 +70,7 @@ Body `{ issueKey, type: DecisionType, value, rationale, expiresAt?, linkedRunId?
 
 ### `POST /api/runners`
 Body `{ name, partners: PartnerId[], attestation: 'bank-executed'|'partner-attested' }` (admin UI).
-→ `201 { registrationToken, expiresAt, command: "npx @regtrail/runner register --gateway https://regtrail-gw-chris.fly.dev --token <token>" }` — the token is shown once.
+→ `201 { registrationToken, expiresAt, command: 'node packages/runner/dist/src/cli.js register --gateway <url> --token <token> --name "<name>"' }` — the token is shown once.
 
 ### `DELETE /api/runners/:runnerId`
 → `200 { runnerId, status: 'revoked' }`
@@ -79,7 +79,7 @@ Body `{ name, partners: PartnerId[], attestation: 'bank-executed'|'partner-attes
 Creates (idempotently) a Confluence workpaper page for a completed run in `confluenceSpaceKey`: scope, population query hash, row count, seed, rule-pack/calendar versions, per-rule results, tokenized exceptions, citations, ledger hash, "Not legal advice". User token. → `201 { pageId, url }`.
 
 ### `GET /api/settings` · `PUT /api/settings`
-`{ spaceKey: 'RT', confluenceSpaceKey: 'RT', procedurePages?: Partial<Record<RuleId, { pageId: string; title: string; url: string }>>, timeZone: 'America/New_York', thresholds: Partial<Record<RuleId, number>>, radarWithinBusinessDays: 2, demoRunnerEnabled: true, procedureUrl?: string, calendar: CalendarConfig }` (`PUT` = partial update; admin page). `GET` also returns `calendarPreview: { date, name }[]` for the next 12 months.
+`{ spaceKey: 'RT', confluenceSpaceKey: 'RT', siteUrl?: string /* https origin of the Atlassian site, for browse links */, procedurePages?: Partial<Record<RuleId, { pageId: string; title: string; url: string }>>, timeZone: 'America/New_York', thresholds: Partial<Record<RuleId, number>>, radarWithinBusinessDays: 2, demoRunnerEnabled: true, procedureUrl?: string, calendar: CalendarConfig /* incl. nonBusinessDayReceipt: 'next-is-day-0' | 'next-is-day-1', default 'next-is-day-1' */ }` (`PUT` = partial update; admin page). `GET` also returns `calendarPreview: { date, name }[]` for the next 12 months.
 
 ### `GET /api/status`
 For Hub/Admin banners. → `{ gateway: { version, time }, runners: {online, offline}, lastMonitorAt, lastRadarAt, tenant: { installed: true, spaceKey } }`
@@ -90,11 +90,11 @@ Creates (idempotently, by label + summary) in the configured space: 3 Test Reque
 
 ### `POST /api/monitor` (scheduledTrigger, daily)
 Body: Forge scheduled-trigger event (ignored except for logging the module key). Runs `kind: 'monitor'` over all partners, both packs, period = trailing 13 months. On KRI breach opens or updates **one deduplicated** item per partner+rule (`regtrail-issue`, `regtrail-monitor`) with a comment; system token.
-→ `200 { runId, status }` (returns once queued; Forge triggers time out at 55 s).
+→ `200 { runId, runIds: string[], status }` — one run per rule pack; `runId` = `runIds[0]` (returns once queued; Forge triggers time out at 55 s).
 
 ### `POST /api/radar-sweep` (scheduledTrigger, hourly)
 Runs `kind: 'radar'` (open cases, within `radarWithinBusinessDays`). Creates/updates **one Radar item per partner per day** (`regtrail-radar`, summary "Deadline Radar – Kestrel Card – 2026-12-15") in place, tokenized refs only; system token.
-→ `200 { runId, status }`
+→ `200 { runId, runIds: string[], status }` — one run per rule pack; `runId` = `runIds[0]`.
 
 ## 3. Agent behavior (`/a2a/json-rpc`)
 

@@ -15,15 +15,30 @@ export function isIsoDate(s: unknown): s is IsoDate {
   return new Date(t).toISOString().slice(0, 10) === s;
 }
 
+// Memo caches (pure; bounded) — evaluation of large populations converts the same dates many times.
+const MEMO_LIMIT = 200_000;
+const toNum = new Map<string, number>();
+const toStr = new Map<number, string>();
+
 /** Days since 1970-01-01 for an ISO date. Throws on malformed input. */
 export function toDayNumber(d: IsoDate): number {
+  const hit = toNum.get(d);
+  if (hit !== undefined) return hit;
   const m = ISO_DATE.exec(d);
   if (!m) throw new Error(`Invalid ISO date: ${d}`);
-  return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / DAY_MS);
+  const n = Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / DAY_MS);
+  if (toNum.size >= MEMO_LIMIT) toNum.clear();
+  toNum.set(d, n);
+  return n;
 }
 
 export function fromDayNumber(n: number): IsoDate {
-  return new Date(n * DAY_MS).toISOString().slice(0, 10);
+  const hit = toStr.get(n);
+  if (hit !== undefined) return hit;
+  const s = new Date(n * DAY_MS).toISOString().slice(0, 10);
+  if (toStr.size >= MEMO_LIMIT) toStr.clear();
+  toStr.set(n, s);
+  return s;
 }
 
 export function addCalendarDays(d: IsoDate, n: number): IsoDate {

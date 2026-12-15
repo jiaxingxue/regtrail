@@ -99,8 +99,8 @@ export function evaluate(job: JobSpec, data: EvaluateData, opts?: { now?: IsoDat
     }
     if (ruleIds.includes('RE6')) {
       const eligible = disputes.filter(isRE6Eligible);
-      const seed = scope.sample?.seed ?? defaultSeed(data.populationQueryHash);
-      const size = scope.sample?.size ?? DEFAULT_SAMPLE_SIZE;
+      const seed = scope.sample?.seed || defaultSeed(data.populationQueryHash);
+      const size = scope.sample?.size || DEFAULT_SAMPLE_SIZE;
       const refs = seededSample(
         eligible.map((c) => c.caseRef),
         size,

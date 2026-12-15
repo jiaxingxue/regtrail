@@ -84,3 +84,6 @@ export interface JobSource {
 }
 ```
 `@regtrail/runner` exports `HttpJobSource` (remote) and `startRunner({ source: JobSource, connector, identity, key })`; the gateway provides its own `JobSource`.
+
+## 7. Rejection codes
+`401 UNAUTHENTICATED` (request signature / unknown or revoked runner), `409 LEASE_LOST`, `422 SIGNATURE_INVALID`, `422 SCOPE_MISMATCH`, `422 RESULT_HASH_MISMATCH`, `422 ATTESTATION_INVALID`.

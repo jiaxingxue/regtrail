@@ -163,7 +163,7 @@ async function readConfig(p: string): Promise<RunnerConfigFile> {
   try {
     text = await readFile(p, 'utf8');
   } catch {
-    throw new UsageError(`Config file not found: ${p}. Run "regtrail-runner register" first.`);
+    throw new UsageError(`Config file not found: ${p}. Run "node packages/runner/dist/src/cli.js register" first.`);
   }
   const c = JSON.parse(text) as Partial<RunnerConfigFile>;
   if (!c.gatewayUrl || !c.runnerId || !c.runnerKey) {
@@ -212,7 +212,7 @@ async function cmdRegister(
   await chmod(configPath, 0o600).catch(() => undefined); // no-op on Windows
   io.out(`Registered runner ${reg.runnerId} ("${name}") for partners: ${reg.partners.join(', ') || '(none)'}.`);
   io.out(`Config written to ${configPath} (keep it private; it holds this runner's key).`);
-  io.out(`Next: regtrail-runner start --config ${path.relative(cwd, configPath) || configPath}`);
+  io.out(`Next: node packages/runner/dist/src/cli.js start --config ${path.relative(cwd, configPath) || configPath}`);
   return 0;
 }
 

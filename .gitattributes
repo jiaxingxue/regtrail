@@ -1,4 +1,22 @@
-# Keep shell scripts and Docker files with Linux line endings on every OS (Windows checkouts broke the container entrypoint on Dec 15).
+# Normalize all text files to LF in the repo and in every working tree, on every OS.
+# Windows checkouts with core.autocrlf=true broke the gateway container entrypoint on Dec 15 (CRLF),
+# and would also fail `npm run format:check` (Prettier expects LF) and change demo CSV bytes.
+* text=auto eol=lf
+
+# Keep shell scripts and Docker files with Linux line endings on every OS (explicit, kept from 69c1677).
 *.sh text eol=lf
 Dockerfile text eol=lf
 *.Dockerfile text eol=lf
+
+# PowerShell scripts are fine with LF; Windows batch files need CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.parquet binary
+*.db binary
+*.sqlite binary

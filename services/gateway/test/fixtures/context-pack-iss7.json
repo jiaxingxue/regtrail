@@ -1,0 +1,211 @@
+{
+  "issueKey": "RT-4",
+  "item": {
+    "key": "RT-4",
+    "summary": "Late provisional credit – Kestrel",
+    "status": "To Do",
+    "labels": ["regtrail-issue"],
+    "url": "https://ridgeline-demo.atlassian.net/browse/RT-4",
+    "kind": "issue"
+  },
+  "rule": {
+    "ruleId": "RE2",
+    "title": "Determination or provisional credit timing",
+    "citation": "12 CFR 1005.11(c)(1)–(3)",
+    "citationUrl": "https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11#p-1005.11(c)(1)",
+    "rulePackVersion": "regE-1005.11@v1"
+  },
+  "procedure": {
+    "title": "Reg E Dispute Procedure",
+    "url": "https://ridgeline-demo.atlassian.net/wiki/spaces/RT/pages/500001/Reg%2BE%2BDispute%2BProcedure",
+    "source": "confluence",
+    "lastUpdated": "2026-12-01"
+  },
+  "owners": [
+    {
+      "role": "reporter",
+      "accountId": "712020:reporter-0001",
+      "displayName": "Dana Reviewer"
+    },
+    {
+      "role": "assignee",
+      "accountId": "712020:owner-0002",
+      "displayName": "Sam Compliance"
+    }
+  ],
+  "partner": {
+    "id": "kestrel",
+    "name": "Kestrel Card",
+    "riskTier": "elevated",
+    "kris": [
+      {
+        "partnerId": "kestrel",
+        "metric": "CP1.timeliness",
+        "ruleId": "CP1",
+        "value": 1,
+        "threshold": 0.95,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": 13.33,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "CP2.timeliness",
+        "ruleId": "CP2",
+        "value": 1,
+        "threshold": 0.95,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": 28.57,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE1.coverage",
+        "ruleId": "RE1",
+        "value": 1,
+        "threshold": 0.98,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": 0,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE2.timeliness",
+        "ruleId": "RE2",
+        "value": 0.9307,
+        "threshold": 0.98,
+        "breached": true,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": -6.57,
+        "trendAlert": true
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE3.timeliness",
+        "ruleId": "RE3",
+        "value": 0.9829,
+        "threshold": 0.98,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": -0.33,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE4.timeliness",
+        "ruleId": "RE4",
+        "value": 0.9941,
+        "threshold": 0.98,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": -0.04,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE5.timeliness",
+        "ruleId": "RE5",
+        "value": 0.9814,
+        "threshold": 0.98,
+        "breached": false,
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "momChangePts": -0.21,
+        "trendAlert": false
+      },
+      {
+        "partnerId": "kestrel",
+        "metric": "RE6.explanation",
+        "ruleId": "RE6",
+        "value": 1,
+        "threshold": 0.98,
+        "breached": false,
+        "period": {
+          "from": "2025-12-01",
+          "to": "2026-12-15"
+        },
+        "momChangePts": 0,
+        "trendAlert": false
+      }
+    ]
+  },
+  "priorRuns": [
+    {
+      "runId": "<run-1>",
+      "status": "completed",
+      "createdAt": "<ts>",
+      "resultHash": "91dbbaa0c7c76b58f8b4a794d997d341108bdf2bb4ad6dcf056734406cbfb472",
+      "summary": "Lookback RE2 · Kestrel Card · 2026-09-01 to 2026-11-30: 41 affected cases, $18,240.00"
+    }
+  ],
+  "openIssues": [
+    {
+      "key": "RT-7",
+      "summary": "KRI breach – RE2 Determination or provisional credit timing – Kestrel Card",
+      "status": "To Do",
+      "labels": ["regtrail-issue", "regtrail-monitor"],
+      "url": "https://ridgeline-demo.atlassian.net/browse/RT-7"
+    }
+  ],
+  "mras": [
+    {
+      "key": "RT-5",
+      "summary": "Prior-year MRA: Reg E provisional credit timing (Kestrel)",
+      "status": "To Do",
+      "labels": ["regtrail-mra"],
+      "url": "https://ridgeline-demo.atlassian.net/browse/RT-5"
+    }
+  ],
+  "decisions": [],
+  "alerts": [
+    "Kestrel Card RE2 dropped 6.6 pts month over month (trend alert)",
+    "RT-5 commitment due 2027-01-31 (in 47 days)"
+  ],
+  "repeatFinding": {
+    "isRepeat": true,
+    "relatedKey": "RT-5",
+    "reason": "Linked RT-5 (regtrail-mra) has the same rule RE2 and root cause HOLIDAY-CALC"
+  },
+  "recommendation": {
+    "step": "Escalate as a repeat finding: require a corrective action plan with a validation retest and scope a lookback of affected disputes.",
+    "reason": "Repeat finding: Linked RT-5 (regtrail-mra) has the same rule RE2 and root cause HOLIDAY-CALC"
+  },
+  "freshness": {
+    "lastRunAt": "<ts>",
+    "stale": false
+  },
+  "latestLookback": {
+    "runId": "<run-1>",
+    "period": {
+      "from": "2026-09-01",
+      "to": "2026-11-30"
+    },
+    "affectedCases": 41,
+    "affectedAmountCents": 1824000,
+    "affectedRefsHash": "a33d642ddc2ff8fb5b29f6229b765f001b029859e5cabf649048698cde0cfbde"
+  },
+  "disclaimer": "Not legal advice: validate rule packs with your compliance team."
+}

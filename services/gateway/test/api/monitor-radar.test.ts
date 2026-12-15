@@ -1,0 +1,181 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** POST /api/monitor, POST /api/radar-sweep, GET /api/kris, GET /api/radar — real rules + embedded demo runner. */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NOT_LEGAL_ADVICE } from '@regtrail/contracts';
+import { flattenAdf } from '../fixtures/fake-atlassian.js';
+import { SYSTEM_TOKEN } from '../helpers/harness.js';
+import { createApiEnv, triggerClaims, type ApiEnv } from './helpers.js';
+
+describe('monitor + KRIs', () => {
+  let env: ApiEnv;
+  beforeAll(async () => {
+    env = await createApiEnv();
+  });
+  afterAll(async () => env.close());
+
+  it('GET /api/kris before any monitor run: empty, stale, degraded', async () => {
+    const r = await env.call('GET', '/kris');
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ partners: [], lastRunId: null, freshness: { lastRunAt: null, stale: true } });
+    expect(r.json.degraded.reason).toMatch(/no completed monitor run/);
+  });
+
+  it('POST /api/monitor queues one run per pack and returns at once', async () => {
+    const r = await env.call(
+      'POST',
+      '/monitor',
+      { moduleKey: 'monitor-trigger' },
+      { user: false, system: true, claims: triggerClaims() },
+    );
+    expect(r.status).toBe(200);
+    expect(r.json.status).toBe('queued');
+    expect(r.json.runIds).toHaveLength(2);
+    expect(r.json.runId).toBe(r.json.runIds[0]);
+    await env.tg.gw.whenIdle();
+    const runs = r.json.runIds.map((id: string) => env.tg.gw.repos.runs.get(id)!);
+    expect(runs.map((x: any) => [x.kind, x.status, x.scope.rulePackId, x.scope.period])).toEqual([
+      ['monitor', 'completed', 'regE-1005.11', { from: '2025-12-01', to: '2026-12-15' }],
+      ['monitor', 'completed', 'cfpb-complaints', { from: '2025-12-01', to: '2026-12-15' }],
+    ]);
+    expect(runs[0].trigger.source).toBe('monitor');
+  }, 60_000);
+
+  it('opens ONE deduplicated item per partner+rule breach with the system token (Kestrel + Pinecone RE2)', async () => {
+    const items = env.tg.gw.repos.jiraItems.list(env.tg.gw.repos.tenants.list()[0]!.tenantId, 'monitor:');
+    const keys = items.map((i) => i.dedupeKey);
+    expect(keys).toContain('monitor:kestrel:RE2');
+    expect(keys).toContain('monitor:pinecone:RE2');
+    const creates = env.fa.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/rest/api/3/issue'));
+    expect(creates.length).toBe(items.length);
+    for (const c of creates) {
+      expect(c.auth).toBe(`Bearer ${SYSTEM_TOKEN}`);
+      expect(c.body.fields.project.key).toBe('RT');
+      expect(c.body.fields.labels).toEqual(['regtrail-issue', 'regtrail-monitor']);
+    }
+    const pine = env.fa.issues.get(items.find((i) => i.dedupeKey === 'monitor:pinecone:RE2')!.issueKey)!;
+    expect(pine.fields.summary).toBe('KRI breach – RE2 Determination or provisional credit timing – Pinecone Wallet');
+    const comment = flattenAdf(pine.fields.comment.comments[0]!.body);
+    expect(comment).toMatch(
+      /Pinecone Wallet RE2 \(RE2\.timeliness\) \d+(\.\d)?% for 2026-11-01 to 2026-11-30 vs threshold 98%, -\d+\.\d pts month over month \(trend alert\)/,
+    );
+    expect(comment).toContain('rule pack regE-1005.11@v1');
+    expect(comment).toContain(NOT_LEGAL_ADVICE);
+    expect(comment).not.toMatch(/[\w.]+@[\w-]+\.[a-z]{2,}|\b\d{12,19}\b/i); // no emails / PAN-like numbers
+  });
+
+  it('GET /api/kris: last-full-month KRIs, risk tiers, 13-month trend, fresh', async () => {
+    const r = await env.call('GET', '/kris');
+    expect(r.status).toBe(200);
+    expect(r.json.disclaimer).toBe(NOT_LEGAL_ADVICE);
+    expect(r.json.freshness.stale).toBe(false);
+    expect(r.json.degraded).toBeUndefined();
+    const kst = r.json.partners.find((p: any) => p.partnerId === 'kestrel');
+    const re2 = kst.kris.find((k: any) => k.ruleId === 'RE2');
+    expect(re2.value).toBeCloseTo(0.9307, 3);
+    expect(re2.breached).toBe(true);
+    expect(re2.period).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(['elevated', 'high']).toContain(kst.riskTier);
+    const pnc = r.json.partners.find((p: any) => p.partnerId === 'pinecone');
+    const pre2 = pnc.kris.find((k: any) => k.ruleId === 'RE2');
+    expect(pre2.breached).toBe(true);
+    expect(pre2.trendAlert).toBe(true);
+    expect(['elevated', 'high']).toContain(pnc.riskTier);
+    const months = new Set(kst.trend.filter((t: any) => t.ruleId === 'RE2').map((t: any) => t.month));
+    expect(months.size).toBe(13);
+    const only = await env.call('GET', '/kris?partner=pinecone');
+    expect(only.json.partners.map((p: any) => p.partnerId)).toEqual(['pinecone']);
+    expect((await env.call('GET', '/kris?partner=nope')).status).toBe(400);
+  });
+
+  it('a second monitor run the next day updates the same items in place (comment, no new issue)', async () => {
+    const before = env.fa.issues.size;
+    env.clock.set('2026-12-16T15:00:00.000Z');
+    const r = await env.call('POST', '/monitor', {}, { user: false, system: true, claims: triggerClaims() });
+    expect(r.status).toBe(200);
+    await env.tg.gw.whenIdle();
+    expect(env.fa.issues.size).toBe(before);
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const key = env.tg.gw.repos.jiraItems.get(tenantId, 'monitor:pinecone:RE2')!.issueKey;
+    expect(env.fa.issues.get(key)!.fields.comment.comments).toHaveLength(2);
+    env.clock.set('2026-12-15T15:00:00.000Z');
+  }, 60_000);
+
+  it('freshness goes stale after 26 h', async () => {
+    env.clock.set('2026-12-18T15:00:00.000Z');
+    const r = await env.call('GET', '/kris');
+    expect(r.json.freshness.stale).toBe(true);
+    env.clock.set('2026-12-15T15:00:00.000Z');
+  });
+});
+
+describe('radar sweep + GET /api/radar', () => {
+  let env: ApiEnv;
+  beforeAll(async () => {
+    env = await createApiEnv();
+  });
+  afterAll(async () => env.close());
+
+  it('GET /api/radar with no sweep triggers one and returns it within the wait budget', async () => {
+    const r = await env.call('GET', '/radar');
+    expect(r.status).toBe(200);
+    expect(r.json.lastRunId).toMatch(/^R-/);
+    expect(r.json.withinBusinessDays).toBe(2);
+    expect(r.json.items.length).toBeGreaterThan(0);
+    expect(r.json.items.length).toBeLessThanOrEqual(200);
+    for (const i of r.json.items) {
+      expect(i.ref).toMatch(/^(KST|PNC|LKS|CMP)-[0-9a-f]{6}$/);
+      expect(i.businessDaysRemaining).toBeLessThanOrEqual(2);
+    }
+    const total = r.json.counts.reduce((s: number, c: any) => s + c.count, 0);
+    expect(total).toBe(r.json.itemsTotal);
+    // Not written to Jira from a GET.
+    expect(env.fa.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/issue'))).toHaveLength(0);
+    const k = await env.call('GET', '/radar?partner=kestrel&within=0');
+    expect(k.json.items.every((i: any) => i.partnerId === 'kestrel' && i.businessDaysRemaining === 0)).toBe(true);
+    // Fresh: a second GET does not start another sweep.
+    const runsBefore = env.tg.gw.repos.runs.list(env.tg.gw.repos.tenants.list()[0]!.tenantId, { kind: 'radar' }).length;
+    await env.call('GET', '/radar');
+    expect(env.tg.gw.repos.runs.list(env.tg.gw.repos.tenants.list()[0]!.tenantId, { kind: 'radar' }).length).toBe(
+      runsBefore,
+    );
+  }, 60_000);
+
+  it('POST /api/radar-sweep creates one Radar item per partner per day, then updates it in place', async () => {
+    const r = await env.call(
+      'POST',
+      '/radar-sweep',
+      {},
+      { user: false, system: true, claims: triggerClaims('radar-trigger') },
+    );
+    expect(r.status).toBe(200);
+    await env.tg.gw.whenIdle();
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const items = env.tg.gw.repos.jiraItems.list(tenantId, 'radar:');
+    expect(items.map((i) => i.dedupeKey).sort()).toEqual(
+      ['radar:kestrel:2026-12-15', 'radar:larkspur:2026-12-15', 'radar:pinecone:2026-12-15'].filter((k) =>
+        items.some((i) => i.dedupeKey === k),
+      ),
+    );
+    const kst = env.fa.issues.get(items.find((i) => i.dedupeKey === 'radar:kestrel:2026-12-15')!.issueKey)!;
+    expect(kst.fields.summary).toBe('Deadline Radar – Kestrel Card – 2026-12-15');
+    expect(kst.fields.labels).toEqual(['regtrail-radar']);
+    const desc = flattenAdf(kst.fields.description);
+    expect(desc).toMatch(/KST-[0-9a-f]{6}\s+· RE\d · [a-z/-]+ due 2026-12-\d\d/);
+    expect(desc).toContain(NOT_LEGAL_ADVICE);
+
+    const issuesBefore = env.fa.issues.size;
+    await env.call('POST', '/radar-sweep', {}, { user: false, system: true, claims: triggerClaims('radar-trigger') });
+    await env.tg.gw.whenIdle();
+    expect(env.fa.issues.size).toBe(issuesBefore);
+    const puts = env.fa.calls.filter((c) => c.method === 'PUT' && c.path.endsWith(`/issue/${kst.key}`));
+    expect(puts.length).toBe(1);
+    expect(puts[0]!.auth).toBe(`Bearer ${SYSTEM_TOKEN}`);
+
+    // Next day → a new item per partner.
+    env.clock.set('2026-12-16T15:00:00.000Z');
+    await env.call('POST', '/radar-sweep', {}, { user: false, system: true, claims: triggerClaims('radar-trigger') });
+    await env.tg.gw.whenIdle();
+    expect(env.tg.gw.repos.jiraItems.get(tenantId, 'radar:kestrel:2026-12-16')).toBeDefined();
+    env.clock.set('2026-12-15T15:00:00.000Z');
+  }, 90_000);
+});

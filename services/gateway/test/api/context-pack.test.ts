@@ -1,0 +1,143 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * GET /api/context-pack for the demo ISS-7 against the expected fixture (test/fixtures/context-pack-iss7.json), plus
+ * decisions/recommendation/alert behavior and degraded mode. Regenerate the fixture with
+ * REGTRAIL_WRITE_FIXTURES=1 npx vitest run services/gateway/test/api/context-pack.test.ts
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NOT_LEGAL_ADVICE } from '@regtrail/contracts';
+import { rules } from '@regtrail/rules';
+import { createApiEnv, normalizePack, seedDemoJira, triggerClaims, type ApiEnv } from './helpers.js';
+
+const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/context-pack-iss7.json');
+
+describe('context pack (ISS-7)', () => {
+  let env: ApiEnv;
+  let keys: Record<string, string>;
+  beforeAll(async () => {
+    env = await createApiEnv();
+    keys = seedDemoJira(env.fa);
+    // Demo loader: finds the seeded items, creates the Confluence procedure pages, runs monitor + radar.
+    const load = await env.call(
+      'POST',
+      '/demo/load',
+      {},
+      { user: false, system: true, claims: triggerClaims('admin') },
+    );
+    expect(load.status).toBe(200);
+    await env.tg.gw.whenIdle();
+    // A lookback for ISS-7 over Sep–Nov 2026.
+    const r = await env.call('POST', '/run', {
+      text: 'lookback RE2 for Kestrel 2026-09-01 to 2026-11-30',
+      issueKey: keys['ISS-7'],
+    });
+    expect(r.status).toBe(202);
+    await env.tg.gw.runs.waitForRun(r.json.runId, 60_000);
+    await env.tg.gw.whenIdle();
+  }, 120_000);
+  afterAll(async () => env.close());
+
+  it('matches the expected fixture (excluding timestamps and run ids)', async () => {
+    const r = await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`);
+    expect(r.status).toBe(200);
+    const got = normalizePack(r.json);
+    if (process.env.REGTRAIL_WRITE_FIXTURES === '1') fs.writeFileSync(FIXTURE, JSON.stringify(got, null, 2) + '\n');
+    const expected = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+    expect(got).toEqual(expected);
+  });
+
+  it('has the key facts: RE2 + citation, Kestrel RE2 KRI ~93.1% breached, repeat of MRA-3, onRepeat step, lookback 41 / $18,240.00', async () => {
+    const r = await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`);
+    const p = r.json;
+    const re2 = rules.getRule('RE2')!;
+    expect(p.item).toMatchObject({ key: keys['ISS-7'], kind: 'issue', summary: 'Late provisional credit – Kestrel' });
+    expect(p.item.url).toBe(`https://ridgeline-demo.atlassian.net/browse/${keys['ISS-7']}`);
+    expect(p.rule).toEqual({
+      ruleId: 'RE2',
+      title: re2.title,
+      citation: re2.citation,
+      citationUrl: re2.citationUrl,
+      rulePackVersion: 'regE-1005.11@v1',
+    });
+    expect(p.partner.id).toBe('kestrel');
+    const kri = p.partner.kris.find((k: any) => k.ruleId === 'RE2');
+    expect(kri.value).toBeCloseTo(0.931, 3);
+    expect(kri.breached).toBe(true);
+    expect(['elevated', 'high']).toContain(p.partner.riskTier);
+    expect(p.repeatFinding).toMatchObject({ isRepeat: true, relatedKey: keys['MRA-3'] });
+    expect(p.repeatFinding.reason).toContain('HOLIDAY-CALC');
+    expect(p.recommendation.step).toBe(re2.playbook.onRepeat);
+    expect(p.latestLookback).toMatchObject({
+      period: { from: '2026-09-01', to: '2026-11-30' },
+      affectedCases: 41,
+      affectedAmountCents: 1_824_000,
+    });
+    expect(p.priorRuns[0].summary).toContain('41 affected cases, $18,240.00');
+    expect(p.procedure).toMatchObject({
+      title: 'Reg E Dispute Procedure',
+      source: 'confluence',
+      lastUpdated: '2026-12-01',
+    });
+    expect(p.procedure.url).toMatch(/^https:\/\/ridgeline-demo\.atlassian\.net\/wiki\/spaces\/RT\/pages\/\d+\//);
+    expect(p.mras.map((m: any) => m.key)).toEqual([keys['MRA-3']]);
+    expect(p.owners).toEqual([
+      { role: 'reporter', accountId: '712020:reporter-0001', displayName: 'Dana Reviewer' },
+      { role: 'assignee', accountId: '712020:owner-0002', displayName: 'Sam Compliance' },
+    ]);
+    expect(p.alerts).toContain(`${keys['MRA-3']} commitment due 2027-01-31 (in 47 days)`);
+    expect(p.disclaimer).toBe(NOT_LEGAL_ADVICE);
+    // Reads used the user token.
+    const jiraReads = env.fa.calls.filter((c) => c.path.includes(`/issue/${keys['ISS-7']}`) && c.method === 'GET');
+    expect(jiraReads.at(-1)!.auth).toBe('Bearer test-user-token-value');
+  });
+
+  it('decisions drive alerts and the recommendation (risk acceptance ≤ 14 days; lookback approved)', async () => {
+    const issueKey = keys['ISS-7'];
+    const ra = await env.call('POST', '/decisions', {
+      issueKey,
+      type: 'risk-accept',
+      value: 'accepted pending partner fix',
+      rationale: 'Partner calendar fix scheduled.',
+      expiresAt: '2026-12-22',
+    });
+    expect(ra.status).toBe(201);
+    let p = (await env.call('GET', `/context-pack?issueKey=${issueKey}`)).json;
+    expect(p.decisions).toHaveLength(1);
+    expect(p.alerts).toContain('Risk acceptance (accepted pending partner fix) expires 2026-12-22 (in 7 days)');
+
+    // An approved lookback scope on an issue without a lookback run → "Assign … to run the lookback".
+    const mra = keys['TR-1'];
+    await env.call('POST', '/decisions', {
+      issueKey: mra,
+      type: 'lookback-scope',
+      value: 'approved: Sep–Nov 2026',
+      rationale: 'Committee approved.',
+    });
+    p = (await env.call('GET', `/context-pack?issueKey=${mra}`)).json;
+    expect(p.recommendation.step).toBe('Assign to RegTrail Test Runner to run the lookback');
+  });
+
+  it('404 for an unknown work item; 400 for a bad key', async () => {
+    expect((await env.call('GET', '/context-pack?issueKey=RT-999')).status).toBe(404);
+    expect((await env.call('GET', '/context-pack?issueKey=not a key')).status).toBe(400);
+  });
+
+  it('degraded: Jira down → local data with degraded marker; Confluence down → citation fallback', async () => {
+    env.fa.fail.confluence = 403;
+    let p = (await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`)).json;
+    expect(p.procedure).toMatchObject({ source: 'citation', url: rules.getRule('RE2')!.citationUrl });
+    expect(p.alerts.some((a: string) => /Confluence procedure page .* unavailable \(403\)/.test(a))).toBe(true);
+    delete env.fa.fail.confluence;
+    env.fa.fail.jira = 503;
+    const r = await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`);
+    expect(r.status).toBe(200);
+    p = r.json;
+    expect(p.degraded.reason).toMatch(/Jira unavailable/);
+    expect(p.item).toMatchObject({ key: keys['ISS-7'], status: 'Unknown' });
+    expect(p.priorRuns.length).toBeGreaterThan(0);
+    delete env.fa.fail.jira;
+  });
+});

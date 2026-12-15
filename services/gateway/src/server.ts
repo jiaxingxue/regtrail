@@ -1,89 +1,42 @@
 /**
  * Production entry point: `node services/gateway/dist/src/server.js`.
- * Wires the real @regtrail/rules, @regtrail/runner and @regtrail/runner/demo. They are loaded dynamically so
- * the gateway still starts (and reports clearly) if a package is missing an export.
+ * Wires the REAL @regtrail/rules, @regtrail/runner (startRunner + error classes) and @regtrail/runner/demo.
+ * Tests use fakes through createGateway(config, deps) instead.
  */
-import type { DataConnector, RulesApi } from '@regtrail/contracts';
-import { createGateway, GATEWAY_VERSION } from './app.js';
-import { loadConfig } from './config.js';
-import type { EmbeddedRunnerDeps, StartRunnerFn } from './embedded.js';
+import { rules } from '@regtrail/rules';
+import { GatewayHttpError, LeaseLostError, RUNNER_VERSION, RunnerAuthError, startRunner } from '@regtrail/runner';
+import { createDemoConnector } from '@regtrail/runner/demo';
+import { createGateway, GATEWAY_VERSION, type GatewayDeps } from './app.js';
+import { loadConfig, type GatewayConfig } from './config.js';
+import type { EmbeddedRunnerDeps } from './embedded.js';
+import type { JobError } from './jobs/queue.js';
 import { createLogger, errFields, type Logger } from './log.js';
 
 export { GATEWAY_VERSION };
 
-const RULES_FNS: (keyof RulesApi)[] = [
-  'listRulePacks',
-  'getRule',
-  'defaultCalendar',
-  'addBusinessDays',
-  'businessDaysBetween',
-  'parseScope',
-  'evaluate',
-  'mergeComputations',
-  'canonicalJson',
-  'sha256',
-  'resultHash',
-  'riskTier',
-  'seededSample',
-];
-
-/** Accepts a module that exports the RulesApi functions directly, as `rules`, or as `default`. */
-export function pickRulesApi(mod: Record<string, unknown>): RulesApi | null {
-  for (const cand of [mod, mod.rules, mod.default, mod.rulesApi]) {
-    if (
-      cand &&
-      typeof cand === 'object' &&
-      RULES_FNS.every((k) => typeof (cand as Record<string, unknown>)[k] === 'function')
-    ) {
-      return cand as RulesApi;
-    }
-  }
-  return null;
+/** Queue errors → the runner's error classes, so the embedded runner behaves exactly as over HTTP. */
+export function mapJobError(e: JobError): Error {
+  if (e.status === 409) return new LeaseLostError(e.message);
+  if (e.status === 401) return new RunnerAuthError(e.message);
+  return new GatewayHttpError(e.status, 'embedded', e.code);
 }
 
-// Variable specifiers keep tsc from resolving package typings that may not be built yet.
-const RULES_PKG = '@regtrail/rules';
-const RUNNER_PKG = '@regtrail/runner';
-const DEMO_PKG = '@regtrail/runner/demo';
+export const embeddedRunnerDeps: EmbeddedRunnerDeps = {
+  startRunner,
+  createConnector: () => createDemoConnector(),
+  version: RUNNER_VERSION,
+  mapError: mapJobError,
+};
 
-export async function loadRules(): Promise<RulesApi> {
-  const mod = (await import(RULES_PKG)) as Record<string, unknown>;
-  const api = pickRulesApi(mod);
-  if (!api) {
-    const missing = RULES_FNS.filter((k) => typeof mod[k] !== 'function');
-    throw new Error(`@regtrail/rules does not implement RulesApi yet (missing: ${missing.join(', ')})`);
-  }
-  return api;
-}
-
-export async function loadEmbeddedRunner(log: Logger): Promise<EmbeddedRunnerDeps | null> {
-  try {
-    const runner = (await import(RUNNER_PKG)) as { startRunner?: StartRunnerFn; RUNNER_VERSION?: string };
-    const demo = (await import(DEMO_PKG)) as { createDemoConnector?: (o?: { seed?: string }) => DataConnector };
-    if (typeof runner.startRunner !== 'function' || typeof demo.createDemoConnector !== 'function') {
-      log.error(
-        'embedded runner unavailable: @regtrail/runner startRunner or @regtrail/runner/demo createDemoConnector missing',
-      );
-      return null;
-    }
-    const createDemoConnector = demo.createDemoConnector;
-    return {
-      startRunner: runner.startRunner,
-      createConnector: () => createDemoConnector(),
-      version: runner.RUNNER_VERSION ?? '0.0.0',
-    };
-  } catch (e) {
-    log.error('embedded runner unavailable', errFields(e));
-    return null;
-  }
+/** Production dependencies: real rules + real embedded runner (unless EMBEDDED_RUNNER=off). */
+export function productionDeps(config: GatewayConfig, log: Logger): GatewayDeps {
+  return { rules, embedded: config.embeddedRunner ? embeddedRunnerDeps : null, log };
 }
 
 export async function main(): Promise<void> {
   const log = createLogger({ base: { svc: 'regtrail-gateway' } });
   const config = loadConfig();
-  const rules = await loadRules();
-  const embedded = config.embeddedRunner ? await loadEmbeddedRunner(log) : null;
-  const gw = createGateway(config, { rules, embedded, log });
+  const gw = createGateway(config, productionDeps(config, log));
   const server = gw.app.listen(config.port, () => {
     log.info('gateway listening', {
       port: config.port,
@@ -113,7 +66,7 @@ export async function main(): Promise<void> {
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+const isMain = !!process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
   main().catch((e) => {
     console.error(JSON.stringify({ level: 'error', msg: 'gateway failed to start', ...errFields(e) }));

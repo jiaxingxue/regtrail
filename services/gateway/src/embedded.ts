@@ -8,6 +8,7 @@ import { DEMO_PARTNERS, type DataConnector, type JobSource, type RulesApi } from
 import type { GatewayConfig } from './config.js';
 import { deriveRunnerKey } from './crypto.js';
 import type { Repos } from './db/repos.js';
+import { JobError } from './jobs/queue.js';
 import type { Logger } from './log.js';
 import { EMBEDDED_RUNNER_ID, EMBEDDED_RUNNER_NAME, EMBEDDED_TENANT } from './runs/service.js';
 
@@ -38,6 +39,31 @@ export interface EmbeddedRunnerDeps {
   /** Runner package version (RUNNER_VERSION). */
   version: string;
   pollWaitMs?: number;
+  /**
+   * Translate queue errors (JobError with an HTTP-like status) into the runner's error classes so the in-process
+   * runner reacts exactly as over HTTP (409 → LeaseLostError, 401 → RunnerAuthError, other → GatewayHttpError).
+   */
+  mapError?: (e: JobError) => Error;
+}
+
+/** Wraps a JobSource so thrown JobErrors are translated with `mapError`. */
+export function translatingSource(source: JobSource, mapError?: (e: JobError) => Error): JobSource {
+  if (!mapError) return source;
+  const wrap =
+    <A extends unknown[], R>(fn: (...a: A) => Promise<R>) =>
+    async (...a: A): Promise<R> => {
+      try {
+        return await fn(...a);
+      } catch (e) {
+        throw e instanceof JobError ? mapError(e) : e;
+      }
+    };
+  return {
+    claim: wrap(source.claim.bind(source)),
+    heartbeat: wrap(source.heartbeat.bind(source)),
+    submit: wrap(source.submit.bind(source)),
+    fail: wrap(source.fail.bind(source)),
+  };
 }
 
 export interface EmbeddedRunner {
@@ -75,7 +101,7 @@ export function startEmbeddedRunner(deps: {
   ensureEmbeddedRunnerRow(deps.repos, deps.now().toISOString(), deps.runner.version);
   const row = deps.repos.runners.get(EMBEDDED_RUNNER_ID)!;
   const handle = deps.runner.startRunner({
-    source: deps.source,
+    source: translatingSource(deps.source, deps.runner.mapError),
     connector: deps.runner.createConnector(),
     identity: {
       runnerId: EMBEDDED_RUNNER_ID,

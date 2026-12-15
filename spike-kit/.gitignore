@@ -1,0 +1,4 @@
+node_modules/
+runner/runner.config.json
+fixtures/*.secret*
+.env

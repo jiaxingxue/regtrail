@@ -1,0 +1,7 @@
+{
+  "gatewayUrl": "https://regtrail-gw-CHANGEME.fly.dev",
+  "runnerKey": "PASTE-THE-SAME-RUNNER_KEY-YOU-SET-ON-FLY",
+  "runnerName": "Kestrel runner (laptop)",
+  "attestation": "partner-attested",
+  "dataFile": "data/kestrel-disputes-sample.csv"
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.local.json
+runner.config.json
+**/runner.config.json
+*.sqlite
+*.db
+.DS_Store
+coverage/

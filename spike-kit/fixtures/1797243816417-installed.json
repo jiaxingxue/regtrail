@@ -1,0 +1,100 @@
+{
+  "capturedAt": "2026-12-14T10:23:36.417Z",
+  "kind": "installed",
+  "path": "/atlassian/installed",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json",
+    "x-b3-traceid": "6b1fc3a72e995f049f035be9e50e06d2",
+    "x-b3-spanid": "7186b71eb2c38cd5",
+    "authorization": "<redacted:2653 chars>",
+    "user-agent": "Forge",
+    "x-b3-sampled": "0",
+    "accept": "*/*",
+    "content-length": "632",
+    "accept-encoding": "gzip,deflate",
+    "host": "regtrail-gw-chris.fly.dev",
+    "x-request-start": "t=1797243816287532",
+    "fly-client-ip": "104.192.140.244",
+    "x-forwarded-for": "104.192.140.244, 66.241.124.111",
+    "fly-forwarded-proto": "https",
+    "x-forwarded-proto": "https",
+    "fly-forwarded-ssl": "on",
+    "x-forwarded-ssl": "on",
+    "fly-forwarded-port": "443",
+    "x-forwarded-port": "443",
+    "fly-region": "lax",
+    "fly-request-id": "01M9T18JAZWHDVKDT7QBQNZE42-lax",
+    "via": "1.1 fly.io, 1.1 fly.io",
+    "fly-traceparent": "00-d073d2897d7c63d7f4a00eb518d5daa6-7e1332960a2c9274-00",
+    "fly-tracestate": ""
+  },
+  "fitClaims": {
+    "iss": "forge/invocation-token",
+    "aud": "ari:cloud:ecosystem::app/574479d2-293a-4abd-9cfd-382118888bec",
+    "exp": 1797243841,
+    "app": {
+      "id": "ari:cloud:ecosystem::app/574479d2-293a-4abd-9cfd-382118888bec",
+      "version": "1",
+      "installationId": "ari:cloud:ecosystem::installation/370c867c-7348-434e-b179-7700ff2770ea",
+      "apiBaseUrl": "https://api.atlassian.com/ex/jira/07f725d6-ea5e-41d0-9453-7a7f6fe8be05",
+      "environment": {
+        "type": "DEVELOPMENT",
+        "id": "ari:cloud:ecosystem::environment/574479d2-293a-4abd-9cfd-382118888bec/a711984c-d003-4c5a-ac07-5b6fbe85ccb5"
+      },
+      "module": {
+        "type": "core:trigger",
+        "key": "installed-trigger"
+      }
+    },
+    "context": {
+      "cloudId": "07f725d6-ea5e-41d0-9453-7a7f6fe8be05",
+      "moduleKey": "installed-trigger",
+      "userAccess": {
+        "enabled": false
+      },
+      "id": "ari:cloud:jira:07f725d6-ea5e-41d0-9453-7a7f6fe8be05:workspace/79ef1738-fac0-4c62-a846-f78b59205aad"
+    },
+    "topLevelKeys": [
+      "app",
+      "context",
+      "aud",
+      "nbf",
+      "iss",
+      "iat",
+      "exp",
+      "jti"
+    ]
+  },
+  "body": {
+    "id": "370c867c-7348-434e-b179-7700ff2770ea",
+    "context": "ari:cloud:jira::site/07f725d6-ea5e-41d0-9453-7a7f6fe8be05",
+    "installerAccountId": "712020:4d22fe40-4735-44a4-9685-510982158fdc",
+    "app": {
+      "id": "574479d2-293a-4abd-9cfd-382118888bec",
+      "name": "RegTrail",
+      "ownerAccountId": "712020:4d22fe40-4735-44a4-9685-510982158fdc",
+      "version": "2.0.0"
+    },
+    "environment": {
+      "id": "a711984c-d003-4c5a-ac07-5b6fbe85ccb5"
+    },
+    "eventType": "avi:forge:installed:app",
+    "selfGenerated": false,
+    "permissions": {
+      "scopes": [
+        "read:app-system-token",
+        "read:app-user-token",
+        "read:jira-work",
+        "write:jira-work"
+      ],
+      "external": {
+        "fetch": {
+          "backend": [
+            "https://regtrail-gw-chris.fly.dev"
+          ]
+        }
+      }
+    }
+  }
+}

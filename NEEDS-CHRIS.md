@@ -24,19 +24,19 @@ _Things only Chris can do (deploys, secrets, Jira UI checks, domain reviews, dec
 - U4. Uninstall event body shape (we assume it mirrors the install body).
 - U5. Push callback and comment after a gateway restart: tokens are memory-only, so a task resumed after a restart records its result for GetTask but posts no comment or push. Avoid deploying while a demo task is running.
 
-### D3. Cost: gateway memory 512 MB
-`services/gateway/fly.toml` uses `shared-cpu-1x` with **512 MB** (DuckDB + ~54k in-memory synthetic cases). The spike used 256 MB. If you want 256 MB, tell me and I'll measure whether it fits.
+### D3. Cost: gateway memory 512 MB — APPROVED by Chris (Dec 15, 14:52 PT)
+`services/gateway/fly.toml` uses `shared-cpu-1x` with **512 MB** (DuckDB + ~54k in-memory synthetic cases).
+
+### D4. Deploys stay manual — Chris removed `FLY_API_TOKEN` (Dec 15, 14:52 PT)
+The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is absent (verified: it reports skipped on PR #8). Deploy with `fly deploy` yourself.
 
 ## Domain reviews (PRs labelled `needs-domain-review`)
 - **PR #3** (rules + FRB calendar): approved by you, merged.
-- **PR #8** (your review follow-ups 1–5): https://github.com/jiaxingxue/regtrail/pull/8 — CI green, waiting for your approval. Please confirm 4 choices flagged in the PR body:
-  1. When `firstDepositDate` is missing, the new-account test falls back to `accountOpenedDate`, labelled "(approximation: first deposit date missing)".
-  2. The `next-is-day-1` convention applies to every business-day window anchor (notice, credit date, investigation date, radar), not only the notice date.
-  3. Written-confirmation exception is implemented (10-business-day confirmation window, also for new accounts); an oral notice with `writtenConfirmationRequested` = null still requires provisional credit (documented limitation).
-  4. Versions bump to `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`. Demo numbers are unchanged (F1 = 41 cases / $18,240.00; Kestrel Nov RE2 93.1%).
-  Approve on GitHub or tell me in the thread, and I'll merge it before you deploy (or after: it's safe to deploy main first and redeploy).
+- **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
 ## Your next steps (Tue Dec 15 morning), PowerShell, one command per line
+
+Main now includes PR #8, so deploy (or redeploy) from current `main`.
 
 ### 1. Deploy the new gateway (replaces the spike gateway on the same Fly app; secrets FORGE_APP_ID, RUNNER_KEY, DEBUG_KEY stay)
 ```powershell
@@ -84,13 +84,5 @@ node packages/runner/dist/src/cli.js start --connector files --disputes packages
 ```
 While it's registered, Kestrel jobs route to your laptop; stop it and revoke it in Admin to return Kestrel to the demo runner (otherwise Kestrel runs report "offline").
 
-### 6. CI deploy token (found 01:55 PT)
-A `FLY_API_TOKEN` secret now exists in GitHub, but Fly rejects it ("Authenticate: token validation error"), so the CI deploy job fails on every push to main. Nothing was deployed. Either replace it with a deploy token for this app:
-```powershell
-fly tokens create deploy -a regtrail-gw-chris
-gh secret set FLY_API_TOKEN --repo jiaxingxue/regtrail
-```
-(paste the token when `gh` prompts), or delete the secret to keep deploys manual: `gh secret delete FLY_API_TOKEN --repo jiaxingxue/regtrail`. Once it is valid, **every merge to main redeploys the gateway**, which interrupts in-flight agent tasks (U5), so during recording days manual deploys may be safer.
-
-### 7. Optional
+### 6. Optional
 - Make the repo public before submission (the runner guide clones it), or tell me to change the clone instructions.

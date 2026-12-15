@@ -21,8 +21,14 @@ _Coordinator updates this at the end of every run._
 ### Test counts (main @ merge of #7)
 466 passed, 6 skipped (Postgres connector tests skip locally without `REGTRAIL_TEST_PG_URL`; they run in CI).
 
+### Update — Tue Dec 15, 15:20 PT
+- **PR #8** merged after Chris's review: exact new-account rule without `firstDepositDate` (needs-data after 30 days from opening), receipt convention `next-is-day-1`, written-confirmation exception, CFPB company-process clock; packs v1.1. App test fixtures updated for v1.1.
+- D3 (512 MB) approved; `FLY_API_TOKEN` removed by Chris, CI deploy job skips (manual deploys).
+- Tests on main: 504 passed, 6 skipped (Postgres, CI-only).
+- NEEDS-AGENTS: no new findings since K7.
+
 ### In progress / waiting
-- **PR #8** rules domain-review follow-ups (`needs-domain-review`): CI green, 442+ tests, waiting for Chris's approval.
+- Waiting on Chris's deploy and Jira/Confluence UI checks (NEEDS-CHRIS steps 1–5).
 
 ### Blocked on Chris
 - Gateway `fly deploy`, `forge deploy` + install on Jira **and** Confluence, Confluence space RT, Studio "Work items" toggle, Jira UI checks (U1–U3, K7 re-check). See NEEDS-CHRIS.md.

@@ -1,5 +1,5 @@
 # RegTrail Forge app manifest. COORDINATOR-OWNED (scopes, remotes, modules).
-# Scope decision (Wave 0, Dec 15): Jira only, no Confluence scopes. See NEEDS-CHRIS.md "Decisions".
+# Scope decision (Dec 15, Chris chose option B): Jira + minimal Confluence scopes. See NEEDS-CHRIS.md D1.
 # Deploy: forge deploy --approve SYSTEM_USER_CHANGE_RULE ; forge install --upgrade (Jira)
 modules:
   # Remote agent (assignable / @mention / Rovo Chat), A2A 1.0 with push notifications — verified in spike K8/K11.
@@ -309,6 +309,10 @@ permissions:
     - read:app-user-token
     - read:app-system-token
     - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - search:confluence
 
 app:
   runtime:

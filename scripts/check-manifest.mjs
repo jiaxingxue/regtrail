@@ -25,8 +25,12 @@ const expectedScopes = [
   'read:app-user-token',
   'read:jira-user',
   'read:jira-work',
+  'read:page:confluence',
+  'read:space:confluence',
+  'search:confluence',
   'storage:app',
   'write:jira-work',
+  'write:page:confluence',
 ];
 const scopes = [...(manifest.permissions?.scopes || [])].sort();
 if (JSON.stringify(scopes) !== JSON.stringify(expectedScopes))

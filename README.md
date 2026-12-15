@@ -39,7 +39,7 @@ Rule packs `regE-1005.11@v1.1` and `cfpb-complaints@v1.1`, calendar `frb-2022-20
 
 - **Provisional credit amount** (the full amount of the alleged error, including interest where applicable) is not checked; only its timing (RE2) and the credit notice (RE3).
 - **1005.11(d)(2)** notice before debiting a provisional credit (date and amount; honoring items for 5 business days) is not tested.
-- **New-account fallback:** when `firstDepositDate` is missing, `accountOpenedDate` stands in for it as a labelled **approximation** (F5 classification reasons say so). With neither date, the case is evaluated on standard timelines and the classification check is skipped.
+- **New-account status without a first deposit date:** the first deposit can't precede account opening, so a transfer within 30 days after `accountOpenedDate` is a new account (certain) and a transfer before opening is not. A transfer more than 30 days after opening, or a case with neither date, gets RE2 **needs-data** ("First deposit date missing; cannot determine new-account status"). Standard timelines are never assumed.
 - **Written confirmation:** an oral notice with `writtenConfirmationRequested` unknown (`null`) is treated as requiring provisional credit (no exception).
 - **Reg Z, Reg DD and BSA** rule packs are on the roadmap.
 

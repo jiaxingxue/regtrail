@@ -2,7 +2,10 @@
  * Reg E error-resolution evaluators (regE-1005.11@v1.1). Timing logic, for domain review:
  *   - New account: the disputed transfer occurred within 30 calendar days after the first deposit to the account,
  *     i.e. 0 <= transactionDate − firstDepositDate <= 30 (1005.11(c)(3)(i), (c)(3)(ii)(C)). When firstDepositDate is
- *     missing, accountOpenedDate stands in for it as a labelled approximation (reasons say "approximation").
+ *     missing (Chris's review, Dec 15): the first deposit cannot precede account opening, so a transfer within 30 days
+ *     after accountOpenedDate is certainly new, and a transfer before opening is certainly not; a transfer more than
+ *     30 days after opening (or no dates at all) is undecidable -> RE2 needs-data ("first deposit date missing; cannot
+ *     determine new-account status"). Standard timelines are never assumed.
  *   - N (determination window) = 10 business days, 20 for new accounts (1005.11(c)(1), (c)(3)(i)).
  *   - Outer limit = 45 calendar days; 90 for new accounts, POS debit card and foreign-initiated transfers
  *     (1005.11(c)(3)(ii)(A)–(C)).
@@ -19,15 +22,16 @@ import { bdWindowNote, NOT_YET_DUE, outcome, type EvalContext, type Outcome } fr
 
 export const COVERAGE_DAYS = 60;
 export const NEW_ACCOUNT_DAYS = 30;
+export const NEW_ACCOUNT_UNDETERMINED = 'First deposit date missing; cannot determine new-account status';
 /** Business days after an oral notice within which requested written confirmation must arrive (1005.11(c)(2)(i)(A)). */
 export const WRITTEN_CONFIRMATION_BUSINESS_DAYS = 10;
 
 export interface Variant {
-  /** null when transactionDate − (firstDepositDate, else accountOpenedDate) is undecidable (treated as not new). */
+  /** null when new-account status cannot be determined (RE2 reports needs-data; radar uses the earlier 10-BD deadline). */
   newAccount: boolean | null;
-  /** 'first-deposit' (per 1005.11(c)(3)) or 'account-opened-approximation' (fallback when firstDepositDate is null). */
-  newAccountBasis: 'first-deposit' | 'account-opened-approximation' | null;
-  /** Calendar days from the first deposit (or account opening, when approximating) to the transfer. */
+  /** 'first-deposit' (per 1005.11(c)(3)) or 'account-opened' (firstDepositDate null; decidable only as described above). */
+  newAccountBasis: 'first-deposit' | 'account-opened' | null;
+  /** Calendar days from the first deposit (or account opening, when the first deposit is missing) to the transfer. */
   daysAfterFirstDeposit: number | null;
   derived: 'standard' | 'extended' | null;
   determinationBusinessDays: 10 | 20;
@@ -38,11 +42,16 @@ export function deriveVariant(c: DisputeCase): Variant {
   let newAccount: boolean | null = null;
   let basis: Variant['newAccountBasis'] = null;
   let days: number | null = null;
-  const anchor = c.firstDepositDate ?? c.accountOpenedDate;
-  if (anchor && c.transactionDate) {
-    basis = c.firstDepositDate ? 'first-deposit' : 'account-opened-approximation';
-    days = calendarDaysBetween(anchor, c.transactionDate);
+  if (c.firstDepositDate && c.transactionDate) {
+    basis = 'first-deposit';
+    days = calendarDaysBetween(c.firstDepositDate, c.transactionDate);
     newAccount = days >= 0 && days <= NEW_ACCOUNT_DAYS;
+  } else if (c.accountOpenedDate && c.transactionDate) {
+    // First deposit >= account opening, so: within 30 days after opening -> new (certain); before opening -> not new
+    // (certain); more than 30 days after opening -> undecidable without the first deposit date.
+    basis = 'account-opened';
+    days = calendarDaysBetween(c.accountOpenedDate, c.transactionDate);
+    newAccount = days < 0 ? false : days <= NEW_ACCOUNT_DAYS ? true : null;
   }
   const isNew = newAccount === true;
   const extendedOuter = isNew || c.transferType === 'pos-debit' || c.transferType === 'foreign-initiated';
@@ -120,6 +129,7 @@ function re2Timing(c: DisputeCase, ctx: EvalContext): Outcome {
   const notice = c.noticeReceivedDate;
   if (!notice) return outcome('needs-data', 'Notice received date missing');
   const v = deriveVariant(c);
+  if (v.newAccount === null) return outcome('needs-data', NEW_ACCOUNT_UNDETERMINED);
   const n = v.determinationBusinessDays;
   const due = addBusinessDays(notice, n, cal);
   const outer = addCalendarDays(notice, v.outerLimitDays);
@@ -221,10 +231,10 @@ function applyClassificationCheck(c: DisputeCase, o: Outcome): Outcome {
   if (o.status === 'fail') return o;
   const v = deriveVariant(c);
   if (!v.derived || !c.timelineApplied || v.derived === c.timelineApplied) return o;
-  const approx = v.newAccountBasis === 'account-opened-approximation';
-  const anchor = approx
-    ? `account opened ${c.accountOpenedDate} (approximation: first deposit date missing)`
-    : `first deposit ${c.firstDepositDate}`;
+  const anchor =
+    v.newAccountBasis === 'account-opened'
+      ? `account opening ${c.accountOpenedDate} (first deposit date missing; the first deposit cannot precede opening)`
+      : `first deposit ${c.firstDepositDate}`;
   const days = v.daysAfterFirstDeposit as number;
   const when =
     days < 0

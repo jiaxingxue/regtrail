@@ -58,21 +58,58 @@ describe('variant selection (1005.11(c)(3)(i), (c)(3)(ii)(A)–(C))', () => {
     expect(v.determinationBusinessDays).toBe(n);
     expect(v.outerLimitDays).toBe(outer);
   });
-  it('first deposit missing -> account opened date as a labelled approximation', () => {
+  it('first deposit missing, transfer within 30 days after account opening -> new account (certain)', () => {
     const v = deriveVariant(dispute({ firstDepositDate: null, accountOpenedDate: '2026-09-27' }));
-    expect(v).toMatchObject({
-      newAccount: true,
-      newAccountBasis: 'account-opened-approximation',
-      daysAfterFirstDeposit: 13,
-    });
+    expect(v).toMatchObject({ newAccount: true, newAccountBasis: 'account-opened', daysAfterFirstDeposit: 13 });
     expect(v.determinationBusinessDays).toBe(20);
+    expect(v.outerLimitDays).toBe(90);
   });
-  it('both dates unknown -> variant unknown, standard timing', () => {
+  it('first deposit missing, transfer more than 30 days after opening -> undecidable', () => {
+    const v = deriveVariant(dispute({ firstDepositDate: null, accountOpenedDate: '2026-08-01' }));
+    expect(v).toMatchObject({ newAccount: null, derived: null, newAccountBasis: 'account-opened' });
+  });
+  it('first deposit missing, transfer before account opening -> not new (certain)', () => {
+    const v = deriveVariant(dispute({ firstDepositDate: null, accountOpenedDate: '2026-10-20' }));
+    expect(v).toMatchObject({ newAccount: false, derived: 'standard' });
+  });
+  it('both dates unknown -> undecidable', () => {
     const v = deriveVariant(dispute({ accountOpenedDate: null, firstDepositDate: null }));
+    expect(v.newAccount).toBeNull();
     expect(v.derived).toBeNull();
     expect(v.newAccountBasis).toBeNull();
-    expect(v.determinationBusinessDays).toBe(10);
   });
+});
+
+describe('RE2 when the first deposit date is missing (Chris review, Dec 15)', () => {
+  check(
+    (c) => evalRE2(c, ctx),
+    [
+      [
+        'within 30 days after opening: new-account timelines apply (20 BD) -> pass at business day 15',
+        dispute({
+          firstDepositDate: null,
+          accountOpenedDate: '2026-09-27',
+          timelineApplied: 'extended',
+          noticeReceivedDate: '2026-10-12',
+          provisionalCreditDate: null,
+          investigationCompletedDate: '2026-11-02',
+        }),
+        'pass',
+      ],
+      [
+        'more than 30 days after opening: needs-data, never assume standard',
+        dispute({ firstDepositDate: null, accountOpenedDate: '2026-08-01' }),
+        'needs-data',
+        'First deposit date missing; cannot determine new-account status',
+      ],
+      [
+        'neither date: needs-data',
+        dispute({ firstDepositDate: null, accountOpenedDate: null }),
+        'needs-data',
+        'First deposit date missing; cannot determine new-account status',
+      ],
+    ],
+  );
 });
 
 describe('RE1 coverage (1005.11(b)(1)(i))', () => {
@@ -211,10 +248,10 @@ describe('RE2 determination / provisional credit (1005.11(c)(1)–(3))', () => {
       'Classification: partner applied extended timelines but transfer 2026-10-10 occurred 1011 days after the first deposit 2024-01-03, not within 30 days, so standard timelines apply (10 business days / 45 days)',
     ],
     [
-      'needs-data (F5): approximation from the account-opened date is labelled',
+      'needs-data (F5): first deposit missing, transfer within 30 days after account opening',
       dispute({ firstDepositDate: null, accountOpenedDate: '2026-09-27', timelineApplied: 'standard' }),
       'needs-data',
-      /^Classification: partner applied standard timelines but transfer 2026-10-10 occurred 13 days after the account opened 2026-09-27 \(approximation: first deposit date missing\), within 30 days/,
+      /^Classification: partner applied standard timelines but transfer 2026-10-10 occurred 13 days after the account opening 2026-09-27 \(first deposit date missing; the first deposit cannot precede opening\), within 30 days/,
     ],
     [
       'needs-data (F5): transfer before the first deposit',

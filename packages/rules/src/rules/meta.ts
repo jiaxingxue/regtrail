@@ -190,7 +190,7 @@ export const KNOWN_LIMITATIONS: Readonly<Record<RulePackId, readonly string[]>> 
   'regE-1005.11': [
     'Provisional credit amount (the full amount of the alleged error, including interest where applicable) is not checked; only its timing (RE2) and notice (RE3) are tested.',
     'The notice before debiting a provisional credit (12 CFR 1005.11(d)(2): date and amount; honoring items for 5 business days) is not tested.',
-    'New-account test (transfer within 30 days after the first deposit): when firstDepositDate is missing, the account-opened date is used as a labelled approximation.',
+    'New-account test (transfer within 30 days after the first deposit): when firstDepositDate is missing, a transfer within 30 days after account opening is treated as new (certain); later transfers are reported as needs-data (first deposit date missing; cannot determine new-account status).',
     'Written-confirmation exception (12 CFR 1005.11(c)(2)(i)(A)) relies on writtenConfirmationRequested and writtenConfirmationReceivedDate; an oral notice with writtenConfirmationRequested unknown is treated as requiring provisional credit.',
     "The calendar's non-business-day receipt convention applies to every business-day window anchor (notice, provisional credit, investigation completed).",
     'Reg Z, Reg DD and BSA rule packs are on the roadmap.',

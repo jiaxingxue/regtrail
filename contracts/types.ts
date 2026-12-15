@@ -61,8 +61,8 @@ export interface DisputeCase {
   noticeReceivedDate: IsoDate | null;
   noticeChannel: 'oral' | 'written' | null;
   /**
-   * Account open date. Used for the new-account test ONLY as a labelled approximation when `firstDepositDate` is null
-   * (see `firstDepositDate`).
+   * Account open date. Used for the new-account test only when `firstDepositDate` is null: a transfer within 30 days
+   * after opening is new (certain); more than 30 days after opening is undecidable -> RE2 needs-data.
    */
   accountOpenedDate: IsoDate | null;
   /**

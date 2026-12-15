@@ -84,6 +84,13 @@ node packages/runner/dist/src/cli.js start --connector files --disputes packages
 ```
 While it's registered, Kestrel jobs route to your laptop; stop it and revoke it in Admin to return Kestrel to the demo runner (otherwise Kestrel runs report "offline").
 
-### 6. Optional
-- Add `FLY_API_TOKEN` as a GitHub Actions secret to let CI deploy the gateway on every push to main.
+### 6. CI deploy token (found 01:55 PT)
+A `FLY_API_TOKEN` secret now exists in GitHub, but Fly rejects it ("Authenticate: token validation error"), so the CI deploy job fails on every push to main. Nothing was deployed. Either replace it with a deploy token for this app:
+```powershell
+fly tokens create deploy -a regtrail-gw-chris
+gh secret set FLY_API_TOKEN --repo jiaxingxue/regtrail
+```
+(paste the token when `gh` prompts), or delete the secret to keep deploys manual: `gh secret delete FLY_API_TOKEN --repo jiaxingxue/regtrail`. Once it is valid, **every merge to main redeploys the gateway**, which interrupts in-flight agent tasks (U5), so during recording days manual deploys may be safer.
+
+### 7. Optional
 - Make the repo public before submission (the runner guide clones it), or tell me to change the clone instructions.

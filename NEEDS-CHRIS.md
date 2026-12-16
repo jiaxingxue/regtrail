@@ -84,7 +84,22 @@ Older runner builds still work with the new gateway.
 | 5 | Blank line before the provenance line in the agent session text. | Any agent session reply. |
 | Docs | Admin path (Jira settings ⚙ → Marketplace apps), issue panel via the Apps (hexagon) button, paper-plane reply, page refresh for comments, laptop runner takes all its partner's jobs (revoke afterwards): judge guide, runner guide, TEST-PLAN, README. | Read `docs/judge-guide.md` once more on a clean site (K9 timing). |
 
-Still unverified: U2 (skill in Studio).
+### R5. Addendum (Dec 15 22:50 PT findings): one more Forge deploy, no gateway deploy
+- **#22:** `app/skills/reg-e-testing/SKILL.md` paragraphs are unwrapped (no hard line breaks), and the rule pack now reads `regE-1005.11@v1.1`. This is a Forge-side file, so it needs `forge deploy` again. If you haven't run R2 yet, one deploy covers both. The gateway is unchanged, so R1 stands as is.
+```powershell
+git pull
+npm run build
+cd app
+forge lint
+forge deploy
+cd ..
+```
+Re-check: Studio → Skills → Connected apps → RegTrail → Reg E Testing. The text has no mid-sentence line breaks.
+- **Finding 7:** docs only. The judge guide step 4 now says what the result hash covers.
+- **U2 (partial):** the judge guide has a new step 11 that shows the skill in Studio and demos the flow through the RegTrail Assistant. It says the skill isn't in Chat's `/` menu while `rovo:skill` is in Preview.
+  - **Unverified:** this cloud session can't open developer.atlassian.com or support.atlassian.com (network allowlist). Search snippets of the `rovo:skill` page suggest two things: explicit invocation by name isn't supported during Preview, and a Forge `rovo:agent` can only use skills listed in its own `skills` property. If that page shows a `skills` field on `rovo:agent`, the fix would be one manifest line under `regtrail-assistant`: `skills:` → `- regtrail-rege-procedure`. That is a manifest module change, so I've left it out until you confirm it. Either tell me what the page says (or allow those two hosts in the environment's network settings), or try it locally and run `forge lint`. Without it, the Assistant still works from its own prompt.
+
+Still unverified: U2 (whether the Assistant can be bound to the skill; see R5).
 
 ## Earlier steps (Tue Dec 15): all done
 Steps 1 (gateway deploy), 1b (line endings), 2 (Forge deploy 3.0.0), 3 (site setup), 4 (UI checks) and 5 (laptop runner) are done; results are in NEEDS-AGENTS.md. Commands as they worked for the first Forge deploy after the scope change:

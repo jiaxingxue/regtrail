@@ -5,11 +5,9 @@ description: Procedure for testing Reg E error-resolution timeliness (12 CFR 100
 
 # Reg E error-resolution testing with RegTrail
 
-Use this procedure when someone asks to test how a fintech partner handles Reg E disputes (notices of error on
-electronic fund transfers), to explain a RegTrail Reg E result, or to decide what to do about one.
+Use this procedure when someone asks to test how a fintech partner handles Reg E disputes (notices of error on electronic fund transfers), to explain a RegTrail Reg E result, or to decide what to do about one.
 
-Rule pack: `regE-1005.11@v1`. Regulation: [12 CFR 1005.11](https://www.ecfr.gov/current/title-12/part-1005/section-1005.11).
-Business days follow the institution's configured calendar (default: Federal Reserve holidays).
+Rule pack: `regE-1005.11@v1.1`. Regulation: [12 CFR 1005.11](https://www.ecfr.gov/current/title-12/part-1005/section-1005.11). Business days follow the institution's configured calendar (default: Federal Reserve holidays).
 
 ## Tools used by this skill
 
@@ -33,45 +31,34 @@ Business days follow the institution's configured calendar (default: Federal Res
 | RE5 | A confirmed error was corrected within 1 business day after it was determined. | [1005.11(c)(1)](https://www.ecfr.gov/current/title-12/part-1005/section-1005.11#p-1005.11(c)(1)) |
 | RE6 | Judgment, sampled: when no error was found, a written explanation and notice of the right to request documents were sent, and provisional-credit debits were properly noticed. | [1005.11(d)](https://www.ecfr.gov/current/title-12/part-1005/section-1005.11#p-1005.11(d)) |
 
-Use the `explain-rule` action for the authoritative title, summary, citation link and rule-pack version. Do not paste
-regulation text; link to eCFR.
+Use the `explain-rule` action for the authoritative title, summary, citation link and rule-pack version. Do not paste regulation text; link to eCFR.
 
 ## 2. Scope the request
 
-A test needs: **rule(s)** (default: all active Reg E rules), **partner(s)** (Kestrel Card, Pinecone Wallet, Larkspur
-Pay, or all) and a **period** (by notice-received date).
+A test needs: **rule(s)** (default: all active Reg E rules), **partner(s)** (Kestrel Card, Pinecone Wallet, Larkspur Pay, or all) and a **period** (by notice-received date).
 
-1. Pass the user's words to `run-test` as `request`, plus `issueKey` when on a work item.
-   Good requests: "test RE2 for Kestrel since Dec 1", "test all Reg E rules for Pinecone last quarter".
-2. If `run-test` returns `needs-input`, ask the returned question with the returned options **verbatim**. Never pick
-   an option for the user.
+1. Pass the user's words to `run-test` as `request`, plus `issueKey` when on a work item. Good requests: "test RE2 for Kestrel since Dec 1", "test all Reg E rules for Pinecone last quarter".
+2. If `run-test` returns `needs-input`, ask the returned question with the returned options **verbatim**. Never pick an option for the user.
 3. If it returns `unrecognized`, show the returned examples and ask the user to rephrase.
-4. On a work item assigned to you, call `run-test` once with the work item key and summary, reply with the run ID and
-   status, and stop. The result is posted as a comment on the work item when the run completes.
+4. On a work item assigned to you, call `run-test` once with the work item key and summary, reply with the run ID and status, and stop. The result is posted as a comment on the work item when the run completes.
 
 ## 3. Read the results
 
 Call `get-run` with the run ID. Report only what it returns:
 
 - **Status**: queued / running / completed / failed. If not completed, say so and suggest asking again shortly.
-- **Per rule**: pass rate (pass / (pass + fail)), failures, and the citation link.
-  `n/a` = rule did not apply; `needs-data` = a required date was missing in the partner's data, which is itself a
-  data-quality finding.
+- **Per rule**: pass rate (pass / (pass + fail)), failures, and the citation link. `n/a` = rule did not apply; `needs-data` = a required date was missing in the partner's data, which is itself a data-quality finding.
 - **Exceptions**: tokenized case refs only (for example `KST-2b8c44`) with the template reason and due vs. actual date.
-- **Evidence**: run ID, rule-pack version, calendar version, as-of watermark, row count and result hash. Re-running the
-  same scope at the same as-of reproduces the same result hash.
+- **Evidence**: run ID, rule-pack version, calendar version, as-of watermark, row count and result hash. Re-running the same scope at the same as-of reproduces the same result hash.
 - **Attestation**: `bank-executed`, `partner-attested` or `demo` (synthetic data).
 
 ## 4. RE6 sampling
 
-RE6 needs human review, so RegTrail selects a seeded, re-performable sample (default size 25; default seed = first 12
-hex characters of the population query hash). The same seed over the same population always selects the same case
-refs. Record the seed and sample size in the workpaper; reviewers test only the listed refs.
+RE6 needs human review, so RegTrail selects a seeded, re-performable sample (default size 25; default seed = first 12 hex characters of the population query hash). The same seed over the same population always selects the same case refs. Record the seed and sample size in the workpaper; reviewers test only the listed refs.
 
 ## 5. When to escalate
 
-Use `get-context-pack` on the work item first: it returns the rule, procedure page, owners, partner KRIs and risk tier,
-prior runs, open issues and MRAs, decisions, alerts, the repeat-finding flag and a deterministic recommended next step.
+Use `get-context-pack` on the work item first: it returns the rule, procedure page, owners, partner KRIs and risk tier, prior runs, open issues and MRAs, decisions, alerts, the repeat-finding flag and a deterministic recommended next step.
 
 Escalate (decision `escalate`, value `committee` or `cco`) when the context pack shows any of:
 - a **repeat finding** (same rule and root cause as an open issue or MRA);
@@ -83,10 +70,7 @@ For a lookback, get the period approved (decision `lookback-scope`) before runni
 
 ## 6. Log the decision
 
-Only call `record-decision` after the user explicitly confirms the **type** (severity, escalate, risk-accept,
-lookback-scope, closure, retest), the **value** and a **rationale**. Risk acceptance also needs an **expiry date**
-(YYYY-MM-DD). Each decision is written to the hash-chained ledger and commented on the work item; report the returned
-ledger hash.
+Only call `record-decision` after the user explicitly confirms the **type** (severity, escalate, risk-accept, lookback-scope, closure, retest), the **value** and a **rationale**. Risk acceptance also needs an **expiry date** (YYYY-MM-DD). Each decision is written to the hash-chained ledger and commented on the work item; report the returned ledger hash.
 
 ---
 

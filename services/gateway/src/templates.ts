@@ -42,6 +42,11 @@ export function fmtCents(c: number): string {
   return `${neg ? '-' : ''}$${dollars}.${String(abs % 100).padStart(2, '0')}`;
 }
 
+/** Radar wording: 0 business days remaining = due today (bank-local date). */
+export function daysLeftText(n: number): string {
+  return n <= 0 ? 'due today' : `${n} business day${n === 1 ? '' : 's'} left`;
+}
+
 export const shortHash = (h: string | undefined): string => (h ? `${h.slice(0, 8)}…` : 'n/a');
 
 function thresholdOf(c: RunComputation, ruleId: RuleId, lookup?: (r: RuleId) => number | undefined): number {
@@ -171,7 +176,7 @@ export function renderRunReply(input: RunReplyInput): Rendered {
     adf.push(p(strong(title)));
     const items: AdfNode[][] = [];
     for (const it of c.radar.slice(0, maxEx)) {
-      const s = `${it.ref} · ${it.ruleId} · ${it.missingAction} due ${it.dueDate} (${it.businessDaysRemaining} business day${it.businessDaysRemaining === 1 ? '' : 's'} left)`;
+      const s = `${it.ref} · ${it.ruleId} · ${it.missingAction} due ${it.dueDate} (${daysLeftText(it.businessDaysRemaining)})`;
       lines.push(`- ${s}`);
       items.push([text(s)]);
     }

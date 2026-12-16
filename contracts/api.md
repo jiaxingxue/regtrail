@@ -46,7 +46,8 @@ Latest completed **monitor** run per partner. KRIs (automated rules) are reporte
 
 ### `GET /api/radar?partner=&within=2`
 Latest radar sweep (or a fresh one if none in the last 70 min).
-→ `{ asOf, lastRunId, withinBusinessDays, counts: [{ partnerId, ruleId, count }], items: RadarItem[] /* max 200 */, disclaimer }`
+→ `{ asOf, asOfLocalDate, timeZone, lastRunId, withinBusinessDays, counts: [{ partnerId, ruleId, count }], items: RadarItem[] /* max 200 */, disclaimer }`
+`asOfLocalDate` is the bank-local evaluation date (`timeZone`, tenant setting): `businessDaysRemaining` counts from it, so 0 = due today. `asOf` is the UTC instant.
 
 ### `GET /api/issues?partner=&includeMras=true`
 Open Jira items labelled `regtrail-issue` / `regtrail-mra` / `regtrail-radar` (JQL, user token).

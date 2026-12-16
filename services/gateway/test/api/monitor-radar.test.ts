@@ -154,6 +154,8 @@ describe('radar sweep + GET /api/radar', () => {
     expect(r.status).toBe(200);
     expect(r.json.lastRunId).toMatch(/^R-/);
     expect(r.json.withinBusinessDays).toBe(2);
+    // Days left count from the bank-local date (P2 #13): clock is 2026-12-15T15:00Z = 10:00 in New York.
+    expect(r.json).toMatchObject({ asOfLocalDate: '2026-12-15', timeZone: 'America/New_York' });
     expect(r.json.items.length).toBeGreaterThan(0);
     expect(r.json.items.length).toBeLessThanOrEqual(200);
     for (const i of r.json.items) {

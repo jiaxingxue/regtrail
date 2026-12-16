@@ -13,6 +13,7 @@ import type { GatewayContext } from '../context.js';
 import type { RunRow } from '../db/repos.js';
 import {
   degradedFor,
+  isoDateIn,
   isStale,
   jqlStr,
   latestMonitor,
@@ -156,8 +157,12 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
           : 'Radar sweep queued; no completed sweep yet',
         since: view.lastRunAt ?? now.toISOString(),
       };
+    const timeZone = repos.tenants.getSettings(forge.tenantId).timeZone;
     return res.json({
       asOf: view.asOf,
+      // P2 #13: days left count from the bank-local date, not the UTC date of `asOf`.
+      asOfLocalDate: view.asOf ? isoDateIn(new Date(view.asOf), timeZone) : null,
+      timeZone,
       lastRunId: view.lastRunId,
       withinBusinessDays: within,
       counts: [...counts.values()].sort(

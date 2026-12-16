@@ -134,7 +134,7 @@ describe('hub view', () => {
     });
     expect(v.total).toBe(3);
     expect(v.byPartner).toEqual([{ partner: 'Kestrel Card', count: 3 }]);
-    expect(v.items[0]).toMatchObject({ ref: 'KST-1', daysLeft: 1 });
+    expect(v.items[0]).toMatchObject({ ref: 'KST-1', daysLeft: '1' });
   });
   it('recent runs', () => {
     expect(recentRunRows([runRecord()])[0]).toMatchObject({

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOT_LEGAL_ADVICE, type RunRecord } from '@regtrail/contracts';
 import {
+  daysLeftText,
   factsLine,
   fmtCents,
   fmtPct,
@@ -63,6 +64,9 @@ describe('templates', () => {
     expect(fmtPct(0.933)).toBe('93.3%');
     expect(fmtPct(0.98)).toBe('98%');
     expect(fmtCents(1234567)).toBe('$12,345.67');
+    expect(daysLeftText(0)).toBe('due today');
+    expect(daysLeftText(1)).toBe('1 business day left');
+    expect(daysLeftText(2)).toBe('2 business days left');
   });
 
   it('renders the completed-run reply: headline, rule lines, exceptions, facts, footer; ADF with mention + eCFR link', () => {

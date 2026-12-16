@@ -99,7 +99,7 @@ export function radarView(d: RadarResponse | null, names: Record<string, string>
       ruleId: i.ruleId,
       missingAction: i.missingAction,
       dueDate: i.dueDate,
-      daysLeft: i.businessDaysRemaining,
+      daysLeft: i.businessDaysRemaining <= 0 ? 'due today' : String(i.businessDaysRemaining),
     })),
   };
 }

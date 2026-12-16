@@ -16,7 +16,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import type { RunRecord } from '@regtrail/contracts';
 import type { GatewayResult } from '../shared/constants';
-import type { KrisResponse, RadarResponse, RunPostResponse } from '../actions/map';
+import { radarAsOf, type KrisResponse, type RadarResponse, type RunPostResponse } from '../actions/map';
 import { isSyntheticDemo, runnersOffline, selectState, type RunnerLite } from '../view/state';
 import {
   freshnessText,
@@ -255,7 +255,7 @@ const App = () => {
             return (
               <Stack space="space.100">
                 <Text>
-                  {`${v.total} open case(s) due within ${v.within} business day(s) with the required action missing · as of ${fmtDateTime(d.asOf)}`}
+                  {`${v.total} open case(s) due within ${v.within} business day(s) with the required action missing · as of ${radarAsOf(d)}`}
                 </Text>
                 <Inline space="space.100" shouldWrap>
                   {v.byPartner.map((p) => (
@@ -268,7 +268,7 @@ const App = () => {
                   columns={['Case ref', 'Partner', 'Rule', 'Missing action', 'Due', 'Business days left']}
                   rows={v.items.map((i) => ({
                     key: i.key,
-                    cells: [i.ref, i.partner, i.ruleId, i.missingAction, i.dueDate, String(i.daysLeft)],
+                    cells: [i.ref, i.partner, i.ruleId, i.missingAction, i.dueDate, i.daysLeft],
                   }))}
                   rowsPerPage={10}
                 />

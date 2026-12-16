@@ -35,6 +35,28 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
 - CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
 
+## Run 2 — Tue Dec 15, 22:20 PT (Wed Dec 16 UTC)
+
+### Done (NEEDS-AGENTS, Dec 15 22:15 PT findings)
+- **P1 #10** duplicate scheduled runs: `sweep_slots` table; first call per site (cloudId) + kind + slot starts the sweep, the second installation's call returns `duplicate`; slot freed when nothing started (runner offline).
+- **P1 #9** same post-run step on every path (assignment, mention after input-required, lookback, Assistant `/api/run`): comment + @mention + In Review on completed runs. **P2 #4:** the mention goes to the work item's reporter (fallback: actor); comments still use the user token (CLAUDE.md #5).
+- **P1 #8** lookbacks lead with "remediation scope: N affected cases · $ · period", no PASS/FAIL, pass rate as context, by-year line; same in the panel. Exceptions sorted by due date in the engine (P2 #17).
+- **P1 #20** `kri_months` table: monthly results per partner/rule kept across monitor runs (newest as-of wins; one-time backfill). **P1 #11** the partial current month is never in the trend.
+- **P1 #19** decision buttons are actions with a "Current" state line; decision log has a Who column (P2 #18).
+- **P2** #5 (paragraph before provenance), #6 (partner + period in one question; never guessed), #12 (one tier per partner + basis, trend-alert callout), #13 (bank-local radar date, "due today"; not an off-by-one), #14 (`/api/runs?kind=`, radar sweeps listed separately), #15 (duplicate headings removed), #16 (panel headline line), #21 (n per month, n < 10 not charted). #7 documented (hash covers the as-of watermark), not changed.
+- **Docs:** Admin path, issue-panel Apps button, paper-plane reply, comment refresh, laptop runner routing; judge guide, runner guide, TEST-PLAN, README, api.md.
+
+### Test counts (branch before merge)
+511 passed, 6 skipped (Postgres connector tests, CI-only). Typecheck, lint, format, manifest and contract checks clean.
+
+### In progress / waiting
+- Chris: redeploy gateway + Forge app and the re-checks in NEEDS-CHRIS "Run 2" (R1–R4).
+
+### Next
+- Process Chris's re-check findings first. Then Wave 3 hardening (multi-tenant install/uninstall, permissions, idempotent callbacks, rate limits), U2 skill check, judge-guide timing on a clean site (K9). Feature freeze Thu Dec 17 12:00 PT.
+
+## Run 1 status (kept for history)
+
 ### In progress / waiting
 - Waiting on Chris's deploy and Jira/Confluence UI checks (NEEDS-CHRIS steps 1–5).
 

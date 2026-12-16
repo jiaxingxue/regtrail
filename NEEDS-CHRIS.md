@@ -18,9 +18,9 @@ _Things only Chris can do (deploys, secrets, Jira UI checks, domain reviews, dec
 - The published `@forge/manifest` schema (13.10.0) does not yet know `productContexts` / `agent2Agent.version` / `pushNotifications` on `rovo:agentConnector`; your spike deployed them with CLI 16.1, so CI ignores schema errors in that one module. **`forge lint` on your machine is the real check.**
 
 ## Unverified platform behavior (please check in Jira when the new gateway is deployed)
-- U1. `TASK_STATE_INPUT_REQUIRED` with a `status.message`: does the Agent sessions panel show the question, and does your reply come back as a new `SendMessage` with the same `taskId`/`contextId`? (Test: comment "@RegTrail Test Runner test RE2" on RT-1 with no partner.)
+- U1 (PASS Dec 15, M2). `TASK_STATE_INPUT_REQUIRED` with a `status.message`: does the Agent sessions panel show the question, and does your reply come back as a new `SendMessage` with the same `taskId`/`contextId`? (Test: comment "@RegTrail Test Runner test RE2" on RT-1 with no partner.)
 - U2. `rovo:skill` module (Preview): does it deploy and appear in Studio/Rovo?
-- U3. UI Kit `BarChart`/`LineChart` (`@forge/react` ≥ 11.2): the Hub falls back to tables if they don't render.
+- U3 (PASS Dec 15: charts render natively). UI Kit `BarChart`/`LineChart` (`@forge/react` ≥ 11.2): the Hub falls back to tables if they don't render.
 - U4. Uninstall event body shape (we assume it mirrors the install body).
 - U5. Push callback and comment after a gateway restart: tokens are memory-only, so a task resumed after a restart records its result for GetTask but posts no comment or push. Avoid deploying while a demo task is running.
 
@@ -34,66 +34,65 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
-## Your next steps (Tue Dec 15 morning), PowerShell, one command per line
+## Run 2 (Wed Dec 16): redeploy, then re-check (PowerShell, one command per line)
 
-Main now includes PR #8, so deploy (or redeploy) from current `main`.
+All P1 and P2 findings from NEEDS-AGENTS (Dec 15 22:15 PT) and the docs fixes are on `main`. Both the **gateway** and the **Forge app** need a redeploy. The manifest (scopes, modules) did not change, so no new approvals or installs are needed.
 
-### 1. Deploy the new gateway (replaces the spike gateway on the same Fly app; secrets FORGE_APP_ID, RUNNER_KEY, DEBUG_KEY stay)
+### R1. Redeploy the gateway (adds two SQLite tables at boot; existing data is kept)
 ```powershell
 cd regtrail
 git pull
-fly scale memory 512 -a regtrail-gw-chris
 fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
 curl.exe https://regtrail-gw-chris.fly.dev/healthz
-fly logs -a regtrail-gw-chris
 ```
-Expected `/healthz`: `{"ok":true,...,"db":"ok","embeddedRunner":"running"}`. `/debug/*` is not mounted in production.
 
-### 1b. Refresh line endings in your Windows checkout (once, after `git pull`; PR #9 added `* text=auto eol=lf`)
-Commit or stash any local changes first: `git reset --hard` discards uncommitted edits (git-ignored files such as `runner.config.json` are not touched).
-```powershell
-git pull
-git rm -r --cached -q .
-git reset --hard
-git status
-```
-`git status` should show a clean tree. Without this, files checked out earlier keep CRLF until they next change.
-
-### 2. Build and deploy the Forge app — DONE by Chris Dec 15 16:10 PT (version 3.0.0, `forge lint` 0 errors / 0 warnings, installed on Jira + Confluence)
-Commands as they worked for you (`MAJOR_VERSION_RULE` is needed because the scopes changed; the Confluence install is once only). For later redeploys, `forge deploy --approve SYSTEM_USER_CHANGE_RULE` and the Jira upgrade line are usually enough.
+### R2. Redeploy the Forge app (UI and resolver changes only)
 ```powershell
 npm ci
 npm run build
 cd app
 forge lint
+forge deploy
+cd ..
+```
+If `forge deploy` asks for an approval, add `--approve SYSTEM_USER_CHANGE_RULE` as before.
+
+### R3. Rebuild the laptop runner only if you use it again (optional)
+```powershell
+npm run build
+```
+Older runner builds still work with the new gateway.
+
+### R4. Re-checks in Jira (one-atlas-kcud), by finding
+| # | What changed | How to re-check |
+|---|---|---|
+| 10 | Scheduled monitor/radar run once per site per slot (day for monitor, UTC hour for radar). The second installation's call returns `status: duplicate` with the first call's run IDs. | After the next hourly fire, Hub → **Latest radar sweeps** shows one sweep per hour (two run IDs = one per rule pack), not two. `fly logs -a regtrail-gw-chris` shows "radar trigger skipped (already ran in this slot)". |
+| 9 | Same post-run step on every path: comment + @mention + **In Review** whenever a run completes on a work item (assign, @mention after input-required, lookback, Assistant). | Repeat RT-1-style mention with a question, an ISS-7 lookback, and an Assistant assignment: each ends with a comment and In Review. |
+| 4 | The comment @mentions the work item's **reporter** (falls back to the actor). It is still authored with your user token (CLAUDE.md #5: agent-initiated calls use the invoking user's token). | Create a work item as user A, assign it as user B: the comment mentions A. |
+| 8 | Lookback headline: "RegTrail lookback (remediation scope): N affected cases · $… · from to"; no PASS/FAIL; pass rate "context only"; "By year" line; exceptions by due date. Same in the issue panel. | Re-run the RT-12 lookback. |
+| 20 | KRI trend kept across monitor runs (new `kri_months` table, newest as-of wins per partner/rule/month; backfilled once from existing runs). | After a laptop-runner monitor run with the Nov-only file, Kestrel still has 12 months in the Hub trend. |
+| 11 | Partial current month never charted (Dec no longer shows 100%). | Hub trend ends at Nov 2026 for every partner. |
+| 19 | Decision buttons are actions (Set severity: High, Escalate to Committee/CCO, Accept risk, Approve lookback scope) with **Current** state above them. | Issue panel on RT-12. |
+| 6 | Missing partner **and** period → one question ("Which partner and period? … Reply with both, e.g. Kestrel last month"). Never guessed (CLAUDE.md #3). | `@RegTrail Test Runner test RE2` → reply `Kestrel last month`. |
+| 7 | Not changed: the result hash covers the as-of watermark, so identical counts at different times give different hashes. Now documented in `docs/architecture.md`. Making it a pure content hash would change the runner protocol and needs every runner rebuilt; I suggest leaving it after the freeze. | Nothing to check. |
+| 12 | One risk tier per partner with its basis, plus a "Trend alert" callout (Pinecone). | Hub → Partner KRIs. |
+| 13 | Not an off-by-one: at 03:54 UTC Dec 16 the bank date (America/New_York) was still Dec 15, so a Dec 16 due date had 1 business day left. Radar now shows the bank-local as-of date and "due today" for 0. | Hub → Deadline Radar header. |
+| 14 | Recent runs = tests, lookbacks, monitor; radar sweeps in a small separate list. | Hub. |
+| 15 | In-app "RegTrail Hub"/"RegTrail Admin" headings removed; badge kept. | Hub, Admin. |
+| 16, 17, 18 | Panel latest run shows one headline line, exceptions sorted by due date with Due and Amount, decision log has a **Who** column. | Issue panel. |
+| 21 | Trend table shows n per month; months with n < 10 are listed but not charted. | Hub → Trend. |
+| 5 | Blank line before the provenance line in the agent session text. | Any agent session reply. |
+| Docs | Admin path (Jira settings ⚙ → Marketplace apps), issue panel via the Apps (hexagon) button, paper-plane reply, page refresh for comments, laptop runner takes all its partner's jobs (revoke afterwards): judge guide, runner guide, TEST-PLAN, README. | Read `docs/judge-guide.md` once more on a clean site (K9 timing). |
+
+Still unverified: U2 (skill in Studio).
+
+## Earlier steps (Tue Dec 15): all done
+Steps 1 (gateway deploy), 1b (line endings), 2 (Forge deploy 3.0.0), 3 (site setup), 4 (UI checks) and 5 (laptop runner) are done; results are in NEEDS-AGENTS.md. Commands as they worked for the first Forge deploy after the scope change:
+```powershell
 forge deploy --approve SYSTEM_USER_CHANGE_RULE --approve MAJOR_VERSION_RULE
 forge install --upgrade -p Jira -s one-atlas-kcud.atlassian.net -e development
 forge install -p Confluence -s one-atlas-kcud.atlassian.net -e development
-cd ..
 ```
-Your fixes from b574679 are kept: `app/tsconfig.json` emits (Forge's ts-loader needs it; root `typecheck` uses `tsc -p app --noEmit`), the `app.rovo` block (tag, description, keywords) required by `rovo:skill`, skill frontmatter `name: reg-e-testing` matching its folder, and the "Tools used by this skill" table. CI's manifest check now allows `app.rovo` (the npm `@forge/manifest` 13.10 schema doesn't know it yet; `forge lint` is the real check).
 
-### 3. One-time site setup
-- Confluence: create a space with key **RT** (the demo loader writes 3 procedure pages there; `write:space` was deliberately not requested).
-- Studio → Agents → RegTrail Assistant → Surfaces → **Work items** ON (K7).
-- Jira → Apps → RegTrail Admin → **Load demo scenario**. Expect 6 RT items (3 Test Requests, ISS-7, MRA-3, procedure ref), 3 Confluence pages, one monitor run and one radar sweep.
-
-### 4. UI checks (full steps with expected results: `app/TEST-PLAN.md` and `docs/judge-guide.md`)
-- M1: assign a Test Request to **RegTrail Test Runner** → Agent sessions reply + public comment + In Review + @mention.
-- M2 / U1: comment `@RegTrail Test Runner test RE2` (no partner) → it should ask "Which partner?" → reply `Kestrel`.
-- M5: assign ISS-7 to the Test Runner → asks for the period → choose `Since 2022-09-01 (4-year lookback)`.
-- K7 re-check: create a fresh work item, assign it to **RegTrail Assistant**, Confirm → one-line reply with the run ID, no "paused" message. Note the `moduleKey=` value in `forge logs`.
-- Hub (KRIs: Kestrel RE2 Nov ≈ 93.1% vs 98%; Pinecone trend alert; Deadline Radar), ISS-7 issue panel (Context Pack: repeat vs MRA-3, Confluence procedure link; record a severity decision), Admin (create a runner token).
-- U2/U3: does the skill appear in Studio; do the Hub charts render (tables are the fallback).
-Write findings in NEEDS-AGENTS.md and push; I process them first next run.
-
-### 5. Afternoon: laptop runner as "Kestrel" (`docs/runner-guide.md`)
-Admin → create a runner token for partner Kestrel (partner-attested), then:
-```powershell
-node packages/runner/dist/src/cli.js register --gateway https://regtrail-gw-chris.fly.dev --token <token> --name "Kestrel runner (laptop)" --attestation partner-attested --connector files
-node packages/runner/dist/src/cli.js start --connector files --disputes packages\runner\demo\data\kestrel-disputes-nov2026.csv --mapping packages\runner\demo\data\mapping.example.json
-```
-While it's registered, Kestrel jobs route to your laptop; stop it and revoke it in Admin to return Kestrel to the demo runner (otherwise Kestrel runs report "offline").
-
-### 6. Optional
+### Optional
 - Make the repo public before submission (the runner guide clones it), or tell me to change the clone instructions.

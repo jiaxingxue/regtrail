@@ -10,7 +10,14 @@ import {
   freshnessText,
   withChosenOption,
 } from '../src/view/hub';
-import { contextPackView, latestRunView, decisionFormError } from '../src/view/panel';
+import {
+  contextPackView,
+  currentDecisions,
+  DECISION_CHOICES,
+  decisionActionLabel,
+  latestRunView,
+  decisionFormError,
+} from '../src/view/panel';
 import { parseThresholds, thresholdsToForm, calendarRows, demoLoadRows, runnerRows } from '../src/view/admin';
 import { pct, shortHash, fmtDateTime } from '../src/shared/format';
 import { contextPack, HASH, runRecord, SUMMARY_TEXT } from './fixtures';
@@ -181,6 +188,55 @@ describe('panel view', () => {
     expect(v.exceptions).toHaveLength(10);
     expect(v.rows[0]).toMatchObject({ ruleId: 'RE1', passRate: '91.0%' });
     expect(latestRunView(null)).toBeNull();
+    expect(v.lookback).toBeNull();
+    expect(v.headline).toBe(SUMMARY_TEXT.split('\n')[0]);
+    const dues = v.exceptions.map((e) => e.due);
+    expect(dues).toEqual([...dues].sort());
+  });
+  it('latest run view for a lookback leads with remediation scope and by-year counts (#8)', () => {
+    const run = runRecord(1, 3);
+    run.kind = 'lookback';
+    run.result!.lookback = {
+      ruleIds: ['RE2'],
+      period: { from: '2022-09-01', to: '2026-12-15' },
+      affectedCases: 249,
+      affectedAmountCents: 6604869,
+      byYear: [
+        { year: 2026, partnerId: 'kestrel', cases: 100, amountCents: 100 },
+        { year: 2025, partnerId: 'kestrel', cases: 99, amountCents: 50 },
+        { year: 2026, partnerId: 'pinecone', cases: 50, amountCents: 10 },
+      ],
+      affectedRefsHash: HASH,
+      sampleRefs: [],
+    };
+    const v = latestRunView({ run, summaryText: 'x' })!;
+    expect(v.lookback!.headline).toBe(
+      'Lookback (remediation scope): 249 affected cases · $66,048.69 · 2022-09-01 to 2026-12-15',
+    );
+    expect(v.lookback!.byYear.map((y) => [y.year, y.cases])).toEqual([
+      ['2025', '99'],
+      ['2026', '150'],
+    ]);
+  });
+  it('decision buttons are action labels; current state shows the latest decision per type (#19)', () => {
+    const labels = DECISION_CHOICES.flatMap((c) => c.options.map((o) => o.label));
+    expect(labels).toContain('Approve lookback scope');
+    expect(labels).toContain('Accept risk');
+    expect(labels).toContain('Escalate to CCO');
+    expect(labels).toContain('Escalate to Committee');
+    expect(labels).toContain('Set severity: High');
+    expect(labels).not.toContain('approved');
+    expect(decisionActionLabel('lookback-scope', 'approved')).toBe('Approve lookback scope');
+    const base = { tenantId: 't', issueKey: 'RT-12', rationale: 'r', ledgerHash: HASH, actorAccountId: 'acc-1' };
+    const cur = currentDecisions([
+      { ...base, id: 'd1', type: 'severity', value: 'medium', createdAt: '2026-12-16T04:00:00.000Z' },
+      { ...base, id: 'd2', type: 'severity', value: 'high', createdAt: '2026-12-16T04:27:00.000Z' },
+      { ...base, id: 'd3', type: 'lookback-scope', value: 'approved', createdAt: '2026-12-16T04:38:00.000Z' },
+    ]);
+    expect(cur.map((c) => [c.text, c.at, c.who])).toEqual([
+      ['severity High', '2026-12-16 04:27 UTC', 'acc-1'],
+      ['lookback scope Approved', '2026-12-16 04:38 UTC', 'acc-1'],
+    ]);
   });
   it('decision form validation', () => {
     expect(decisionFormError({ type: 'severity', value: 'high', rationale: '  ' })).toMatch(/rationale/i);

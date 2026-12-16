@@ -81,10 +81,11 @@ describe('templates', () => {
     expect(lines[2]).toBe('RE2 · 12 CFR 1005.11(c)(2)(i) · 7 of 100 failed (93% vs 98%)');
     expect(lines[3]).toBe('Top exceptions (1 of 7):');
     expect(lines[4]).toBe('- KES-2b8c44 · RE2 · due 2026-12-01 · actual 2026-12-03');
-    expect(lines[5]).toBe(
+    expect(lines[5]).toBe(''); // paragraph break before provenance (P2 #5)
+    expect(lines[6]).toBe(
       `Run R-ABCDEFGH · rule pack regE-1005.11@v1 · calendar frb-2026-2027@v1 (non-business-day receipt: next-is-day-1) · as of 2026-12-15T17:00:00.000Z · result hash ${run.result!.resultHash.slice(0, 8)}… · runner Ridgeline demo runner (demo)`,
     );
-    expect(lines[6]).toBe(NOT_LEGAL_ADVICE);
+    expect(lines[7]).toBe(NOT_LEGAL_ADVICE);
     expect(r.adf.type).toBe('doc');
     expect(r.adf.content[0]!.content![0]).toEqual({ type: 'mention', attrs: { id: 'acc-1' } });
     const json = JSON.stringify(r.adf);
@@ -135,6 +136,36 @@ describe('templates', () => {
       'Lookback 2023-01-01 to 2026-12-15 (RE2): 37 affected cases, $12,345.00; affected refs hash ffffffff…',
     );
     expect(t).toContain('Sample: 25 of 400 (seed abc), re-performable');
+  });
+
+  it('lookback: leads with remediation scope, no PASS/FAIL vs threshold, pass rate as context, by-year counts (#8)', () => {
+    const run = completedRun({ kind: 'lookback' });
+    run.scope = { ...run.scope, kind: 'lookback', ruleIds: ['RE2'] };
+    run.result = {
+      ...run.result!,
+      rules: run.result!.rules.filter((r) => r.ruleId === 'RE2'),
+      lookback: {
+        ruleIds: ['RE2'],
+        period: { from: '2022-09-01', to: '2026-12-15' },
+        affectedCases: 249,
+        affectedAmountCents: 6604869,
+        byYear: [
+          { year: 2025, partnerId: 'kestrel', cases: 60, amountCents: 100 },
+          { year: 2026, partnerId: 'kestrel', cases: 150, amountCents: 200 },
+          { year: 2025, partnerId: 'pinecone', cases: 39, amountCents: 300 },
+        ],
+        affectedRefsHash: 'f'.repeat(64),
+        sampleRefs: [],
+      },
+    };
+    const r = renderRunReply({ run, normalized: 'RE2 · Kestrel Card · 2022-09-01 to 2026-12-15' });
+    const lines = r.text.split('\n');
+    expect(lines[0]).toBe(
+      'RegTrail lookback (remediation scope): 249 affected cases · $66,048.69 · 2022-09-01 to 2026-12-15 · RE2 · Kestrel Card · 2022-09-01 to 2026-12-15 · 100 rows tested',
+    );
+    expect(r.text).not.toMatch(/\bPASS\b|\bFAIL\b| vs 98%/);
+    expect(lines[1]).toBe('RE2 · 12 CFR 1005.11(c)(2)(i) · 7 of 100 failed (pass rate 93%, context only)');
+    expect(r.text).toContain('By year: 2025 99 ($4.00) · 2026 150 ($2.00)');
   });
 
   it('renders failure (with last known result), help and question texts with the footer', () => {

@@ -13,13 +13,22 @@ import ForgeReconciler, {
   Stack,
   Text,
   TextArea,
+  User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import type { ContextPack, Decision, RunRecord } from '@regtrail/contracts';
 import type { GatewayResult } from '../shared/constants';
 import type { RunGetResponse } from '../actions/map';
 import { selectState } from '../view/state';
-import { contextPackView, DECISION_CHOICES, decisionFormError, latestRunView, type DecisionForm } from '../view/panel';
+import {
+  contextPackView,
+  currentDecisions,
+  DECISION_CHOICES,
+  decisionActionLabel,
+  decisionFormError,
+  latestRunView,
+  type DecisionForm,
+} from '../view/panel';
 import { riskTierAppearance, runStatusAppearance } from '../view/hub';
 import { shortHash } from '../shared/format';
 import { Disclaimer, Section, Table } from './common';
@@ -35,7 +44,15 @@ interface PanelData {
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-const DecisionPanel = ({ linkedRunId, onRecorded }: { linkedRunId?: string; onRecorded: () => void }) => {
+const DecisionPanel = ({
+  linkedRunId,
+  current,
+  onRecorded,
+}: {
+  linkedRunId?: string;
+  current: ReturnType<typeof currentDecisions>;
+  onRecorded: () => void;
+}) => {
   const [form, setForm] = useState<DecisionForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -53,7 +70,10 @@ const DecisionPanel = ({ linkedRunId, onRecorded }: { linkedRunId?: string; onRe
       const res = await invoke<GatewayResult<{ decision: Decision }>>('recordDecision', { ...form });
       if (res.ok && res.data?.decision) {
         const d = res.data.decision;
-        setResult({ ok: true, text: `Decision recorded: ${d.type} = ${d.value} (ledger ${shortHash(d.ledgerHash)}).` });
+        setResult({
+          ok: true,
+          text: `Recorded: ${decisionActionLabel(d.type, d.value)} (ledger ${shortHash(d.ledgerHash)}).`,
+        });
         setForm(null);
         onRecorded();
       } else {
@@ -69,26 +89,37 @@ const DecisionPanel = ({ linkedRunId, onRecorded }: { linkedRunId?: string; onRe
   return (
     <Stack space="space.100">
       <Heading size="small">Record a decision</Heading>
+      {current.length ? (
+        <Stack space="space.050">
+          <Text weight="medium">Current</Text>
+          {current.map((c) => (
+            <Inline key={c.key} space="space.050" alignBlock="center" shouldWrap>
+              <Text size="small">{`${c.text} ·`}</Text>
+              <User accountId={c.who} />
+              <Text size="small">{`· ${c.at}`}</Text>
+            </Inline>
+          ))}
+        </Stack>
+      ) : (
+        <Text size="small">Current: no decisions recorded yet.</Text>
+      )}
       {DECISION_CHOICES.map((c) => (
-        <Inline key={c.type} space="space.100" alignBlock="center" shouldWrap>
-          <Text weight="medium">{c.label}</Text>
-          <ButtonGroup>
-            {c.values.map((v) => (
-              <Button
-                key={v}
-                spacing="compact"
-                isSelected={form?.type === c.type && form.value === v}
-                onClick={() => start(c.type, v)}
-              >
-                {v}
-              </Button>
-            ))}
-          </ButtonGroup>
-        </Inline>
+        <ButtonGroup key={c.type}>
+          {c.options.map((o) => (
+            <Button
+              key={o.value}
+              spacing="compact"
+              isSelected={form?.type === c.type && form.value === o.value}
+              onClick={() => start(c.type, o.value)}
+            >
+              {o.label}
+            </Button>
+          ))}
+        </ButtonGroup>
       ))}
       {form ? (
         <Stack space="space.100">
-          <Text>{`${form.type} = ${form.value}. Rationale (required):`}</Text>
+          <Text>{`${decisionActionLabel(form.type, form.value)}. Rationale (required):`}</Text>
           <TextArea
             value={form.rationale}
             placeholder="Why? This is written to the decision log and the work item."
@@ -244,10 +275,18 @@ const App = () => {
               <Text weight="medium">Decision log</Text>
               {v.decisions.length ? (
                 <Table
-                  columns={['When', 'Type', 'Value', 'Expires', 'Rationale', 'Ledger']}
+                  columns={['When', 'Who', 'Type', 'Value', 'Expires', 'Rationale', 'Ledger']}
                   rows={v.decisions.map((d) => ({
                     key: d.key,
-                    cells: [d.createdAt, d.type, d.value, d.expiresAt, d.rationale, d.ledgerHash],
+                    cells: [
+                      d.createdAt,
+                      <User accountId={d.who} />,
+                      d.type,
+                      d.value,
+                      d.expiresAt,
+                      d.rationale,
+                      d.ledgerHash,
+                    ],
                   }))}
                 />
               ) : (
@@ -272,7 +311,20 @@ const App = () => {
                   <Lozenge appearance={runStatusAppearance(lr.status)}>{lr.status}</Lozenge>
                   {lr.attestation ? <Lozenge appearance="new">{lr.attestation}</Lozenge> : null}
                 </Inline>
-                <Text>{lr.summaryText}</Text>
+                {lr.lookback ? (
+                  <Stack space="space.050">
+                    <Text weight="medium">{lr.lookback.headline}</Text>
+                    {lr.lookback.byYear.length ? (
+                      <Table
+                        columns={['Year', 'Affected cases', 'Amount']}
+                        rows={lr.lookback.byYear.map((y) => ({ key: y.key, cells: [y.year, y.cases, y.amount] }))}
+                      />
+                    ) : null}
+                    <Text size="small">Pass rates below are context only for a lookback.</Text>
+                  </Stack>
+                ) : (
+                  <Text>{lr.headline}</Text>
+                )}
                 {lr.rows.length ? (
                   <Table
                     columns={['Rule', 'Citation', 'Pass rate', 'Fail', 'Evaluated']}
@@ -292,8 +344,11 @@ const App = () => {
                 ) : null}
                 {lr.exceptions.length ? (
                   <Table
-                    columns={['Case ref', 'Rule', 'Reason']}
-                    rows={lr.exceptions.map((e) => ({ key: e.key, cells: [e.ref, e.ruleId, e.reason] }))}
+                    columns={['Due', 'Case ref', 'Rule', 'Amount', 'Reason']}
+                    rows={lr.exceptions.map((e) => ({
+                      key: e.key,
+                      cells: [e.due, e.ref, e.ruleId, e.amount, e.reason],
+                    }))}
                   />
                 ) : null}
                 {lr.resultHash ? (
@@ -308,7 +363,11 @@ const App = () => {
         </Section>
       )}
 
-      <DecisionPanel linkedRunId={lr?.runId} onRecorded={() => void load()} />
+      <DecisionPanel
+        linkedRunId={lr?.runId}
+        current={cp.data ? currentDecisions(cp.data.decisions) : []}
+        onRecorded={() => void load()}
+      />
       <Disclaimer />
     </Stack>
   );

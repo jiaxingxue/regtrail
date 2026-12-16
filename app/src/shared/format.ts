@@ -21,7 +21,7 @@ export function fmtDateTime(iso: string | null | undefined): string {
 
 export function cents(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
-  return `$${(v / 100).toFixed(2)}`;
+  return `${v < 0 ? '-' : ''}$${(Math.abs(v) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function truncate(s: string, max: number): string {

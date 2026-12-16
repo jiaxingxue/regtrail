@@ -53,6 +53,8 @@ Jira assigns its own keys (RT-1, RT-2, …). This guide uses the demo names ISS-
 - The work item moves to **In Review**.
 - No names, card numbers or account numbers anywhere.
 
+**About the result hash:** it covers the whole computation except the run ID, including the as-of watermark (a timestamp). Re-running the same scope at the same as-of over the same data reproduces it; two runs at different times get different hashes even when the counts match, because open cases can change outcome as days pass.
+
 Comments added through the Jira API appear after a page refresh.
 
 ## Step 5: @mention without a partner: the agent asks (1 min)
@@ -126,6 +128,12 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 **Expected:** the agent session asks you to **Confirm** the action "Run compliance test" (work item key + the summary as the request). After **Confirm**, the session replies with the run ID, and within about a minute a public comment with the result appears on the work item. It @mentions the reporter and moves the work item to **In Review**, the same post-run step as the Test Runner.
 
 Both agents are now assignable: the remote **RegTrail Test Runner** (A2A) and the built-in **RegTrail Assistant** (Rovo actions).
+
+## Step 11: The Reg E testing skill (30 s)
+
+Open Rovo **Studio → Skills → Connected apps → RegTrail**. **Expected:** **Reg E Testing** is listed with its description, its six tools (`run-test`, `get-run`, `explain-rule`, `get-context-pack`, `get-partner-kris`, `record-decision`) and the procedure text (scoping, reading results, RE6 sampling, when to escalate, decisions).
+
+The skill is in Preview: it does not appear in Rovo Chat's `/` menu, and you can't call it by name. The RegTrail Assistant's own instructions carry the same procedure, so steps 9 and 10 already demo the flow.
 
 ## Troubleshooting
 

@@ -46,6 +46,9 @@ _Coordinator updates this at the end of every run._
 - **P2** #5 (paragraph before provenance), #6 (partner + period in one question; never guessed), #12 (one tier per partner + basis, trend-alert callout), #13 (bank-local radar date, "due today"; not an off-by-one), #14 (`/api/runs?kind=`, radar sweeps listed separately), #15 (duplicate headings removed), #16 (panel headline line), #21 (n per month, n < 10 not charted). #7 documented (hash covers the as-of watermark), not changed.
 - **Docs:** Admin path, issue-panel Apps button, paper-plane reply, comment refresh, laptop runner routing; judge guide, runner guide, TEST-PLAN, README, api.md.
 
+### Addendum (Dec 15, 23:10 PT; Chris's NEEDS-AGENTS 22:50 PT)
+- #22 SKILL.md unwrapped (+ `@v1.1`); finding 7 in the judge guide; U2: judge guide step 11 (skill in Studio, flow via the Assistant). Open question in NEEDS-CHRIS R5: does `rovo:agent` take a `skills` list (docs host blocked here)? Needs one more `forge deploy`, no gateway deploy.
+
 ### Test counts (branch before merge)
 511 passed, 6 skipped (Postgres connector tests, CI-only). Typecheck, lint, format, manifest and contract checks clean.
 

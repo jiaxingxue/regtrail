@@ -62,6 +62,9 @@ modules:
         - explain-rule
         - get-context-pack
         - record-decision
+      # rovo:skill is reached only through a Forge agent's skills list (Preview; no invocation by name).
+      skills:
+        - regtrail-rege-procedure
 
   rovo:skill:
     - key: regtrail-rege-procedure

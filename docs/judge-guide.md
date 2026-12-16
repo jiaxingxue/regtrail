@@ -133,7 +133,7 @@ Both agents are now assignable: the remote **RegTrail Test Runner** (A2A) and th
 
 Open Rovo **Studio → Skills → Connected apps → RegTrail**. **Expected:** **Reg E Testing** is listed with its description, its six tools (`run-test`, `get-run`, `explain-rule`, `get-context-pack`, `get-partner-kris`, `record-decision`) and the procedure text (scoping, reading results, RE6 sampling, when to escalate, decisions).
 
-The skill is in Preview: it does not appear in Rovo Chat's `/` menu, and you can't call it by name. The RegTrail Assistant's own instructions carry the same procedure, so steps 9 and 10 already demo the flow.
+The RegTrail Assistant uses this skill automatically: it is attached to the agent, and the agent picks it up for Reg E testing requests. While `rovo:skill` is in Preview, a skill is not invoked from Rovo Chat's `/` menu or by name, so steps 9 and 10 (Assistant in Chat and on a work item) are how you see it at work.
 
 ## Troubleshooting
 

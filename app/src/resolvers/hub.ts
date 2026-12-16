@@ -5,14 +5,16 @@ import { localError, str, UI_TIMEOUT_MS } from './shared';
 
 export async function getHub() {
   const t = { timeoutMs: UI_TIMEOUT_MS };
-  const [kris, radar, runs, status, runners] = await Promise.all([
+  // P2 #14: tests, lookbacks and monitor runs in the main list; hourly radar sweeps in a separate small list.
+  const [kris, radar, runs, radarRuns, status, runners] = await Promise.all([
     callGateway('GET', '/api/kris', undefined, t),
     callGateway('GET', '/api/radar', undefined, t),
-    callGateway('GET', withQuery('/api/runs', { limit: 10 }), undefined, t),
+    callGateway('GET', withQuery('/api/runs', { kind: 'test,lookback,monitor', limit: 10 }), undefined, t),
+    callGateway('GET', withQuery('/api/runs', { kind: 'radar', limit: 3 }), undefined, t),
     callGateway('GET', '/api/status', undefined, t),
     callGateway('GET', '/api/runners', undefined, t),
   ]);
-  return { kris, radar, runs, status, runners, fetchedAt: new Date().toISOString() };
+  return { kris, radar, runs, radarRuns, status, runners, fetchedAt: new Date().toISOString() };
 }
 
 export async function runNow(payload: { text?: unknown; scope?: unknown } = {}) {

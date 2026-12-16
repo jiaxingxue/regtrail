@@ -1,6 +1,13 @@
 /** POST /api/run, GET /api/run/:runId, GET /api/runs (contracts/api.md §2). */
 import type { Router } from 'express';
-import { DEMO_PARTNERS, NOT_LEGAL_ADVICE, type RunRecord, type RunTrigger, type TestScope } from '@regtrail/contracts';
+import {
+  DEMO_PARTNERS,
+  NOT_LEGAL_ADVICE,
+  type RunKind,
+  type RunRecord,
+  type RunTrigger,
+  type TestScope,
+} from '@regtrail/contracts';
 import { forgeOf } from '../auth/fit.js';
 import { IN_REVIEW, isoDateIn } from '../a2a/agent.js';
 import type { GatewayContext } from '../context.js';
@@ -133,7 +140,22 @@ export function mountRunRoutes(router: Router, ctx: GatewayContext): void {
     const forge = forgeOf(res);
     const issueKey = typeof req.query.issueKey === 'string' && req.query.issueKey ? req.query.issueKey : undefined;
     const limit = Math.min(Math.max(Number(req.query.limit ?? 20) || 20, 1), 100);
-    const list = repos.runs.list(forge.tenantId, { ...(issueKey ? { issueKey } : {}), limit });
+    // P2 #14: ?kind=test,lookback,monitor keeps hourly radar sweeps from crowding out the Hub's recent runs.
+    const KINDS: RunKind[] = ['test', 'monitor', 'radar', 'lookback'];
+    const kinds =
+      typeof req.query.kind === 'string'
+        ? req.query.kind
+            .split(',')
+            .map((k) => k.trim())
+            .filter((k): k is RunKind => (KINDS as string[]).includes(k))
+        : [];
+    if (typeof req.query.kind === 'string' && !kinds.length)
+      return res.status(400).json(err('BAD_REQUEST', `kind must be one or more of ${KINDS.join(', ')}`));
+    const list = repos.runs.list(forge.tenantId, {
+      ...(issueKey ? { issueKey } : {}),
+      ...(kinds.length ? { kinds } : {}),
+      limit,
+    });
     return res.json({ runs: list.map(withoutExceptions), disclaimer: NOT_LEGAL_ADVICE });
   });
 }

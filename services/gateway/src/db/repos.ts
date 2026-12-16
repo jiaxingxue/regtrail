@@ -632,7 +632,7 @@ export function runsRepo(db: Db) {
     },
     list(
       tenantId: string,
-      opts: { issueKey?: string; kind?: RunKind; status?: RunStatus; limit?: number } = {},
+      opts: { issueKey?: string; kind?: RunKind; kinds?: RunKind[]; status?: RunStatus; limit?: number } = {},
     ): RunRow[] {
       const where = ['tenant_id = @tenantId'];
       const p: Record<string, unknown> = { tenantId, limit: Math.min(Math.max(opts.limit ?? 20, 1), 500) };
@@ -643,6 +643,10 @@ export function runsRepo(db: Db) {
       if (opts.kind) {
         where.push('kind = @kind');
         p.kind = opts.kind;
+      }
+      if (opts.kinds?.length) {
+        where.push(`kind IN (${opts.kinds.map((_, i) => `@kind${i}`).join(', ')})`);
+        opts.kinds.forEach((k, i) => (p[`kind${i}`] = k));
       }
       if (opts.status) {
         where.push('status = @status');

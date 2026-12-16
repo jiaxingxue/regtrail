@@ -4,6 +4,9 @@ import {
   kriRows,
   trendPoints,
   trendTable,
+  chartPoints,
+  partnerTiers,
+  trendAlerts,
   radarView,
   recentRunRows,
   runNowOutcome,
@@ -97,19 +100,40 @@ describe('hub view', () => {
       momChange: '-6.5 pts',
     });
   });
-  it('trend: only breached/alerted series, sorted, pivoted', () => {
+  it('trend: only breached/alerted series, sorted, pivoted, with n', () => {
     const pts = trendPoints(kris);
     expect(pts).toEqual([
-      { month: '2026-10', series: 'Kestrel Card RE2', passRate: 93.5 },
-      { month: '2026-11', series: 'Kestrel Card RE2', passRate: 87 },
+      { month: '2026-10', series: 'Kestrel Card RE2', passRate: 93.5, n: 100 },
+      { month: '2026-11', series: 'Kestrel Card RE2', passRate: 87, n: 100 },
     ]);
     expect(trendTable(pts)).toEqual({
       series: ['Kestrel Card RE2'],
       rows: [
-        { month: '2026-10', values: ['93.5%'] },
-        { month: '2026-11', values: ['87.0%'] },
+        { month: '2026-10', values: ['93.5% (n=100)'] },
+        { month: '2026-11', values: ['87.0% (n=100)'] },
       ],
     });
+  });
+  it('trend: low-volume months stay in the table but not the chart; partial month dropped (#21, #11)', () => {
+    const k = structuredClone(kris);
+    k.partners[0]!.trend = [
+      { partnerId: 'kestrel', ruleId: 'RE2', month: '2026-10', passRate: 0.67, evaluated: 3 },
+      { partnerId: 'kestrel', ruleId: 'RE2', month: '2026-11', passRate: 0.87, evaluated: 100 },
+      { partnerId: 'kestrel', ruleId: 'RE2', month: '2026-12', passRate: 1, evaluated: 40 },
+    ];
+    const pts = trendPoints(k);
+    expect(pts.map((p) => p.month)).toEqual(['2026-10', '2026-11']);
+    expect(chartPoints(pts).map((p) => p.month)).toEqual(['2026-11']);
+    expect(trendTable(pts).rows[0]!.values[0]).toBe('67.0% (n=3, low volume, not charted)');
+  });
+  it('risk tier once per partner with its basis; trend-alert callouts (#12)', () => {
+    const t = partnerTiers(kris);
+    expect(t.map((x) => [x.partner, x.tier])).toEqual([
+      ['Kestrel Card', 'high'],
+      ['Pinecone Wallet', 'normal'],
+    ]);
+    expect(t[0]!.basis).toMatch(/RE2 .*% vs .*%/);
+    expect(trendAlerts(kris).every((a) => a.text.startsWith('Kestrel Card '))).toBe(true);
   });
   it('radar totals by partner', () => {
     const v = radarView({

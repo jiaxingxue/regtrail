@@ -59,18 +59,19 @@ git status
 ```
 `git status` should show a clean tree. Without this, files checked out earlier keep CRLF until they next change.
 
-### 2. Build and deploy the Forge app (scopes changed → you'll approve the new scopes once)
+### 2. Build and deploy the Forge app — DONE by Chris Dec 15 16:10 PT (version 3.0.0, `forge lint` 0 errors / 0 warnings, installed on Jira + Confluence)
+Commands as they worked for you (`MAJOR_VERSION_RULE` is needed because the scopes changed; the Confluence install is once only). For later redeploys, `forge deploy --approve SYSTEM_USER_CHANGE_RULE` and the Jira upgrade line are usually enough.
 ```powershell
 npm ci
 npm run build
 cd app
 forge lint
-forge deploy --approve SYSTEM_USER_CHANGE_RULE
-forge install --upgrade --product jira --site one-atlas-kcud.atlassian.net
-forge install --product confluence --site one-atlas-kcud.atlassian.net
+forge deploy --approve SYSTEM_USER_CHANGE_RULE --approve MAJOR_VERSION_RULE
+forge install --upgrade -p Jira -s one-atlas-kcud.atlassian.net -e development
+forge install -p Confluence -s one-atlas-kcud.atlassian.net -e development
 cd ..
 ```
-If `forge lint` reports anything, paste it into NEEDS-AGENTS.md and I'll fix it.
+Your fixes from b574679 are kept: `app/tsconfig.json` emits (Forge's ts-loader needs it; root `typecheck` uses `tsc -p app --noEmit`), the `app.rovo` block (tag, description, keywords) required by `rovo:skill`, skill frontmatter `name: reg-e-testing` matching its folder, and the "Tools used by this skill" table. CI's manifest check now allows `app.rovo` (the npm `@forge/manifest` 13.10 schema doesn't know it yet; `forge lint` is the real check).
 
 ### 3. One-time site setup
 - Confluence: create a space with key **RT** (the demo loader writes 3 procedure pages there; `write:space` was deliberately not requested).

@@ -31,6 +31,10 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the new gateway (`/healthz` ok). His CRLF entrypoint fix (69c1677) is on main.
 - PR #9 merged: Windows portability audit (`.gitattributes` LF for all text, `fileURLToPath`/`pathToFileURL` in scripts and gateway, runner CLI hints). Tests: 504 passed, 6 skipped.
 
+### Update — Tue Dec 15, 16:20 PT
+- Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
+- CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
+
 ### In progress / waiting
 - Waiting on Chris's deploy and Jira/Confluence UI checks (NEEDS-CHRIS steps 1–5).
 

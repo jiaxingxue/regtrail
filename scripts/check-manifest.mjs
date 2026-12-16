@@ -63,10 +63,13 @@ if (schemaPath) {
   const validate = ajv.compile(JSON.parse(fs.readFileSync(schemaPath, 'utf8')));
   // The published @forge/manifest schema lags Forge CLI 16.1 for rovo:agentConnector (productContexts,
   // agent2Agent.version, jsonRpcTransport.pushNotifications). Those fields were deployed successfully in
-  // spike K8 (docs/spikes.md), so errors under that module are ignored.
+  // spike K8 (docs/spikes.md), so errors under that module are ignored. It also lacks the top-level `app.rovo`
+  // block (tag, description, keywords) that rovo:skill requires; Chris's `forge lint` (CLI 16.1) passes with it
+  // (Dec 15, b574679), so that one additional property is allowed.
   const KNOWN_LAG = /^\/modules\/rovo:agentConnector\//;
+  const isAppRovo = (e) => e.instancePath === '/app' && e.params?.additionalProperty === 'rovo';
   if (!validate(manifest)) {
-    const real = validate.errors.filter((e) => !KNOWN_LAG.test(e.instancePath + '/'));
+    const real = validate.errors.filter((e) => !KNOWN_LAG.test(e.instancePath + '/') && !isAppRovo(e));
     for (const e of real.filter((e) => e.keyword !== 'oneOf' && e.keyword !== 'if').slice(0, 30))
       fail(`schema ${e.instancePath} ${e.message} ${JSON.stringify(e.params)}`);
   }

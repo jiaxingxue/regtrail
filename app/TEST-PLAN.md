@@ -13,9 +13,9 @@ npm ci
 npm run build
 cd app
 forge lint
-forge deploy --approve SYSTEM_USER_CHANGE_RULE
-forge install --upgrade --product jira --site one-atlas-kcud.atlassian.net
-forge install --product confluence --site one-atlas-kcud.atlassian.net
+forge deploy --approve SYSTEM_USER_CHANGE_RULE --approve MAJOR_VERSION_RULE
+forge install --upgrade -p Jira -s one-atlas-kcud.atlassian.net -e development
+forge install -p Confluence -s one-atlas-kcud.atlassian.net -e development
 ```
 
 - `npm run build` builds `contracts/dist`, which the app's TypeScript imports types from.

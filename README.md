@@ -70,7 +70,7 @@ Run the gateway locally: see [services/gateway/README.md](services/gateway/READM
 ## Deploy (summary)
 
 - **Gateway** (Fly.io, SQLite on a `/data` volume): `fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .` from the repo root. See [services/gateway/README.md](services/gateway/README.md).
-- **Forge app** (`app/`): `forge deploy --approve SYSTEM_USER_CHANGE_RULE`, then install on **both Jira and Confluence** on the same site.
+- **Forge app** (`app/`): `npm run build` at the root, then `forge deploy --approve SYSTEM_USER_CHANGE_RULE` (first deploy after a scope change also needs `--approve MAJOR_VERSION_RULE`), then install on **both Jira and Confluence** on the same site (`forge install -p Jira ...` and `forge install -p Confluence ...`).
 - **Trying it as a judge or evaluator:** follow [docs/judge-guide.md](docs/judge-guide.md) (about 10 minutes on a fresh site).
 
 ## Docs

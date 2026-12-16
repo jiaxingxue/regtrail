@@ -38,6 +38,14 @@ describe('monitor + KRIs', () => {
       ['monitor', 'completed', 'cfpb-complaints', { from: '2025-12-01', to: '2026-12-15' }],
     ]);
     expect(runs[0].trigger.source).toBe('monitor');
+
+    // NEEDS-AGENTS #10: the same trigger from the Confluence installation (same cloudId) in the same daily slot
+    // starts nothing and returns the first call's run IDs.
+    const dup = await env.call('POST', '/monitor', {}, { user: false, system: true, claims: triggerClaims() });
+    expect(dup.status).toBe(200);
+    expect(dup.json).toMatchObject({ status: 'duplicate', runIds: r.json.runIds, slot: '2026-12-15' });
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    expect(env.tg.gw.repos.runs.list(tenantId, { kind: 'monitor', limit: 10 })).toHaveLength(2);
   }, 60_000);
 
   it('opens ONE deduplicated item per partner+rule breach with the system token (Kestrel + Pinecone RE2)', async () => {
@@ -81,7 +89,9 @@ describe('monitor + KRIs', () => {
     expect(pre2.trendAlert).toBe(true);
     expect(['elevated', 'high']).toContain(pnc.riskTier);
     const months = new Set(kst.trend.filter((t: any) => t.ruleId === 'RE2').map((t: any) => t.month));
-    expect(months.size).toBe(13);
+    // 12 complete months (Dec 2025 – Nov 2026); the partial current month is never charted (NEEDS-AGENTS #11).
+    expect(months.size).toBe(12);
+    expect(months.has('2026-12')).toBe(false);
     const only = await env.call('GET', '/kris?partner=pinecone');
     expect(only.json.partners.map((p: any) => p.partnerId)).toEqual(['pinecone']);
     expect((await env.call('GET', '/kris?partner=nope')).status).toBe(400);
@@ -99,6 +109,30 @@ describe('monitor + KRIs', () => {
     expect(env.fa.issues.get(key)!.fields.comment.comments).toHaveLength(2);
     env.clock.set('2026-12-15T15:00:00.000Z');
   }, 60_000);
+
+  it('trend history survives a monitor run with a narrower data window (NEEDS-AGENTS #20)', async () => {
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const before = (await env.call('GET', '/kris')).json;
+    const kstBefore = before.partners.find((p: any) => p.partnerId === 'kestrel').trend;
+    // A later monitor run whose population only covered November (e.g. a laptop runner file).
+    const latest = env.tg.gw.repos.runs.list(tenantId, { kind: 'monitor', status: 'completed', limit: 1 })[0]!;
+    const narrow = {
+      ...latest.result!,
+      asOf: '2026-12-17T00:00:00.000Z',
+      kriTrend: latest.result!.kriTrend!.map((t) =>
+        t.month === '2026-11' ? t : { ...t, passRate: null, evaluated: 0 },
+      ),
+    };
+    env.tg.gw.repos.kriMonths.upsertMany(
+      tenantId,
+      (await import('../../src/runs/kri-history.js')).kriMonthRows('R-NARROW', narrow),
+    );
+    const after = (await env.call('GET', '/kris')).json;
+    const kstAfter = after.partners.find((p: any) => p.partnerId === 'kestrel').trend;
+    expect(kstAfter.map((t: any) => t.month + t.ruleId).sort()).toEqual(
+      kstBefore.map((t: any) => t.month + t.ruleId).sort(),
+    );
+  });
 
   it('freshness goes stale after 26 h', async () => {
     env.clock.set('2026-12-18T15:00:00.000Z');
@@ -164,6 +198,7 @@ describe('radar sweep + GET /api/radar', () => {
     expect(desc).toContain(NOT_LEGAL_ADVICE);
 
     const issuesBefore = env.fa.issues.size;
+    env.clock.set('2026-12-15T16:00:00.000Z'); // next hourly slot, same day
     await env.call('POST', '/radar-sweep', {}, { user: false, system: true, claims: triggerClaims('radar-trigger') });
     await env.tg.gw.whenIdle();
     expect(env.fa.issues.size).toBe(issuesBefore);

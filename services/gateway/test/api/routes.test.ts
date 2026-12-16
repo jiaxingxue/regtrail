@@ -286,7 +286,7 @@ describe('degraded mode: runner offline', () => {
     expect(ok.json.status).toBe('queued');
     await env.tg.gw.whenIdle();
     await env.call('PUT', '/settings', { demoRunnerEnabled: false });
-    env.clock.advance(60_000);
+    env.clock.advance(24 * 3600_000); // next daily slot
     const r = await env.call('POST', '/monitor', {}, { user: false });
     expect(r.status).toBe(200);
     expect(r.json.status).toBe('failed');

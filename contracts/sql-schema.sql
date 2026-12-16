@@ -160,3 +160,28 @@ CREATE TABLE IF NOT EXISTS jira_items (
   updated_at         TEXT NOT NULL,
   PRIMARY KEY (tenant_id, dedupe_key)
 );
+
+-- Scheduled-trigger idempotency (NEEDS-AGENTS #10): Forge fires one scheduledTrigger per installation, so a site with
+-- RegTrail on Jira and Confluence calls /api/monitor and /api/radar-sweep twice. The first call claims the slot.
+CREATE TABLE IF NOT EXISTS sweep_slots (
+  tenant_id          TEXT NOT NULL,
+  kind               TEXT NOT NULL,              -- 'monitor' | 'radar'
+  slot               TEXT NOT NULL,              -- monitor: tenant-local date 'YYYY-MM-DD'; radar: UTC hour 'YYYY-MM-DDTHH'
+  run_ids_json       TEXT NOT NULL,
+  claimed_at         TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, kind, slot)
+);
+
+-- Monthly KRI results per partner and rule, kept across monitor runs (NEEDS-AGENTS #20), so a runner with a narrower
+-- data window cannot erase history. Only complete months (before the run's as-of month) with evaluated > 0.
+CREATE TABLE IF NOT EXISTS kri_months (
+  tenant_id          TEXT NOT NULL,
+  partner_id         TEXT NOT NULL,
+  rule_id            TEXT NOT NULL,
+  month              TEXT NOT NULL,              -- 'YYYY-MM'
+  pass_rate          REAL,
+  evaluated          INTEGER NOT NULL,
+  run_id             TEXT NOT NULL,
+  as_of              TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, partner_id, rule_id, month)
+);

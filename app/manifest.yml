@@ -344,6 +344,14 @@ permissions:
     - search:confluence
 
 app:
+  rovo:
+    tag: regtrail
+    description: Reg E and CFPB compliance tests on partner data, with results, context and decisions
+    keywords:
+      - reg-e
+      - cfpb
+      - compliance-testing
+      - bank-fintech
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/574479d2-293a-4abd-9cfd-382118888bec

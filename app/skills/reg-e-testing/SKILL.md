@@ -1,5 +1,5 @@
 ---
-name: reg-e-error-resolution-testing
+name: reg-e-testing
 description: Procedure for testing Reg E error-resolution timeliness (12 CFR 1005.11) with RegTrail rule packs RE1-RE6 - scoping a request, reading results, RE6 sampling, escalation and decision logging. Use when a user asks to test, explain or act on Reg E dispute handling for a fintech partner.
 ---
 
@@ -10,6 +10,17 @@ electronic fund transfers), to explain a RegTrail Reg E result, or to decide wha
 
 Rule pack: `regE-1005.11@v1`. Regulation: [12 CFR 1005.11](https://www.ecfr.gov/current/title-12/part-1005/section-1005.11).
 Business days follow the institution's configured calendar (default: Federal Reserve holidays).
+
+## Tools used by this skill
+
+| Tool | When to use it |
+|---|---|
+| `run-test` | Start a test run from the user's request (and `issueKey` on a work item); returns the run ID, or a clarifying question with options. |
+| `get-run` | Read a run's status and results (per-rule pass rates, exceptions with tokenized case refs, evidence, attestation). |
+| `explain-rule` | Get the authoritative rule title, summary, citation link and rule-pack version for RE1-RE6 or CP1-CP3. |
+| `get-context-pack` | Before escalating or deciding: rule, procedure page, owners, prior runs, open issues/MRAs, decisions, repeat-finding flag, recommended next step. |
+| `get-partner-kris` | Show a partner's key risk indicators (timeliness by rule vs. threshold, trend, risk tier) when the user asks how a partner is doing or before escalating. |
+| `record-decision` | Log a confirmed decision (type, value, rationale, expiry for risk acceptance) to the hash-chained ledger and the work item. |
 
 ## 1. What each rule checks
 

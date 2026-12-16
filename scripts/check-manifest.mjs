@@ -44,6 +44,9 @@ for (const r of manifest.resources || [])
   if (!fs.existsSync(path.join(root, 'app', r.path))) fail(`resource ${r.key} path missing: ${r.path}`);
 for (const s of manifest.modules?.['rovo:skill'] || [])
   if (!fs.existsSync(path.join(root, 'app', s.source.dir, 'SKILL.md'))) fail(`skill ${s.key} missing SKILL.md`);
+const skillKeys = new Set((manifest.modules?.['rovo:skill'] || []).map((s) => s.key));
+for (const a of manifest.modules?.['rovo:agent'] || [])
+  for (const k of a.skills || []) if (!skillKeys.has(k)) fail(`agent ${a.key} lists unknown skill ${k}`);
 // Every action is listed in contracts/actions.json.
 const contract = JSON.parse(fs.readFileSync(path.join(root, 'contracts/actions.json'), 'utf8'));
 const contractKeys = contract.actions.map((a) => a.key).sort();
@@ -68,8 +71,13 @@ if (schemaPath) {
   // (Dec 15, b574679), so that one additional property is allowed.
   const KNOWN_LAG = /^\/modules\/rovo:agentConnector\//;
   const isAppRovo = (e) => e.instancePath === '/app' && e.params?.additionalProperty === 'rovo';
+  // rovo:agent `skills` (rovo:skill Preview) is newer than the npm schema too; forge lint is the real check.
+  const isAgentSkills = (e) =>
+    /^\/modules\/rovo:agent\/\d+$/.test(e.instancePath) && e.params?.additionalProperty === 'skills';
   if (!validate(manifest)) {
-    const real = validate.errors.filter((e) => !KNOWN_LAG.test(e.instancePath + '/') && !isAppRovo(e));
+    const real = validate.errors.filter(
+      (e) => !KNOWN_LAG.test(e.instancePath + '/') && !isAppRovo(e) && !isAgentSkills(e),
+    );
     for (const e of real.filter((e) => e.keyword !== 'oneOf' && e.keyword !== 'if').slice(0, 30))
       fail(`schema ${e.instancePath} ${e.message} ${JSON.stringify(e.params)}`);
   }

@@ -29,8 +29,16 @@ export function count(list: CaseResult[]): Counts {
   return c;
 }
 
+/**
+ * Exceptions by due date (oldest first, undated last), then ref. Date order keeps the capped list meaningful for
+ * lookbacks and repeat-finding stories (NEEDS-AGENTS #8, #17); ties stay deterministic.
+ */
 export function compareExceptions(a: ExceptionRef, b: ExceptionRef): number {
-  return cmp(a.ref, b.ref) || cmp(a.ruleId, b.ruleId) || cmp(a.status, b.status) || cmp(a.reason, b.reason);
+  const da = a.dueDate ?? '9999-12-31';
+  const db = b.dueDate ?? '9999-12-31';
+  return (
+    cmp(da, db) || cmp(a.ref, b.ref) || cmp(a.ruleId, b.ruleId) || cmp(a.status, b.status) || cmp(a.reason, b.reason)
+  );
 }
 
 export function toException(r: CaseResult): ExceptionRef {

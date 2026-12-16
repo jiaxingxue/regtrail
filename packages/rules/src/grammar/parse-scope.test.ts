@@ -175,6 +175,28 @@ describe('parseScope: ambiguity and continuations', () => {
     for (const o of r.options) expect(parseScope(`test RE2 since Dec 1\n${o}`, ctx).kind).toBe('ok');
   });
 
+  it('asks for partner and period in ONE question when both are missing; every option continues (P2 #6)', () => {
+    const r = parseScope('test RE2', ctx);
+    expect(r).toMatchObject({ kind: 'ambiguous', missing: 'partner', partial: { ruleIds: ['RE2'] } });
+    if (r.kind !== 'ambiguous') return;
+    expect(r.question).toBe(
+      'Which partner and period? Partner: Kestrel / Pinecone / Larkspur / All. Period: Last 30 days / Month to date / Last month / Quarter to date. Reply with both, e.g. "Kestrel last month".',
+    );
+    expect(r.options).toEqual([
+      'Kestrel · Last month',
+      'Pinecone · Last month',
+      'Larkspur · Last month',
+      'All partners · Last month',
+    ]);
+    for (const o of r.options) expect(parseScope(`test RE2\n${o}`, ctx).kind).toBe('ok');
+    expect(ok(parseScope('test RE2\nPinecone month to date', ctx))).toMatchObject({
+      partners: ['pinecone'],
+      period: { from: '2026-12-01', to: '2026-12-15' },
+    });
+    // Only one of the two given: the other is asked next (never guessed).
+    expect(parseScope('test RE2\nKestrel', ctx)).toMatchObject({ kind: 'ambiguous', missing: 'period' });
+  });
+
   it('asks for the rule pack when neither rule nor pack is given', () => {
     const r = parseScope('test Kestrel since Dec 1', ctx);
     expect(r).toMatchObject({ kind: 'ambiguous', missing: 'rulePack', options: PACK_OPTIONS });

@@ -20,7 +20,7 @@ import type { TenantSettings } from '../db/repos.js';
 import { bulletList, doc, heading, link, p, strong, text, type AdfNode } from '../jira/adf.js';
 import type { JiraClient } from '../jira/client.js';
 import { errFields } from '../log.js';
-import { factsLine, fmtPct } from '../templates.js';
+import { daysLeftText, factsLine, fmtPct } from '../templates.js';
 import { addMonthsIso, assertInSpace, currentKris, isoDateIn, partnerName, remoteStatus } from './common.js';
 
 export const PACKS: RulePackId[] = ['regE-1005.11', 'cfpb-complaints'];
@@ -240,9 +240,7 @@ function radarDescription(
           bulletList(
             shown.map((i) => [
               strong(i.ref),
-              text(
-                ` · ${i.ruleId} · ${i.missingAction} due ${i.dueDate} (${i.businessDaysRemaining} business day${i.businessDaysRemaining === 1 ? '' : 's'} left)`,
-              ),
+              text(` · ${i.ruleId} · ${i.missingAction} due ${i.dueDate} (${daysLeftText(i.businessDaysRemaining)})`),
             ]),
           ),
         ]

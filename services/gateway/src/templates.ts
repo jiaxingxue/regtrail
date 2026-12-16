@@ -42,6 +42,11 @@ export function fmtCents(c: number): string {
   return `${neg ? '-' : ''}$${dollars}.${String(abs % 100).padStart(2, '0')}`;
 }
 
+/** Radar wording: 0 business days remaining = due today (bank-local date). */
+export function daysLeftText(n: number): string {
+  return n <= 0 ? 'due today' : `${n} business day${n === 1 ? '' : 's'} left`;
+}
+
 export const shortHash = (h: string | undefined): string => (h ? `${h.slice(0, 8)}…` : 'n/a');
 
 function thresholdOf(c: RunComputation, ruleId: RuleId, lookup?: (r: RuleId) => number | undefined): number {
@@ -54,7 +59,11 @@ export function ruleBreached(r: RuleSummary, threshold: number): boolean {
   return r.passRate !== null && r.passRate < threshold;
 }
 
-function ruleLineParts(r: RuleSummary, threshold: number): { head: string; citation: string; tail: string } {
+function ruleLineParts(
+  r: RuleSummary,
+  threshold: number,
+  contextOnly = false,
+): { head: string; citation: string; tail: string } {
   const decided = r.pass + r.fail;
   let tail: string;
   if (r.kind === 'judgment') {
@@ -62,7 +71,9 @@ function ruleLineParts(r: RuleSummary, threshold: number): { head: string; citat
   } else if (decided === 0) {
     tail = `no decidable cases (${r.na} n/a, ${r.needsData} need data)`;
   } else {
-    tail = `${r.fail} of ${decided} failed (${fmtPct(r.passRate ?? 0)} vs ${fmtPct(threshold)})`;
+    tail = contextOnly
+      ? `${r.fail} of ${decided} failed (pass rate ${fmtPct(r.passRate ?? 0)}, context only)`
+      : `${r.fail} of ${decided} failed (${fmtPct(r.passRate ?? 0)} vs ${fmtPct(threshold)})`;
     if (r.needsData) tail += `, ${r.needsData} need data`;
   }
   return { head: `${r.ruleId} · `, citation: r.citation, tail: ` · ${tail}` };
@@ -102,33 +113,48 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   const maxEx = input.maxExceptions ?? 5;
   const thresholds = new Map(c.rules.map((r) => [r.ruleId, thresholdOf(c, r.ruleId, input.thresholdFor)]));
   const breached = c.rules.filter((r) => r.kind === 'automated' && ruleBreached(r, thresholds.get(r.ruleId)!));
-  const overall = breached.length ? `FAIL (${breached.length} of ${c.rules.length} rules below threshold)` : 'PASS';
   const label = input.normalized ?? describeScope(run);
-  const headline = `RegTrail ${run.kind} result: ${label} · ${c.rowCount.toLocaleString('en-US')} rows tested · ${overall}`;
+  const rows = `${c.rowCount.toLocaleString('en-US')} rows tested`;
+  const lb = run.kind === 'lookback' ? c.lookback : undefined;
 
-  const lines: string[] = [headline];
+  const lines: string[] = [];
   const adf: AdfNode[] = [];
-  adf.push(
-    p(
-      ...(input.mentionAccountId ? [mention(input.mentionAccountId), text(' ')] : []),
-      strong(`RegTrail ${run.kind} result: `),
-      text(`${label} · ${c.rowCount.toLocaleString('en-US')} rows tested · `),
-      strong(overall),
-    ),
-  );
+  const mentionNodes = input.mentionAccountId ? [mention(input.mentionAccountId), text(' ')] : [];
+  if (lb) {
+    // NEEDS-AGENTS #8: a lookback sizes remediation; it is not a PASS/FAIL test against the KRI threshold.
+    const scope = `${lb.affectedCases.toLocaleString('en-US')} affected case${lb.affectedCases === 1 ? '' : 's'} · ${fmtCents(lb.affectedAmountCents)} · ${lb.period.from} to ${lb.period.to}`;
+    lines.push(`RegTrail lookback (remediation scope): ${scope} · ${label} · ${rows}`);
+    adf.push(
+      p(
+        ...mentionNodes,
+        strong('RegTrail lookback (remediation scope): '),
+        strong(scope),
+        text(` · ${label} · ${rows}`),
+      ),
+    );
+  } else {
+    const overall = breached.length ? `FAIL (${breached.length} of ${c.rules.length} rules below threshold)` : 'PASS';
+    lines.push(`RegTrail ${run.kind} result: ${label} · ${rows} · ${overall}`);
+    adf.push(
+      p(...mentionNodes, strong(`RegTrail ${run.kind} result: `), text(`${label} · ${rows} · `), strong(overall)),
+    );
+  }
 
   // Per-rule lines
   const ruleItems: AdfNode[][] = [];
   for (const r of c.rules) {
     const t = thresholds.get(r.ruleId)!;
-    const parts = ruleLineParts(r, t);
+    const parts = ruleLineParts(r, t, !!lb);
     lines.push(`${parts.head}${parts.citation}${parts.tail}`);
     ruleItems.push([strong(r.ruleId), text(' · '), link(parts.citation, r.citationUrl), text(parts.tail)]);
   }
   if (ruleItems.length) adf.push(bulletList(ruleItems));
 
   // Top exceptions (tokenized refs only)
-  const exceptions = c.rules.flatMap((r) => r.exceptions).slice(0, maxEx);
+  const exceptions = c.rules
+    .flatMap((r) => r.exceptions)
+    .sort((a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31') || a.ref.localeCompare(b.ref))
+    .slice(0, maxEx);
   const exTotal = c.rules.reduce((s, r) => s + r.exceptionsTotal, 0);
   if (exceptions.length) {
     const title = `Top exceptions (${exceptions.length} of ${exTotal}):`;
@@ -150,7 +176,7 @@ export function renderRunReply(input: RunReplyInput): Rendered {
     adf.push(p(strong(title)));
     const items: AdfNode[][] = [];
     for (const it of c.radar.slice(0, maxEx)) {
-      const s = `${it.ref} · ${it.ruleId} · ${it.missingAction} due ${it.dueDate} (${it.businessDaysRemaining} business day${it.businessDaysRemaining === 1 ? '' : 's'} left)`;
+      const s = `${it.ref} · ${it.ruleId} · ${it.missingAction} due ${it.dueDate} (${daysLeftText(it.businessDaysRemaining)})`;
       lines.push(`- ${s}`);
       items.push([text(s)]);
     }
@@ -158,10 +184,16 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   }
 
   if (c.lookback) {
-    const lb = c.lookback;
-    const s = `Lookback ${lb.period.from} to ${lb.period.to} (${lb.ruleIds.join(', ')}): ${lb.affectedCases} affected cases, ${fmtCents(lb.affectedAmountCents)}; affected refs hash ${shortHash(lb.affectedRefsHash)}`;
+    const lbx = c.lookback;
+    const s = `Lookback ${lbx.period.from} to ${lbx.period.to} (${lbx.ruleIds.join(', ')}): ${lbx.affectedCases} affected cases, ${fmtCents(lbx.affectedAmountCents)}; affected refs hash ${shortHash(lbx.affectedRefsHash)}`;
     lines.push(s);
     adf.push(p(strong('Lookback: '), text(s.replace(/^Lookback /, ''))));
+    const years = byYearTotals(lbx.byYear);
+    if (years.length) {
+      const y = `By year: ${years.map((x) => `${x.year} ${x.cases} (${fmtCents(x.amountCents)})`).join(' · ')}`;
+      lines.push(y);
+      adf.push(p(text(y)));
+    }
   }
 
   if (c.sample) {
@@ -171,9 +203,24 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   }
 
   const facts = factsLine(run);
-  lines.push(facts, NOT_LEGAL_ADVICE);
+  // Blank line: the agent session panel renders the text as Markdown; keep provenance out of the last bullet (P2 #5).
+  lines.push('', facts, NOT_LEGAL_ADVICE);
   adf.push(p(text(facts)), p(text(NOT_LEGAL_ADVICE, [{ type: 'em' }])));
   return { text: lines.join('\n'), adf: doc(...adf) };
+}
+
+/** Affected cases and amounts per year, all partners together (repeat-finding story vs prior MRAs). */
+export function byYearTotals(
+  rows: { year: number; cases: number; amountCents: number }[],
+): { year: number; cases: number; amountCents: number }[] {
+  const m = new Map<number, { year: number; cases: number; amountCents: number }>();
+  for (const r of rows) {
+    const t = m.get(r.year) ?? { year: r.year, cases: 0, amountCents: 0 };
+    t.cases += r.cases;
+    t.amountCents += r.amountCents;
+    m.set(r.year, t);
+  }
+  return [...m.values()].sort((a, b) => a.year - b.year);
 }
 
 export function describeScope(run: Pick<RunRecord, 'scope'>): string {

@@ -20,6 +20,7 @@ import type { Db } from '../db/index.js';
 import type { Ids } from '../ids.js';
 import { errFields, type Logger } from '../log.js';
 import { createJobQueue, type JobQueue } from '../jobs/queue.js';
+import { kriMonthRows } from './kri-history.js';
 
 export const EMBEDDED_RUNNER_ID = 'embedded-demo';
 export const EMBEDDED_RUNNER_NAME = 'Ridgeline demo runner';
@@ -201,6 +202,7 @@ export function createRunService(deps: RunServiceDeps): RunService {
         { status: 'completed', result: merged, runners, error: null, ledgerHash: entry.hash, completedAt: at },
         at,
       );
+      if (run.kind === 'monitor') repos.kriMonths.upsertMany(run.tenantId, kriMonthRows(run.runId, merged));
     })();
     log.info('run completed', { runId: run.runId, resultHash: merged.resultHash, rowCount: merged.rowCount });
     emit(run.runId);

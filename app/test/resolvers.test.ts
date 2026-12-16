@@ -26,14 +26,15 @@ describe('resolver exports', () => {
 });
 
 describe('hub resolver', () => {
-  it('getHub calls the five read routes', async () => {
+  it('getHub calls the read routes (radar sweeps listed separately)', async () => {
     invokeRemote.mockResolvedValue(response(200, {}));
     const r = await hub.getHub();
     expect(paths().sort()).toEqual([
       'GET /api/kris',
       'GET /api/radar',
       'GET /api/runners',
-      'GET /api/runs?limit=10',
+      'GET /api/runs?kind=radar&limit=3',
+      'GET /api/runs?kind=test%2Clookback%2Cmonitor&limit=10',
       'GET /api/status',
     ]);
     expect(r.kris.ok).toBe(true);

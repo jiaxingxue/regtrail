@@ -16,11 +16,16 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import type { RunRecord } from '@regtrail/contracts';
 import type { GatewayResult } from '../shared/constants';
-import type { KrisResponse, RadarResponse, RunPostResponse } from '../actions/map';
+import { radarAsOf, type KrisResponse, type RadarResponse, type RunPostResponse } from '../actions/map';
 import { isSyntheticDemo, runnersOffline, selectState, type RunnerLite } from '../view/state';
 import {
+  chartPoints,
   freshnessText,
   kriRows,
+  LOW_VOLUME_N,
+  partnerTiers,
+  RISK_TIER_BASIS,
+  trendAlerts,
   partnerNames,
   radarView,
   recentRunRows,
@@ -39,6 +44,7 @@ interface HubData {
   kris: GatewayResult<KrisResponse>;
   radar: GatewayResult<RadarResponse>;
   runs: GatewayResult<{ runs: RunRecord[] }>;
+  radarRuns?: GatewayResult<{ runs: RunRecord[] }>;
   status: GatewayResult<{ runners?: { online: number; offline: number }; gateway?: { version: string; time: string } }>;
   runners: GatewayResult<{ runners: RunnerLite[] }>;
   fetchedAt: string;
@@ -116,6 +122,24 @@ const RunNow = ({ onQueued }: { onQueued: () => void }) => {
   );
 };
 
+const RunsTable = ({ runs }: { runs: RunRecord[] }) => (
+  <Table
+    columns={['Run ID', 'Kind', 'Status', 'Created', 'Work item', 'Result hash', 'Attestation']}
+    rows={recentRunRows(runs).map((r) => ({
+      key: r.key,
+      cells: [
+        r.runId,
+        r.kind,
+        <Lozenge appearance={runStatusAppearance(r.status)}>{r.status}</Lozenge>,
+        r.createdAt,
+        r.issueKey,
+        r.resultHash,
+        r.attestation,
+      ],
+    }))}
+  />
+);
+
 const App = () => {
   const [data, setData] = useState<HubData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -143,6 +167,7 @@ const App = () => {
   const kris = selectState(data?.kris, (d) => d.partners.length === 0);
   const radar = selectState(data?.radar, (d) => d.items.length === 0 && d.counts.every((c) => c.count === 0));
   const runs = selectState(data?.runs, (d) => d.runs.length === 0);
+  const radarRuns = selectState(data?.radarRuns ?? null, (d) => d.runs.length === 0);
   const runners = data?.runners.ok ? (data.runners.data?.runners ?? []) : null;
   const status = data?.status.ok ? data.status.data : null;
   const names = partnerNames(kris.data);
@@ -155,10 +180,8 @@ const App = () => {
   return (
     <Stack space="space.300">
       <Inline space="space.100" alignBlock="center" spread="space-between">
-        <Inline space="space.100" alignBlock="center">
-          <Heading size="large">RegTrail Hub</Heading>
-          <SyntheticBadge show={isSyntheticDemo(runners)} />
-        </Inline>
+        {/* P2 #15: Jira already shows the page title; keep only the synthetic-data badge here. */}
+        <SyntheticBadge show={isSyntheticDemo(runners)} />
         <Button iconBefore="refresh" onClick={() => void load()}>
           Refresh
         </Button>
@@ -190,15 +213,21 @@ const App = () => {
         <Section view={kris} emptyText="No monitoring results yet. Load the demo scenario from RegTrail Admin.">
           {(d) => (
             <Stack space="space.100">
-              <Inline space="space.100" shouldWrap>
-                {d.partners.map((p) => (
-                  <Lozenge key={p.partnerId} appearance={riskTierAppearance(p.riskTier)}>
-                    {`${p.name}: ${p.riskTier}`}
-                  </Lozenge>
-                ))}
-              </Inline>
               <Table
-                columns={['Partner', 'Rule', 'Value', 'Threshold', 'Status', 'MoM', 'Risk tier']}
+                columns={['Partner', 'Risk tier', 'Basis']}
+                rows={partnerTiers(d).map((t) => ({
+                  key: t.key,
+                  cells: [t.partner, <Lozenge appearance={riskTierAppearance(t.tier)}>{t.tier}</Lozenge>, t.basis],
+                }))}
+              />
+              <Text size="small">{RISK_TIER_BASIS}</Text>
+              {trendAlerts(d).map((a) => (
+                <SectionMessage key={a.key} appearance="warning" title="Trend alert">
+                  <Text>{a.text}</Text>
+                </SectionMessage>
+              ))}
+              <Table
+                columns={['Partner', 'Rule', 'Value', 'Threshold', 'Status', 'MoM']}
                 rows={kriRows(d).map((r) => ({
                   key: r.key,
                   cells: [
@@ -208,7 +237,6 @@ const App = () => {
                     r.threshold,
                     <Lozenge appearance={r.breached ? 'removed' : 'success'}>{r.breached ? 'Breach' : 'OK'}</Lozenge>,
                     r.trendAlert ? `${r.momChange} ⚠` : r.momChange,
-                    r.riskTier,
                   ],
                 }))}
               />
@@ -226,9 +254,12 @@ const App = () => {
             if (!pts.length) return <Text>No monthly history yet.</Text>;
             return (
               <Stack space="space.100">
+                <Text size="small">
+                  {`Complete months only (the current month is left out until it closes). Months with fewer than ${LOW_VOLUME_N} cases are listed in the table with n but not charted.`}
+                </Text>
                 <ChartBoundary>
                   <LineChart
-                    data={pts}
+                    data={chartPoints(pts)}
                     xAccessor="month"
                     yAccessor="passRate"
                     colorAccessor="series"
@@ -255,7 +286,7 @@ const App = () => {
             return (
               <Stack space="space.100">
                 <Text>
-                  {`${v.total} open case(s) due within ${v.within} business day(s) with the required action missing · as of ${fmtDateTime(d.asOf)}`}
+                  {`${v.total} open case(s) due within ${v.within} business day(s) with the required action missing · as of ${radarAsOf(d)}`}
                 </Text>
                 <Inline space="space.100" shouldWrap>
                   {v.byPartner.map((p) => (
@@ -268,7 +299,7 @@ const App = () => {
                   columns={['Case ref', 'Partner', 'Rule', 'Missing action', 'Due', 'Business days left']}
                   rows={v.items.map((i) => ({
                     key: i.key,
-                    cells: [i.ref, i.partner, i.ruleId, i.missingAction, i.dueDate, String(i.daysLeft)],
+                    cells: [i.ref, i.partner, i.ruleId, i.missingAction, i.dueDate, i.daysLeft],
                   }))}
                   rowsPerPage={10}
                 />
@@ -280,24 +311,13 @@ const App = () => {
 
       <Stack space="space.100">
         <Heading size="medium">Recent runs</Heading>
+        <Text size="small">Tests, lookbacks and monitor runs. Hourly radar sweeps are listed separately below.</Text>
         <Section view={runs} emptyText="No runs yet. Use Run now or assign a Test Request to RegTrail Test Runner.">
-          {(d) => (
-            <Table
-              columns={['Run ID', 'Kind', 'Status', 'Created', 'Work item', 'Result hash', 'Attestation']}
-              rows={recentRunRows(d.runs).map((r) => ({
-                key: r.key,
-                cells: [
-                  r.runId,
-                  r.kind,
-                  <Lozenge appearance={runStatusAppearance(r.status)}>{r.status}</Lozenge>,
-                  r.createdAt,
-                  r.issueKey,
-                  r.resultHash,
-                  r.attestation,
-                ],
-              }))}
-            />
-          )}
+          {(d) => <RunsTable runs={d.runs} />}
+        </Section>
+        <Text weight="medium">Latest radar sweeps</Text>
+        <Section view={radarRuns} emptyText="No radar sweeps yet.">
+          {(d) => <RunsTable runs={d.runs} />}
         </Section>
       </Stack>
 

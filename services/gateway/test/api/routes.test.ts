@@ -39,6 +39,9 @@ describe('/api routes', () => {
       expect(c).toHaveLength(1);
       expect(c[0]!.auth).toBe(`Bearer ${USER_TOKEN}`);
       expect(flattenAdf(c[0]!.body.body)).toContain(runId);
+      // NEEDS-AGENTS #9: same post-run step as the agent paths: @mention of the reporter + In Review.
+      expect(c[0]!.body.body.content[0].content[0]).toEqual({ type: 'mention', attrs: { id: '712020:reporter-0001' } });
+      expect(env.fa.issues.get(keys['TR-1']!)!.fields.status.name).toBe('In Review');
     }, 60_000);
 
     it('POST /api/run: ambiguous → needs-input; unrecognized → 400; neither → 400', async () => {
@@ -286,7 +289,7 @@ describe('degraded mode: runner offline', () => {
     expect(ok.json.status).toBe('queued');
     await env.tg.gw.whenIdle();
     await env.call('PUT', '/settings', { demoRunnerEnabled: false });
-    env.clock.advance(60_000);
+    env.clock.advance(24 * 3600_000); // next daily slot
     const r = await env.call('POST', '/monitor', {}, { user: false });
     expect(r.status).toBe(200);
     expect(r.json.status).toBe('failed');

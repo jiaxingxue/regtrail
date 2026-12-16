@@ -3,7 +3,7 @@
   "item": {
     "key": "RT-4",
     "summary": "Late provisional credit – Kestrel",
-    "status": "To Do",
+    "status": "In Review",
     "labels": ["regtrail-issue"],
     "url": "https://ridgeline-demo.atlassian.net/browse/RT-4",
     "kind": "issue"
@@ -157,7 +157,7 @@
       "runId": "<run-1>",
       "status": "completed",
       "createdAt": "<ts>",
-      "resultHash": "354ba24f2e4df6170b57f0e1c76cbe1ce090c754f9f1e85031ed4b409c334c3a",
+      "resultHash": "2f122c44c893c70e0263e24fb5c58b88dd1f28019b7999b8462f4555f57aeb86",
       "summary": "Lookback RE2 · Kestrel Card · 2026-09-01 to 2026-11-30: 41 affected cases, $18,240.00"
     }
   ],

@@ -28,7 +28,7 @@ Agents can be assigned Jira software and business work items, not Jira Service M
 |---|---|---|
 | **RegTrail Hub** (Apps → RegTrail Hub) | `jira:globalPage` | Partner KRIs with thresholds and risk tiers, monthly trends, **Deadline Radar** (open cases due within N business days with the required action missing), recent runs, "Run now", data freshness and runner status |
 | **RegTrail** issue panel | `jira:issuePanel` | The **Context Pack** (rule + eCFR citation, procedure page, owners, partner KRIs, repeat finding vs. prior MRA, prior runs, decision log, a deterministic recommendation), the latest run for the item, and decision buttons (severity, escalate, risk-accept with expiry, approve lookback scope) |
-| **RegTrail Admin** (Jira settings → Apps) | `jira:adminPage` | Runners (create registration token, list, revoke), thresholds, business-day calendar, **Load demo scenario**, the "Not legal advice" notice |
+| **RegTrail Admin** (Jira settings ⚙ → Marketplace apps → RegTrail Admin) | `jira:adminPage` | Runners (create registration token, list, revoke), thresholds, business-day calendar, **Load demo scenario**, the "Not legal advice" notice |
 | Scheduled monitoring | `scheduledTrigger` | Daily full-population monitor (KRIs, deduplicated issues on breach) and an hourly Deadline Radar sweep (one Radar item per partner per day) |
 
 ## Runners and attestation labels

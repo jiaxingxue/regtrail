@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 export type Db = Database.Database;
 
-export const SCHEMA_VERSION = '1';
+export const SCHEMA_VERSION = '2';
 
 /**
  * The schema is read from the @regtrail/contracts package (contracts/sql-schema.sql), which the Docker image

@@ -5,7 +5,7 @@
  *   POST /api/radar-sweep  — hourly radar runs + one Radar item per partner per day, updated in place
  *   POST /api/demo/load    — idempotent DEMO_SCENARIO items, Confluence procedure pages, one monitor + one radar sweep
  */
-import type { Router } from 'express';
+import type { Request, Response, Router } from 'express';
 import { NOT_LEGAL_ADVICE, type JiraItemRef, type RuleId } from '@regtrail/contracts';
 import { DEMO_SCENARIO, type DemoJiraItem } from '@regtrail/runner/demo';
 import { forgeOf, type ForgeContext } from '../auth/fit.js';
@@ -14,7 +14,16 @@ import type { GatewayContext } from '../context.js';
 import type { ProcedurePageRef, TenantSettings } from '../db/repos.js';
 import { doc, p, text } from '../jira/adf.js';
 import type { JiraClient } from '../jira/client.js';
-import { assertInSpace, browseUrl, jqlStr, logRemoteFailure, remoteStatus, safeMessage, sendError } from './common.js';
+import {
+  assertInSpace,
+  browseUrl,
+  isoDateIn,
+  jqlStr,
+  logRemoteFailure,
+  remoteStatus,
+  safeMessage,
+  sendError,
+} from './common.js';
 import { startMonitor, startRadar } from './sweeps.js';
 
 const ECFR_1005_11 = 'https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11';
@@ -298,36 +307,65 @@ export async function loadDemo(ctx: GatewayContext, forge: ForgeContext): Promis
 export function mountScheduledRoutes(router: Router, ctx: GatewayContext): void {
   const moduleKey = (forge: ForgeContext) => forge.claims?.context?.moduleKey ?? null;
 
-  router.post('/monitor', (_req, res) => {
-    const forge = forgeOf(res);
-    const jira = systemJira(ctx, forge);
-    if (!jira) ctx.log.warn('monitor without system token: runs only, no Jira writes', { tenantId: forge.tenantId });
-    const s = startMonitor(ctx, forge.tenantId, jira);
-    ctx.log.info('monitor trigger', { tenantId: forge.tenantId, moduleKey: moduleKey(forge), runIds: s.runIds });
-    const failed = s.runs.find((r) => r.status === 'failed');
-    return res.json({
-      runId: s.runIds[0],
-      runIds: s.runIds,
-      status: failed ? 'failed' : 'queued',
-      ...(failed?.error ? { error: failed.error } : {}),
-    });
-  });
+  /**
+   * NEEDS-AGENTS #10: Forge fires each scheduledTrigger once per installation, so a site with RegTrail on Jira and
+   * Confluence calls these routes twice (same cloudId = same tenant). The first call per tenant + kind + slot starts
+   * the sweep; later calls in the same slot return the existing run IDs with status 'duplicate'.
+   */
+  const slotOf = (kind: 'monitor' | 'radar', tenantId: string): string => {
+    const now = ctx.now();
+    return kind === 'monitor'
+      ? isoDateIn(now, ctx.repos.tenants.getSettings(tenantId).timeZone)
+      : now.toISOString().slice(0, 13);
+  };
 
-  router.post('/radar-sweep', (_req, res) => {
-    const forge = forgeOf(res);
-    const jira = systemJira(ctx, forge);
-    if (!jira)
-      ctx.log.warn('radar sweep without system token: runs only, no Jira writes', { tenantId: forge.tenantId });
-    const s = startRadar(ctx, forge.tenantId, jira);
-    ctx.log.info('radar trigger', { tenantId: forge.tenantId, moduleKey: moduleKey(forge), runIds: s.runIds });
-    const failed = s.runs.find((r) => r.status === 'failed');
-    return res.json({
-      runId: s.runIds[0],
-      runIds: s.runIds,
-      status: failed ? 'failed' : 'queued',
-      ...(failed?.error ? { error: failed.error } : {}),
-    });
-  });
+  const scheduled =
+    (kind: 'monitor' | 'radar') =>
+    (_req: Request, res: Response): Response => {
+      const forge = forgeOf(res);
+      const tenantId = forge.tenantId;
+      const slot = slotOf(kind, tenantId);
+      const at = ctx.now().toISOString();
+      const dup = ctx.repos.sweepSlots.claim(tenantId, kind, slot, at);
+      if (dup) {
+        ctx.log.info(`${kind} trigger skipped (already ran in this slot)`, {
+          tenantId,
+          moduleKey: moduleKey(forge),
+          slot,
+          runIds: dup.existingRunIds,
+        });
+        return res.json({
+          runId: dup.existingRunIds[0] ?? null,
+          runIds: dup.existingRunIds,
+          status: 'duplicate',
+          slot,
+        });
+      }
+      const jira = systemJira(ctx, forge);
+      if (!jira) ctx.log.warn(`${kind} without system token: runs only, no Jira writes`, { tenantId });
+      let s;
+      try {
+        s = kind === 'monitor' ? startMonitor(ctx, tenantId, jira) : startRadar(ctx, tenantId, jira);
+      } catch (e) {
+        ctx.repos.sweepSlots.release(tenantId, kind, slot);
+        throw e;
+      }
+      const failed = s.runs.find((r) => r.status === 'failed');
+      // Nothing started (e.g. RUNNER_OFFLINE): free the slot so the next fire retries.
+      if (s.runs.every((r) => r.status === 'failed')) ctx.repos.sweepSlots.release(tenantId, kind, slot);
+      else ctx.repos.sweepSlots.setRunIds(tenantId, kind, slot, s.runIds);
+      ctx.log.info(`${kind} trigger`, { tenantId, moduleKey: moduleKey(forge), slot, runIds: s.runIds });
+      return res.json({
+        runId: s.runIds[0],
+        runIds: s.runIds,
+        status: failed ? 'failed' : 'queued',
+        slot,
+        ...(failed?.error ? { error: failed.error } : {}),
+      });
+    };
+
+  router.post('/monitor', scheduled('monitor'));
+  router.post('/radar-sweep', scheduled('radar'));
 
   router.post('/demo/load', async (_req, res) => {
     const forge = forgeOf(res);

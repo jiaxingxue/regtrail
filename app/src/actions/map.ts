@@ -58,6 +58,9 @@ export interface KrisResponse {
 
 export interface RadarResponse {
   asOf: string;
+  /** Bank-local evaluation date; days left count from it (0 = due today). Absent from older gateways. */
+  asOfLocalDate?: string | null;
+  timeZone?: string;
   lastRunId: string | null;
   withinBusinessDays: number;
   counts: { partnerId: string; ruleId: string; count: number }[];
@@ -293,6 +296,11 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
 // get-radar
 // ---------------------------------------------------------------------------------------------
 
+/** "2026-12-15 (America/New_York)" when the gateway sends the bank-local date, else the UTC instant. */
+export function radarAsOf(d: Pick<RadarResponse, 'asOf' | 'asOfLocalDate' | 'timeZone'>): string {
+  return d.asOfLocalDate ? `${d.asOfLocalDate} (${d.timeZone ?? 'bank time'})` : fmtDateTime(d.asOf);
+}
+
 export function mapRadar(res: GatewayResult<RadarResponse>): ActionResult {
   const d = res.data;
   if (!res.ok || !d) return gatewayError(res);
@@ -311,7 +319,7 @@ export function mapRadar(res: GatewayResult<RadarResponse>): ActionResult {
     .join('; ');
   const head =
     degradedNote(d.degraded) +
-    `Deadline Radar as of ${fmtDateTime(d.asOf)}: ${total} open case(s) due within ${d.withinBusinessDays} business day(s) with the required action missing${countText ? ` (${countText})` : ''}.`;
+    `Deadline Radar as of ${radarAsOf(d)}: ${total} open case(s) due within ${d.withinBusinessDays} business day(s) with the required action missing${countText ? ` (${countText})` : ''}.`;
   return fitToBudget({
     status: total ? 'ok' : 'empty',
     asOf: d.asOf,

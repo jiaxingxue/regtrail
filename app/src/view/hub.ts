@@ -7,7 +7,6 @@ import { fmtDateTime, partnerName, pct, shortHash } from '../shared/format';
 export interface KriRow {
   key: string;
   partner: string;
-  riskTier: string;
   ruleId: string;
   value: string;
   threshold: string;
@@ -22,7 +21,6 @@ export function kriRows(d: KrisResponse | null): KriRow[] {
     p.kris.map((k) => ({
       key: `${p.partnerId}-${k.ruleId}-${k.metric}`,
       partner: p.name,
-      riskTier: p.riskTier,
       ruleId: k.ruleId,
       value: pct(k.value),
       threshold: pct(k.threshold),
@@ -30,6 +28,46 @@ export function kriRows(d: KrisResponse | null): KriRow[] {
       trendAlert: k.trendAlert,
       momChange: k.momChangePts === null ? '—' : `${k.momChangePts > 0 ? '+' : ''}${k.momChangePts.toFixed(1)} pts`,
     })),
+  );
+}
+
+/**
+ * P2 #12: one risk tier per partner, with its basis (same rule as the rules engine's riskTier: high when two KRIs
+ * breach or one is more than 10 points below threshold; elevated on any breach or trend alert).
+ */
+export function partnerTiers(d: KrisResponse | null): { key: string; partner: string; tier: string; basis: string }[] {
+  if (!d) return [];
+  return d.partners.map((p) => {
+    const breached = p.kris.filter((k) => k.breached);
+    const alerts = p.kris.filter((k) => k.trendAlert);
+    const parts = [
+      ...breached.map((k) => `${k.ruleId} ${pct(k.value)} vs ${pct(k.threshold)}`),
+      ...alerts
+        .filter((k) => !k.breached)
+        .map((k) => `${k.ruleId} trend alert (${k.momChangePts?.toFixed(1) ?? '?'} pts MoM)`),
+    ];
+    return {
+      key: p.partnerId,
+      partner: p.name,
+      tier: p.riskTier,
+      basis: parts.length ? parts.join(' · ') : 'no KRI breach or trend alert',
+    };
+  });
+}
+
+export const RISK_TIER_BASIS =
+  'Risk tier per partner: high when two KRIs breach or one is more than 10 points below threshold; elevated on any breach or trend alert; otherwise normal.';
+
+/** P2 #12: explicit trend-alert callouts (a fall of more than the alert margin month over month). */
+export function trendAlerts(d: KrisResponse | null): { key: string; text: string }[] {
+  if (!d) return [];
+  return d.partners.flatMap((p) =>
+    p.kris
+      .filter((k) => k.trendAlert)
+      .map((k) => ({
+        key: `${p.partnerId}-${k.ruleId}`,
+        text: `${p.name} ${k.ruleId}: ${k.momChangePts !== null ? `${k.momChangePts > 0 ? '+' : ''}${k.momChangePts.toFixed(1)} pts` : 'drop'} month over month to ${pct(k.value)} (${k.period.from.slice(0, 7)})${k.breached ? `, below the ${pct(k.threshold)} threshold` : ''}.`,
+      })),
   );
 }
 
@@ -42,11 +80,17 @@ export interface TrendPoint {
   series: string;
   /** Pass rate in percent (0–100), rounded to 0.1. */
   passRate: number;
+  /** Cases evaluated that month (n). */
+  n: number;
 }
 
+/** Months with fewer evaluated cases than this are shown in the table but not charted (P2 #21). */
+export const LOW_VOLUME_N = 10;
+
 /**
- * Trend points for the chart and the always-present trend table.
+ * Trend points for the always-present trend table (all months, with n) — the chart uses chartPoints().
  * Series = partner × rule for KRIs that are breached or trend-alerted; if none, every partner for the first rule.
+ * The gateway sends complete months only, so the partial current month never appears (NEEDS-AGENTS #11).
  */
 export function trendPoints(d: KrisResponse | null): TrendPoint[] {
   if (!d) return [];
@@ -58,26 +102,43 @@ export function trendPoints(d: KrisResponse | null): TrendPoint[] {
     const firstRule = withTrend.flatMap((p) => p.kris)[0]?.ruleId;
     wanted = new Set(withTrend.map((p) => `${p.partnerId}|${firstRule}`));
   }
+  const asOfMonth = (d.asOf ?? '').slice(0, 7);
   const pts: TrendPoint[] = [];
   for (const p of withTrend)
     for (const t of p.trend ?? [])
-      if (wanted.has(`${p.partnerId}|${t.ruleId}`) && t.passRate !== null)
-        pts.push({ month: t.month, series: `${p.name} ${t.ruleId}`, passRate: Math.round(t.passRate * 1000) / 10 });
+      if (
+        wanted.has(`${p.partnerId}|${t.ruleId}`) &&
+        t.passRate !== null &&
+        t.evaluated > 0 &&
+        (!asOfMonth || t.month < asOfMonth)
+      )
+        pts.push({
+          month: t.month,
+          series: `${p.name} ${t.ruleId}`,
+          passRate: Math.round(t.passRate * 1000) / 10,
+          n: t.evaluated,
+        });
   return pts.sort((a, b) => a.month.localeCompare(b.month) || a.series.localeCompare(b.series));
 }
 
-/** Pivot for the trend table: one row per month, one column per series. */
+/** Chart points: low-volume months (n < LOW_VOLUME_N) left out so a handful of cases can't draw a dramatic dip. */
+export function chartPoints(points: TrendPoint[]): TrendPoint[] {
+  return points.filter((p) => p.n >= LOW_VOLUME_N);
+}
+
+/** Pivot for the trend table: one row per month, one column per series, "93.1% (n=534)". */
 export function trendTable(points: TrendPoint[]): { series: string[]; rows: { month: string; values: string[] }[] } {
   const series = [...new Set(points.map((p) => p.series))].sort();
   const months = [...new Set(points.map((p) => p.month))].sort();
-  const byKey = new Map(points.map((p) => [`${p.month}|${p.series}`, p.passRate]));
+  const byKey = new Map(points.map((p) => [`${p.month}|${p.series}`, p]));
   return {
     series,
     rows: months.map((m) => ({
       month: m,
       values: series.map((s) => {
         const v = byKey.get(`${m}|${s}`);
-        return v === undefined ? '—' : `${v.toFixed(1)}%`;
+        if (!v) return '—';
+        return `${v.passRate.toFixed(1)}% (n=${v.n}${v.n < LOW_VOLUME_N ? ', low volume, not charted' : ''})`;
       }),
     })),
   };
@@ -99,7 +160,7 @@ export function radarView(d: RadarResponse | null, names: Record<string, string>
       ruleId: i.ruleId,
       missingAction: i.missingAction,
       dueDate: i.dueDate,
-      daysLeft: i.businessDaysRemaining,
+      daysLeft: i.businessDaysRemaining <= 0 ? 'due today' : String(i.businessDaysRemaining),
     })),
   };
 }

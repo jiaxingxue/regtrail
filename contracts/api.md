@@ -37,16 +37,18 @@ Body `{ text?: string, scope?: TestScope, issueKey?: string, source?: RunTrigger
 ### `GET /api/run/:runId`
 → `{ run: RunRecord, summaryText: string, disclaimer }` (`summaryText` = the same template as the agent reply). `404` unknown run in this tenant.
 
-### `GET /api/runs?issueKey=&limit=20`
+### `GET /api/runs?issueKey=&kind=&limit=20`
+`kind` (optional) is a comma list of `test`, `lookback`, `monitor`, `radar` (`400` if none is valid).
 → `{ runs: (RunRecord without result.rules[].exceptions)[] }` newest first.
 
 ### `GET /api/kris?partner=`
-Latest completed **monitor** run per partner. KRIs (automated rules) are reported for the **last full month** before the as-of month; `trend` covers the trailing 13 months.
+Latest completed **monitor** run per partner. KRIs (automated rules) are reported for the **last full month** before the as-of month. `trend` is read from the stored monthly history (`kri_months`, kept across monitor runs, newest as-of wins per partner + rule + month): the 13 complete months before the as-of month. The partial current month is never included. Each point carries `evaluated` (n).
 → `{ asOf, lastRunId, partners: [{ partnerId, name, riskTier, kris: Kri[], trend: KriMonthPoint[] }], freshness: { lastRunAt, stale: boolean /* > 26 h */ }, disclaimer }`
 
 ### `GET /api/radar?partner=&within=2`
 Latest radar sweep (or a fresh one if none in the last 70 min).
-→ `{ asOf, lastRunId, withinBusinessDays, counts: [{ partnerId, ruleId, count }], items: RadarItem[] /* max 200 */, disclaimer }`
+→ `{ asOf, asOfLocalDate, timeZone, lastRunId, withinBusinessDays, counts: [{ partnerId, ruleId, count }], items: RadarItem[] /* max 200 */, disclaimer }`
+`asOfLocalDate` is the bank-local evaluation date (`timeZone`, tenant setting): `businessDaysRemaining` counts from it, so 0 = due today. `asOf` is the UTC instant.
 
 ### `GET /api/issues?partner=&includeMras=true`
 Open Jira items labelled `regtrail-issue` / `regtrail-mra` / `regtrail-radar` (JQL, user token).

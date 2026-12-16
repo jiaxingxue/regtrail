@@ -170,6 +170,8 @@ export interface TaskInput {
   route?: 'test' | 'lookback' | 'mention' | 'chat' | 'other';
   /** Canonical scope echo from the grammar (set once the scope parsed ok). */
   normalized?: string;
+  /** Work item reporter (Atlassian account ID), the preferred @mention target for result comments. */
+  reporterAccountId?: string;
 }
 
 export interface PendingQuestion {
@@ -630,7 +632,7 @@ export function runsRepo(db: Db) {
     },
     list(
       tenantId: string,
-      opts: { issueKey?: string; kind?: RunKind; status?: RunStatus; limit?: number } = {},
+      opts: { issueKey?: string; kind?: RunKind; kinds?: RunKind[]; status?: RunStatus; limit?: number } = {},
     ): RunRow[] {
       const where = ['tenant_id = @tenantId'];
       const p: Record<string, unknown> = { tenantId, limit: Math.min(Math.max(opts.limit ?? 20, 1), 500) };
@@ -641,6 +643,10 @@ export function runsRepo(db: Db) {
       if (opts.kind) {
         where.push('kind = @kind');
         p.kind = opts.kind;
+      }
+      if (opts.kinds?.length) {
+        where.push(`kind IN (${opts.kinds.map((_, i) => `@kind${i}`).join(', ')})`);
+        opts.kinds.forEach((k, i) => (p[`kind${i}`] = k));
       }
       if (opts.status) {
         where.push('status = @status');
@@ -1036,6 +1042,99 @@ export function jiraItemsRepo(db: Db) {
   };
 }
 
+// ------------------------------------------------------------------------------------------------ sweep_slots
+
+export function sweepSlotsRepo(db: Db) {
+  return {
+    /** Claims (tenant, kind, slot) once. Returns null when claimed, or the run IDs of the call that claimed it first. */
+    claim(tenantId: string, kind: string, slot: string, at: string): { existingRunIds: string[] } | null {
+      const r = db
+        .prepare(
+          `INSERT INTO sweep_slots (tenant_id, kind, slot, run_ids_json, claimed_at) VALUES (?, ?, ?, '[]', ?)
+           ON CONFLICT(tenant_id, kind, slot) DO NOTHING`,
+        )
+        .run(tenantId, kind, slot, at);
+      if (r.changes > 0) return null;
+      const row = db
+        .prepare(`SELECT run_ids_json FROM sweep_slots WHERE tenant_id = ? AND kind = ? AND slot = ?`)
+        .get(tenantId, kind, slot) as { run_ids_json: string } | undefined;
+      return { existingRunIds: row ? (JSON.parse(row.run_ids_json) as string[]) : [] };
+    },
+    setRunIds(tenantId: string, kind: string, slot: string, runIds: string[]): void {
+      db.prepare(`UPDATE sweep_slots SET run_ids_json = ? WHERE tenant_id = ? AND kind = ? AND slot = ?`).run(
+        JSON.stringify(runIds),
+        tenantId,
+        kind,
+        slot,
+      );
+    },
+    /** Frees a slot whose runs could not start, so the other installation's call (or the next fire) can retry. */
+    release(tenantId: string, kind: string, slot: string): void {
+      db.prepare(`DELETE FROM sweep_slots WHERE tenant_id = ? AND kind = ? AND slot = ?`).run(tenantId, kind, slot);
+    },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------ kri_months
+
+export interface KriMonthRow {
+  partnerId: string;
+  ruleId: string;
+  month: string;
+  passRate: number | null;
+  evaluated: number;
+  runId: string;
+  asOf: string;
+}
+
+export function kriMonthsRepo(db: Db) {
+  const upsert = db.prepare(
+    `INSERT INTO kri_months (tenant_id, partner_id, rule_id, month, pass_rate, evaluated, run_id, as_of)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(tenant_id, partner_id, rule_id, month) DO UPDATE SET
+       pass_rate = excluded.pass_rate, evaluated = excluded.evaluated, run_id = excluded.run_id, as_of = excluded.as_of
+     WHERE excluded.as_of >= kri_months.as_of`,
+  );
+  return {
+    /** Newer as-of wins per (partner, rule, month); an older run replayed later never overwrites a newer month. */
+    upsertMany(tenantId: string, rows: KriMonthRow[]): void {
+      db.transaction(() => {
+        for (const r of rows)
+          upsert.run(tenantId, r.partnerId, r.ruleId, r.month, r.passRate, r.evaluated, r.runId, r.asOf);
+      })();
+    },
+    list(tenantId: string, fromMonth = '0000-00'): KriMonthRow[] {
+      return (
+        db
+          .prepare(
+            `SELECT partner_id, rule_id, month, pass_rate, evaluated, run_id, as_of FROM kri_months
+             WHERE tenant_id = ? AND month >= ? ORDER BY month, partner_id, rule_id`,
+          )
+          .all(tenantId, fromMonth) as {
+          partner_id: string;
+          rule_id: string;
+          month: string;
+          pass_rate: number | null;
+          evaluated: number;
+          run_id: string;
+          as_of: string;
+        }[]
+      ).map((r) => ({
+        partnerId: r.partner_id,
+        ruleId: r.rule_id,
+        month: r.month,
+        passRate: r.pass_rate,
+        evaluated: r.evaluated,
+        runId: r.run_id,
+        asOf: r.as_of,
+      }));
+    },
+    count(tenantId: string): number {
+      return (db.prepare(`SELECT COUNT(*) AS n FROM kri_months WHERE tenant_id = ?`).get(tenantId) as { n: number }).n;
+    },
+  };
+}
+
 // ------------------------------------------------------------------------------------------------ all repos
 
 export function createRepos(db: Db) {
@@ -1049,6 +1148,8 @@ export function createRepos(db: Db) {
     decisions: decisionsRepo(db),
     ledger: ledgerRepo(db),
     jiraItems: jiraItemsRepo(db),
+    sweepSlots: sweepSlotsRepo(db),
+    kriMonths: kriMonthsRepo(db),
   };
 }
 export type Repos = ReturnType<typeof createRepos>;

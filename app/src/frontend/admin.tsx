@@ -243,10 +243,8 @@ const App = () => {
 
   return (
     <Stack space="space.300">
-      <Inline space="space.100" alignBlock="center">
-        <Heading size="large">RegTrail Admin</Heading>
-        <SyntheticBadge show={isSyntheticDemo(runnerList)} />
-      </Inline>
+      {/* P2 #15: Jira already shows the page title; keep only the synthetic-data badge here. */}
+      <SyntheticBadge show={isSyntheticDemo(runnerList)} />
       <SectionMessage appearance="warning" title="Not legal advice">
         <Text>{NOT_LEGAL_ADVICE}</Text>
       </SectionMessage>

@@ -12,7 +12,7 @@ This shows the **partner-attested** path: Kestrel Card runs the test on its own 
 
 ### 1. Create a registration token (RegTrail Admin)
 
-1. In Jira, go to **Jira settings → Apps → RegTrail Admin → Runners**.
+1. In Jira, go to **Jira settings ⚙ → Marketplace apps → RegTrail Admin → Runners**.
 2. Click **Create registration token** and fill in:
    - Name: `Kestrel laptop`;
    - Partners: **Kestrel Card**;
@@ -59,6 +59,9 @@ In Jira, @mention the Test Runner on a Test Request: `@RegTrail Test Runner test
 - The runner window shows the job being claimed and completed.
 - The Jira comment and the Agent sessions reply show runner **Kestrel laptop** and the attestation **partner-attested**.
 - Jobs for other partners still go to the embedded demo runner.
+- While this runner is registered for Kestrel, **all** Kestrel jobs go to it, including the daily monitor and hourly radar sweeps. Its data window (November only in the demo file) then feeds Kestrel's monitoring; earlier months of the Hub trend are kept from previous runs. Revoke the runner when the demo is done (step 5).
+- If the agent asks a question, answer with the **paper-plane** button in the session's reply box. "Refine in Chat" opens Rovo Chat instead.
+- Comments posted by RegTrail appear after a page refresh (normal for comments added through the Jira API).
 
 ### 5. Stop or revoke
 

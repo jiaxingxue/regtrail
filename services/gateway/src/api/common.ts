@@ -21,6 +21,7 @@ import type { GatewayContext } from '../context.js';
 import type { RunRow, TenantSettings } from '../db/repos.js';
 import type { JiraIssue } from '../jira/client.js';
 import { errFields } from '../log.js';
+import { historyTrend, kriMonthRows } from '../runs/kri-history.js';
 
 export const STALE_MS = 26 * 60 * 60 * 1000;
 export const RULE_ID_RE = /\b(RE[1-6]|CP[1-3])\b/i;
@@ -183,8 +184,13 @@ export function latestMonitor(ctx: GatewayContext, tenantId: string): MonitorVie
   const runs = [...byPack.values()].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
   const judgment = (id: RuleId) => ctx.rules.getRule(id)?.kind === 'judgment';
   const kris = runs.flatMap((r) => (r.result ? currentKris(r.result, judgment) : []));
-  const trend = runs.flatMap((r) => r.result?.kriTrend ?? []);
   const newest = runs[0];
+  // Trend across runs (NEEDS-AGENTS #20): stored monthly history, complete months only (#11). Older databases get a
+  // one-time backfill from the completed monitor runs still on record.
+  if (newest && ctx.repos.kriMonths.count(tenantId) === 0)
+    for (const r of [...recent].reverse())
+      if (r.result) ctx.repos.kriMonths.upsertMany(tenantId, kriMonthRows(r.runId, r.result));
+  const trend = newest?.result ? historyTrend(ctx.repos, tenantId, newest.result.asOf) : [];
   return {
     runs,
     asOf: newest?.result?.asOf ?? null,

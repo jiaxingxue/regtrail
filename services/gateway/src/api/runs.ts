@@ -1,8 +1,15 @@
 /** POST /api/run, GET /api/run/:runId, GET /api/runs (contracts/api.md §2). */
 import type { Router } from 'express';
-import { DEMO_PARTNERS, NOT_LEGAL_ADVICE, type RunRecord, type RunTrigger, type TestScope } from '@regtrail/contracts';
+import {
+  DEMO_PARTNERS,
+  NOT_LEGAL_ADVICE,
+  type RunKind,
+  type RunRecord,
+  type RunTrigger,
+  type TestScope,
+} from '@regtrail/contracts';
 import { forgeOf } from '../auth/fit.js';
-import { isoDateIn } from '../a2a/agent.js';
+import { IN_REVIEW, isoDateIn } from '../a2a/agent.js';
 import type { GatewayContext } from '../context.js';
 import { withoutExceptions } from './common.js';
 import { errFields } from '../log.js';
@@ -25,12 +32,17 @@ export function mountRunRoutes(router: Router, ctx: GatewayContext): void {
     ...extra,
   });
 
-  const summaryFor = (run: RunRecord) => {
+  const summaryFor = (run: RunRecord, mentionAccountId?: string) => {
     const settings = repos.tenants.getSettings(run.tenantId);
+    const m = mentionAccountId ? { mentionAccountId } : {};
     return run.status === 'completed' && run.result
-      ? renderRunReply({ run, thresholdFor: (r) => settings.thresholds?.[r] ?? rules.getRule(r)?.defaultThreshold })
+      ? renderRunReply({
+          run,
+          thresholdFor: (r) => settings.thresholds?.[r] ?? rules.getRule(r)?.defaultThreshold,
+          ...m,
+        })
       : run.status === 'failed' || run.status === 'canceled'
-        ? renderRunFailure({ run, message: run.error?.message ?? run.status })
+        ? renderRunFailure({ run, message: run.error?.message ?? run.status, ...m })
         : { text: `Run ${run.runId} is ${run.status}.\n${NOT_LEGAL_ADVICE}`, adf: undefined };
   };
 
@@ -72,18 +84,38 @@ export function mountRunRoutes(router: Router, ctx: GatewayContext): void {
       trigger: { source, ...(forge.principal ? { actorAccountId: forge.principal } : {}) },
       ...(issueKey ? { issueKey } : {}),
     });
-    // Post the result comment on completion with the user token (held in memory only).
+    // NEEDS-AGENTS #9: the same post-run step as the agent paths — comment with an @mention of the reporter (else the
+    // actor) and In Review when the run completed — with the user token (held in memory only).
     if (issueKey && forge.userToken) {
       const token = forge.userToken;
+      const actor = forge.principal;
       ctx.background(
         runs.waitForRun(run.runId, ctx.config.jobTimeoutMs + 60_000).then(async (done) => {
           if (!done || !['completed', 'failed', 'canceled'].includes(done.status)) return;
-          const s = summaryFor(done);
+          const jira = ctx.jira(forge.apiBaseUrl, token);
+          let mentionAccountId = actor;
+          try {
+            const reporter = (await jira.getIssue(issueKey, ['reporter'])).fields.reporter as
+              { accountId?: unknown; accountType?: unknown } | null | undefined;
+            if (typeof reporter?.accountId === 'string' && reporter.accountType !== 'app')
+              mentionAccountId = reporter.accountId;
+          } catch (e) {
+            log.warn('api run reporter lookup failed', { runId: run.runId, issueKey, ...errFields(e) });
+          }
+          const s = summaryFor(done, mentionAccountId);
           if (!s.adf) return;
           try {
-            await ctx.jira(forge.apiBaseUrl, token).addComment(issueKey, s.adf);
+            await jira.addComment(issueKey, s.adf);
           } catch (e) {
             log.warn('api run comment failed', { runId: run.runId, issueKey, ...errFields(e) });
+            return;
+          }
+          if (done.status !== 'completed') return;
+          try {
+            const moved = await jira.transitionTo(issueKey, IN_REVIEW);
+            log.info('transition', { runId: run.runId, issueKey, to: IN_REVIEW, moved });
+          } catch (e) {
+            log.warn('api run transition failed', { runId: run.runId, issueKey, ...errFields(e) });
           }
         }),
       );
@@ -108,7 +140,22 @@ export function mountRunRoutes(router: Router, ctx: GatewayContext): void {
     const forge = forgeOf(res);
     const issueKey = typeof req.query.issueKey === 'string' && req.query.issueKey ? req.query.issueKey : undefined;
     const limit = Math.min(Math.max(Number(req.query.limit ?? 20) || 20, 1), 100);
-    const list = repos.runs.list(forge.tenantId, { ...(issueKey ? { issueKey } : {}), limit });
+    // P2 #14: ?kind=test,lookback,monitor keeps hourly radar sweeps from crowding out the Hub's recent runs.
+    const KINDS: RunKind[] = ['test', 'monitor', 'radar', 'lookback'];
+    const kinds =
+      typeof req.query.kind === 'string'
+        ? req.query.kind
+            .split(',')
+            .map((k) => k.trim())
+            .filter((k): k is RunKind => (KINDS as string[]).includes(k))
+        : [];
+    if (typeof req.query.kind === 'string' && !kinds.length)
+      return res.status(400).json(err('BAD_REQUEST', `kind must be one or more of ${KINDS.join(', ')}`));
+    const list = repos.runs.list(forge.tenantId, {
+      ...(issueKey ? { issueKey } : {}),
+      ...(kinds.length ? { kinds } : {}),
+      limit,
+    });
     return res.json({ runs: list.map(withoutExceptions), disclaimer: NOT_LEGAL_ADVICE });
   });
 }

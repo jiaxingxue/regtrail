@@ -14,7 +14,7 @@
 2. Open the same link again and install on **Confluence** on the same site. Confluence is used for procedure pages in the Context Pack; without it RegTrail falls back to regulation citation links.
 3. Approve the requested permissions.
 
-**Expected:** "RegTrail Hub" appears under **Apps** in Jira, and "RegTrail Admin" under **Jira settings → Apps**.
+**Expected:** "RegTrail Hub" appears under **Apps** in Jira, and "RegTrail Admin" under **Jira settings ⚙ → Marketplace apps**.
 
 ## Step 2: Create the spaces (1 min)
 
@@ -25,7 +25,7 @@
 
 ## Step 3: Load the demo scenario (1 min)
 
-1. Go to **Jira settings → Apps → RegTrail Admin**.
+1. Go to **Jira settings ⚙ → Marketplace apps → RegTrail Admin**.
 2. Check the yellow notice at the top: "Not legal advice: validate rule packs with your compliance team."
 3. Click **Load demo scenario**.
 
@@ -49,9 +49,11 @@ Jira assigns its own keys (RT-1, RT-2, …). This guide uses the demo names ISS-
 **Expected (within about 30 seconds):**
 - Assignee shows "RegTrail Test Runner with *you*".
 - The **Agent sessions** panel shows the session working, then complete. This reply is marked "Only visible to you", so RegTrail also posts the result publicly.
-- A public comment from **RegTrail** that @mentions you: rows tested, RE2 pass rate (about **93%** for Kestrel in November, below the 98% threshold, so **FAIL**), the citation 12 CFR 1005.11(c) linked to eCFR, up to 5 tokenized exception refs (`KST-…`), run ID, rule-pack version `regE-1005.11@v1`, result hash, runner and attestation label `demo`, and the "Not legal advice" footer.
+- A public comment that @mentions the work item's reporter (you, if you created it): rows tested, RE2 pass rate (about **93%** for Kestrel in November, below the 98% threshold, so **FAIL**), the citation 12 CFR 1005.11(c) linked to eCFR, up to 5 tokenized exception refs (`KST-…`), run ID, rule-pack version `regE-1005.11@v1.1`, result hash, runner and attestation label `demo`, and the "Not legal advice" footer.
 - The work item moves to **In Review**.
 - No names, card numbers or account numbers anywhere.
+
+Comments added through the Jira API appear after a page refresh.
 
 ## Step 5: @mention without a partner: the agent asks (1 min)
 
@@ -60,9 +62,11 @@ Jira assigns its own keys (RT-1, RT-2, …). This guide uses the demo names ISS-
 
 **Expected:** the agent pauses (input required) and asks "Which partner? Kestrel / Pinecone / Larkspur / All", with those options. No run is created yet.
 
-3. Reply **Kestrel** in the agent session.
+3. Reply **Kestrel** in the agent session, using the **paper-plane** button in its reply box ("Refine in Chat" opens Rovo Chat instead).
 
-**Expected:** the agent continues and posts the result for RE2 · Kestrel Card · since Dec 1, in the session and as a public comment.
+**Expected:** the agent continues and posts the result for RE2 · Kestrel Card · since Dec 1, in the session and as a public comment with the same @mention, and the work item moves to **In Review**, exactly as in step 4.
+
+If both the partner and the period are missing (for example `@RegTrail Test Runner test RE2`), the agent asks for both in one question: "Which partner and period? …". Reply with both, for example `Kestrel last month`.
 
 If your reply box doesn't appear in the session, comment `@RegTrail Test Runner test RE2 for Kestrel since Dec 1` instead; the result is the same.
 
@@ -74,30 +78,30 @@ If your reply box doesn't appear in the session, comment `@RegTrail Test Runner 
 
 2. Reply **Since 2022-09-01 (4-year lookback)**.
 
-**Expected:** a lookback result for RE2 at Kestrel: affected cases by year with totals and tokenized refs. The synthetic data plants 41 late provisional credits ($18,240) around the Sep–Nov 2026 holidays, including Thanksgiving, and the same failure around the 2025 holidays that led to MRA-3; both show up in the yearly breakdown (exact totals can be higher because the history also contains ordinary late cases).
+**Expected:** a lookback result for RE2 at Kestrel that leads with the remediation scope, for example "RegTrail lookback (remediation scope): N affected cases · $… · 2022-09-01 to <today>", then affected cases by year and tokenized refs. A lookback has no PASS/FAIL against the KRI threshold; pass rates are shown as context only. The comment @mentions the reporter and ISS-7 moves to **In Review**. The synthetic data plants 41 late provisional credits ($18,240) around the Sep–Nov 2026 holidays, including Thanksgiving, and the same failure around the 2025 holidays that led to MRA-3; both show up in the yearly breakdown (exact totals can be higher because the history also contains ordinary late cases).
 
 ## Step 7: Context Pack and a decision on ISS-7 (1.5 min)
 
-1. On ISS-7, open the **RegTrail** issue panel.
+1. On ISS-7, click the **Apps** (hexagon) button under the work item title and choose **RegTrail** to open the issue panel.
 
 **Expected:**
 - **Context Pack:** rule RE2 with its eCFR link; the procedure link to the Confluence page "Reg E Dispute Procedure" with its last-updated date; owners; Kestrel Card with its risk tier and KRIs; a **Repeat finding** lozenge pointing to the open **MRA-3** (same rule, same root cause `HOLIDAY-CALC`); prior runs; the decision log; a "Recommended: …" box.
-- **Latest run for this item:** the lookback from step 6 (summary, rules table, tokenized refs, result hash).
+- **Latest run for this item:** the lookback from step 6: "Lookback (remediation scope): …", affected cases by year, the rules table (pass rate as context), exceptions sorted by due date, result hash.
 
-2. Click **Set severity**, choose **high**, type a rationale (for example `Repeat of MRA-3`) and click **Record**.
+2. Under **Record a decision**, click **Set severity: High**, type a rationale (for example `Repeat of MRA-3`) and click **Record decision**.
 
-**Expected:** a green "Decision recorded … (ledger …)" message; the decision log updates; a "Decision recorded" comment appears on ISS-7. The record button stays disabled until you type a rationale, and "Accept risk" also requires an expiry date.
+**Expected:** a green "Recorded: Set severity: High (ledger …)" message; **Current** above the buttons shows "severity High · <you> · <time>"; the decision log (with a **Who** column) updates; a "Decision recorded" comment appears on ISS-7. The record button stays disabled until you type a rationale, and **Accept risk** also requires an expiry date. The other buttons are **Escalate to Committee**, **Escalate to CCO** and **Approve lookback scope**.
 
 ## Step 8: RegTrail Hub (1 min)
 
 Go to **Apps → RegTrail Hub**.
 
 **Expected:**
-- A **Synthetic demo data** lozenge next to the title.
-- **Partner KRIs:** Kestrel RE2 (provisional credit timeliness) in November about **93.1% vs. the 98% threshold → Breach**, with its risk tier; Pinecone with a **trend alert** (RE2 drops from about 99% in October to about 90% in November).
-- **Trend (monthly pass rate):** chart plus the same data as a table.
-- **Deadline Radar:** counts by partner and rule of open cases due within 2 business days with the required action missing, and their tokenized refs with due dates. This is the "prevention" view: these cases are not late yet.
-- **Recent runs** (status, run ID, short result hash, attestation) and "Data as of … · monitor run R-…".
+- A **Synthetic demo data** lozenge at the top.
+- **Partner KRIs:** one risk tier per partner with its basis (for example "RE2 93.1% vs 98.0%"); a **Trend alert** callout for Pinecone (RE2 drops from about 99% in October to about 90% in November); then the KRI table: Kestrel RE2 (provisional credit timeliness) in November about **93.1% vs. the 98% threshold → Breach**.
+- **Trend (monthly pass rate):** complete months only (the current month is left out until it closes), chart plus the same data as a table with the case count (n) per month. Months with fewer than 10 cases are listed but not charted.
+- **Deadline Radar:** counts by partner and rule of open cases due within 2 business days with the required action missing, and their tokenized refs with due dates ("due today" for 0). The as-of date is the bank's local date. This is the "prevention" view: these cases are not late yet.
+- **Recent runs** (tests, lookbacks and monitor runs: status, run ID, short result hash, attestation), the latest radar sweeps in a separate small list, and "Data as of … · monitor run R-…".
 
 Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Run**. **Expected:** "Run R-… queued"; after **Refresh** it appears in Recent runs.
 
@@ -119,7 +123,7 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 2. In space RT, create a Task with the summary `Test RE2 provisional credit for Kestrel since Dec 1`.
 3. Assign it to **RegTrail Assistant**.
 
-**Expected:** the agent session asks you to **Confirm** the action "Run compliance test" (work item key + the summary as the request). After **Confirm**, the session replies with the run ID, and within about a minute a public **RegTrail** comment with the result appears on the work item.
+**Expected:** the agent session asks you to **Confirm** the action "Run compliance test" (work item key + the summary as the request). After **Confirm**, the session replies with the run ID, and within about a minute a public comment with the result appears on the work item. It @mentions the reporter and moves the work item to **In Review**, the same post-run step as the Test Runner.
 
 Both agents are now assignable: the remote **RegTrail Test Runner** (A2A) and the built-in **RegTrail Assistant** (Rovo actions).
 

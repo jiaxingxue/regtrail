@@ -73,16 +73,16 @@ Open Rovo Chat and pick **RegTrail Assistant** in the agent switcher.
 ## 3. RegTrail Hub (Apps, then RegTrail Hub)
 
 1. **Expected:** the page shows a spinner first. Then you see:
-   - the Partner KRIs table (Breach/OK lozenges and a risk-tier lozenge per partner);
-   - a "Trend (monthly pass rate)" chart and the same data in a table below it (the table must always appear);
-   - the Deadline Radar counts and items (tokenized refs only);
-   - Recent runs (status, run ID, short result hash, attestation);
+   - a risk-tier table with one tier per partner and its basis, a "Trend alert" callout for each trend-alerted KRI, then the Partner KRIs table (Breach/OK lozenges, no per-row tier);
+   - a "Trend (monthly pass rate)" chart and the same data in a table below it (the table must always appear), complete months only (no current month), each cell with its case count `(n=…)`; months with n < 10 are marked "low volume, not charted";
+   - the Deadline Radar counts and items (tokenized refs only), as of the bank-local date, with "due today" for 0 days left;
+   - Recent runs (tests, lookbacks, monitor runs) and a separate "Latest radar sweeps" list;
    - "Data as of … · monitor run R-…".
-2. **Expected:** a **Synthetic demo data** lozenge next to the title while the embedded demo runner is active.
+2. **Expected:** a **Synthetic demo data** lozenge at the top while the embedded demo runner is active, and no second "RegTrail Hub" heading inside the page.
 3. Type `test RE2 for Kestrel since Dec 1` in Run now and click Run.
    - **Expected:** a green "Run R-… queued" message.
    - After you click **Refresh**, the run appears in Recent runs.
-4. Type `test RE2 since Dec 1` (no partner) in Run now.
+4. Type `test RE2 since Dec 1` (no partner) in Run now. (`test RE2` with neither partner nor period asks for both in one question.)
    - **Expected:** a blue box with the question and one button per option.
    - Click **Kestrel**. **Expected:** the run is queued.
 5. Stop the gateway and click **Refresh**.
@@ -94,7 +94,7 @@ Open Rovo Chat and pick **RegTrail Assistant** in the agent switcher.
 
 ## 4. Issue panel on ISS-7
 
-Open ISS-7 ("Late provisional credit – Kestrel") and open the **RegTrail** panel.
+Open ISS-7 ("Late provisional credit – Kestrel"), click the **Apps** (hexagon) button under the title and choose **RegTrail**.
 
 1. **Expected:**
    - Context Pack: the rule RE2 with an eCFR link, and the procedure link (Confluence "Reg E Dispute Procedure" with its last-updated date, or "Regulation citation" if Confluence isn't set up);
@@ -102,19 +102,20 @@ Open ISS-7 ("Late provisional credit – Kestrel") and open the **RegTrail** pan
    - Kestrel Card with its risk-tier lozenge and KRIs;
    - a Repeat finding lozenge (MRA-3) and the open MRA-3 link;
    - prior runs, the decision log and a "Recommended: …" box.
-2. **Expected (Latest run for this item):** the summary text, a rules table, exception refs and the result hash. Or the text "No runs for this work item yet".
-3. Click Set severity, then **high**. Leave the rationale empty.
+2. **Expected (Latest run for this item):** one headline line (no flattened bullet text), a rules table, exceptions sorted by due date (Due, Case ref, Rule, Amount, Reason) and the result hash. For a lookback: "Lookback (remediation scope): N affected cases · $… · from to", a by-year table and "Pass rates below are context only". Or the text "No runs for this work item yet".
+3. **Expected:** above the buttons, **Current** shows the latest decision per type (for example "severity High · <user> · <time>"), or "Current: no decisions recorded yet". Buttons read as actions: Set severity: Low/Medium/High/Critical, Escalate to Committee, Escalate to CCO, Accept risk, Approve lookback scope.
+4. Click **Set severity: High**. Leave the rationale empty.
    - **Expected:** the Record button is disabled and a "rationale is required" message shows.
-   - Type a rationale and click Record. **Expected:** a green "Decision recorded … (ledger …)" message, the decision log refreshes, and a comment appears on ISS-7.
-4. Click Accept risk, then **accepted**, and type a rationale without an expiry date.
+   - Type a rationale and click Record decision. **Expected:** a green "Recorded: Set severity: High (ledger …)" message, Current and the decision log (with a Who column) refresh, and a comment appears on ISS-7.
+5. Click **Accept risk** and type a rationale without an expiry date.
    - **Expected:** the button stays disabled with an expiry message.
-   - Pick a date in the future and click Record. **Expected:** the decision is recorded with that expiry date.
-5. Click Escalate, then **committee**, and Approve lookback scope, then **approved**.
-   - **Expected:** both are recorded the same way.
+   - Pick a date in the future and click Record decision. **Expected:** the decision is recorded with that expiry date.
+6. Click **Escalate to Committee**, then **Approve lookback scope**.
+   - **Expected:** both are recorded the same way, and Current lists them.
 
-## 5. Admin page (Jira settings, then Apps, then RegTrail Admin)
+## 5. Admin page (Jira settings ⚙, then Marketplace apps, then RegTrail Admin)
 
-1. **Expected:** a yellow "Not legal advice: validate rule packs with your compliance team." notice is visible at the top.
+1. **Expected:** no second "RegTrail Admin" heading inside the page; a yellow "Not legal advice: validate rule packs with your compliance team." notice is visible at the top.
 2. Click **Load demo scenario**.
    - **Expected:** a green message and a table listing the created or existing items (Test Requests, ISS-7, MRA-3, procedure reference, 3 Confluence pages), plus the monitor run and radar sweep IDs.
    - Click it a second time. **Expected:** everything shows as `existing`.

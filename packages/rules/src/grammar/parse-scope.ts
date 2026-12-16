@@ -242,6 +242,17 @@ export function parseScope(text: string, ctx: ScopeContext): ScopeParseResult {
 
   if (partners.length === 0) {
     const names = ctx.partners.map(shortName);
+    // NEEDS-AGENTS P2 #6: when the period is missing too, ask for both in one question (never guess either).
+    if (!period && kind === 'test' && rulePackId) {
+      const periodHint = PERIOD_OPTIONS.join(' / ');
+      return {
+        kind: 'ambiguous',
+        partial,
+        missing: 'partner',
+        question: `Which partner and period? Partner: ${[...names, 'All'].join(' / ')}. Period: ${periodHint}. Reply with both, e.g. "${names[0] ?? 'All partners'} last month".`,
+        options: [...names, 'All partners'].map((n) => `${n} · Last month`),
+      };
+    }
     return {
       kind: 'ambiguous',
       partial,

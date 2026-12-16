@@ -170,6 +170,8 @@ export interface TaskInput {
   route?: 'test' | 'lookback' | 'mention' | 'chat' | 'other';
   /** Canonical scope echo from the grammar (set once the scope parsed ok). */
   normalized?: string;
+  /** Work item reporter (Atlassian account ID), the preferred @mention target for result comments. */
+  reporterAccountId?: string;
 }
 
 export interface PendingQuestion {

@@ -94,8 +94,8 @@ describe('INPUT_REQUIRED round trip', () => {
     const run = tg.gw.repos.runs.get(tg.gw.repos.tasks.get(taskId)!.runId!)!;
     expect(run.scope.partners).toEqual(['kestrel']);
     expect(run.trigger.source).toBe('agent-mention');
-    // A mention is not a test-request assignment: no transition.
-    expect(tg.fetch.calls.some((c) => c.method === 'POST' && c.url.endsWith('/transitions'))).toBe(false);
+    // NEEDS-AGENTS #9: after input-required the post-run step matches single-turn assignments (comment + In Review).
+    expect(tg.fetch.calls.some((c) => c.url.includes('/transitions'))).toBe(true);
 
     // Re-delivery of a completed task's id is a new task (never re-posts the old comment).
     const again = await rpc(tg, http.url, replyBody('Kestrel', { taskId }));

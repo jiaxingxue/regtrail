@@ -13,7 +13,7 @@ import { HttpJobSource, register, startRunner } from '@regtrail/runner';
 import { createDemoConnector, PLANTED_FAILURES } from '@regtrail/runner/demo';
 import { flattenAdf } from '../fixtures/fake-atlassian.js';
 import { createClock, rpc, sendMessageBody, tmpDataDir, USER_TOKEN } from '../helpers/harness.js';
-import { createApiEnv, normalizePack, PRINCIPAL, seedDemoJira, triggerClaims, type ApiEnv } from '../api/helpers.js';
+import { createApiEnv, normalizePack, seedDemoJira, triggerClaims, type ApiEnv } from '../api/helpers.js';
 
 const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/context-pack-iss7.json');
 
@@ -66,7 +66,8 @@ describe('integration (real rules + runner + demo data)', () => {
     expect(comments).toHaveLength(1);
     expect(comments[0]!.auth).toBe(`Bearer ${USER_TOKEN}`);
     const adf = comments[0]!.body.body;
-    expect(adf.content[0].content[0]).toEqual({ type: 'mention', attrs: { id: PRINCIPAL } });
+    // The reporter (the person who asked) is mentioned; the comment itself is authored with the actor's token.
+    expect(adf.content[0].content[0]).toEqual({ type: 'mention', attrs: { id: '712020:reporter-0001' } });
     expect(JSON.stringify(adf)).toContain('https://www.ecfr.gov/');
     expect(env.fa.issues.get(keys['TR-1']!)!.fields.status.name).toBe('In Review');
     const pushes = env.fa.pushes().map((p) => p.body.statusUpdate.status.state);
@@ -128,8 +129,8 @@ describe('integration (real rules + runner + demo data)', () => {
     expect(text).toMatch(/Lookback 2022-09-01 to 2026-12-15 \(RE2\): \d+ affected cases, \$[\d,]+\.\d\d/);
     const run = env.tg.gw.repos.runs.get(env.tg.gw.repos.tasks.get(taskId)!.runId!)!;
     expect(run.result!.lookback!.affectedCases).toBeGreaterThan(41);
-    // Lookback items are not transitioned (only test requests are).
-    expect(env.fa.issues.get(iss)!.fields.status.name).toBe('To Do');
+    // NEEDS-AGENTS #9: lookbacks get the same post-run step (comment + mention + In Review).
+    expect(env.fa.issues.get(iss)!.fields.status.name).toBe('In Review');
 
     // Period given up front: Sep–Nov 2026.
     const s2 = await rpc(env.tg, env.url, assignment(iss, 'Late provisional credit – Kestrel'));

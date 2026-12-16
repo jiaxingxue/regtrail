@@ -176,6 +176,14 @@ export function createAgent(deps: AgentDeps): Agent {
     return (ruleId: RuleId) => settings.thresholds?.[ruleId] ?? rules.getRule(ruleId)?.defaultThreshold;
   }
 
+  /**
+   * Who a result comment @mentions: the work item's reporter (the person who asked) when known and not the actor,
+   * because the comment is authored with the actor's own token and Jira does not notify self-mentions; else the actor.
+   */
+  function mentionTarget(row: TaskRow): string | undefined {
+    return row.input.reporterAccountId ?? row.userAccountId ?? undefined;
+  }
+
   /** Public comment + optional transition, idempotent via tasks.comment_posted. */
   async function postComment(row: TaskRow, rendered: Rendered, opts: { transition: boolean }) {
     const s = secrets.get(row.taskId);
@@ -230,7 +238,7 @@ export function createAgent(deps: AgentDeps): Agent {
   }
 
   async function finishRun(row: TaskRow, run: RunRecord | undefined) {
-    const mentionAccountId = row.userAccountId ?? undefined;
+    const mentionAccountId = mentionTarget(row);
     if (run && run.status === 'completed' && run.result) {
       const rendered = renderRunReply({
         run,
@@ -248,7 +256,9 @@ export function createAgent(deps: AgentDeps): Agent {
           rulePackVersion: run.result.rulePackVersion,
           calendarVersion: run.result.calendarVersion,
         },
-        { transition: row.input.route === 'test' },
+        // NEEDS-AGENTS #9: the same post-run step on every path (assignment, mention, after input-required):
+        // comment + @mention + In Review whenever a run completed on a work item.
+        { transition: true },
       );
       return;
     }
@@ -295,6 +305,10 @@ export function createAgent(deps: AgentDeps): Agent {
           try {
             const issue = await deps.jira(s.apiBaseUrl, token).getIssue(row.issueKey);
             row.input.labels = issue.fields.labels ?? [];
+            const reporter =
+              (issue.fields.reporter as { accountId?: unknown; accountType?: unknown } | undefined) ?? {};
+            if (typeof reporter.accountId === 'string' && reporter.accountType !== 'app')
+              row.input.reporterAccountId = reporter.accountId;
             const desc = issue.fields.description == null ? '' : adfToText(issue.fields.description).trim();
             const summary = issue.fields.summary ?? '';
             if (summary || desc) row.input.issueText = [summary, desc].filter(Boolean).join('\n');
@@ -337,7 +351,7 @@ export function createAgent(deps: AgentDeps): Agent {
         const rendered = renderHelp({
           reason: parsed.reason,
           examples: parsed.examples,
-          ...(row.userAccountId ? { mentionAccountId: row.userAccountId } : {}),
+          ...(mentionTarget(row) ? { mentionAccountId: mentionTarget(row) } : {}),
         });
         await complete(row, rendered, { status: 'unrecognized', examples: parsed.examples }, { transition: false });
         return;

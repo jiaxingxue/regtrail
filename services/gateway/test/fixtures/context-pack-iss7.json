@@ -3,7 +3,7 @@
   "item": {
     "key": "RT-4",
     "summary": "Late provisional credit – Kestrel",
-    "status": "To Do",
+    "status": "In Review",
     "labels": ["regtrail-issue"],
     "url": "https://ridgeline-demo.atlassian.net/browse/RT-4",
     "kind": "issue"

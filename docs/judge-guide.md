@@ -148,6 +148,8 @@ The RegTrail Assistant uses this skill automatically: it is attached to the agen
 | RegTrail Assistant isn't offered in Assignee | Turn on **Studio → Agents → RegTrail Assistant → Surfaces → Work items** (step 10). |
 | Agent session reply is visible but no public comment | The session reply is private ("Only visible to you"); the comment follows within about a minute. If the gateway restarted mid-run, the result is still in the Hub and the issue panel. |
 | Procedure shows "Regulation citation" instead of a Confluence page | The app isn't installed on Confluence, or there is no Confluence space with key RT. Fix it and click **Load demo scenario** again. |
+| Typed reply to the agent seems lost, or the agent asks again | Send replies with the ➤ (paper-plane) button in the session box, or press Enter. **Refine in Chat** opens Rovo Chat and starts over from the mention without sending your text. |
+| A comment or the session card's final state is missing | Refresh the work item: comments added through the Jira API, and some card states, only appear after a page refresh. |
 | Rovo Chat doesn't call RegTrail actions | Pick **RegTrail Assistant** in the agent switcher; the default Rovo agent doesn't see app actions. |
 
 Not legal advice: validate rule packs with your compliance team.

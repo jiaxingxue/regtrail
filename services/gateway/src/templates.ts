@@ -176,7 +176,7 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   if (c.radar) {
     const within = run.scope.withinBusinessDays ?? 2;
     const title = `Deadline Radar: ${c.radar.length} open case${c.radar.length === 1 ? '' : 's'} due within ${within} business day${within === 1 ? '' : 's'}`;
-    lines.push(title);
+    lines.push('', title);
     adf.push(p(strong(title)));
     const items: AdfNode[][] = [];
     for (const it of c.radar.slice(0, maxEx)) {
@@ -190,19 +190,20 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   if (c.lookback) {
     const lbx = c.lookback;
     const s = `Lookback ${lbx.period.from} to ${lbx.period.to} (${lbx.ruleIds.join(', ')}): ${lbx.affectedCases} affected cases, ${fmtCents(lbx.affectedAmountCents)}; affected refs hash ${shortHash(lbx.affectedRefsHash)}`;
-    lines.push(s);
+    // #35: blank lines so Markdown (agent session card) doesn't fold these into the last exception bullet.
+    lines.push('', s);
     adf.push(p(strong('Lookback: '), text(s.replace(/^Lookback /, ''))));
     const years = byYearTotals(lbx.byYear);
     if (years.length) {
       const y = `By year: ${years.map((x) => `${x.year} ${x.cases} (${fmtCents(x.amountCents)})`).join(' · ')}`;
-      lines.push(y);
+      lines.push('', y);
       adf.push(p(text(y)));
     }
   }
 
   if (c.sample) {
     const s = `Sample: ${c.sample.size} of ${c.sample.populationSize} (seed ${c.sample.seed}), re-performable`;
-    lines.push(s);
+    lines.push('', s);
     adf.push(p(text(s)));
   }
 

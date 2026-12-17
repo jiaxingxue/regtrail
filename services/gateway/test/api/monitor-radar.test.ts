@@ -114,6 +114,7 @@ describe('monitor + KRIs', () => {
     const r = await env.call('GET', '/kris');
     expect(r.status).toBe(200);
     expect(r.json.degraded).toBeUndefined();
+    expect(r.json.tierNote).toBeUndefined();
     const byId = Object.fromEntries(r.json.partners.map((p: any) => [p.partnerId, p]));
     expect(byId.kestrel.riskTier).toBe('high');
     expect(byId.kestrel.riskBasis).toContain('breached RE2 has open MRA RT-913 (due 2027-01-31)');
@@ -143,6 +144,7 @@ describe('monitor + KRIs', () => {
       const down = await env.call('GET', '/kris');
       expect(down.json.partners.find((p: any) => p.partnerId === 'kestrel').riskTier).toBe('high');
       expect(down.json.degraded.reason).toMatch(/open MRAs/);
+      expect(down.json.tierNote).toMatch(/^Open MRAs could not be read from Jira; using those last read at /);
     } finally {
       delete env.fa.fail.jira;
     }
@@ -276,4 +278,16 @@ describe('radar sweep + GET /api/radar', () => {
     expect(env.tg.gw.repos.jiraItems.get(tenantId, 'radar:kestrel:2026-12-16')).toBeDefined();
     env.clock.set('2026-12-15T15:00:00.000Z');
   }, 90_000);
+});
+
+describe('open-MRA lookup note (PR 14 review)', () => {
+  it('no cache: tiers may be understated; with cache: last read time; ok: no note', async () => {
+    const { mraLookupNote } = await import('../../src/api/open-mras.js');
+    const degraded = { reason: 'Jira unavailable for open MRAs: 503', since: '2026-12-17T02:00:00.000Z' };
+    expect(mraLookupNote({ items: [], degraded, lastKnownAt: null })).toMatch(/risk tiers may be understated/);
+    expect(mraLookupNote({ items: [], degraded, lastKnownAt: '2026-12-17T01:58:30.000Z' })).toBe(
+      'Open MRAs could not be read from Jira; using those last read at 2026-12-17 01:58 UTC.',
+    );
+    expect(mraLookupNote({ items: [], lastKnownAt: '2026-12-17T01:58:30.000Z' })).toBeNull();
+  });
 });

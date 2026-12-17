@@ -258,6 +258,25 @@ describe('other actions', () => {
       'Pinecone Wallet escalation: Yes, escalate (consumer impact on RE2) and scope a lookback.',
     );
     expect(JSON.stringify(r)).not.toContain('9.15');
+    expect(r.tierNote).toBeUndefined();
+  });
+
+  it('get-partner-kris: repeats the tier note when open MRAs could not be read', async () => {
+    const note = 'Open MRAs could not be read from Jira: risk tiers may be understated.';
+    invokeRemote.mockResolvedValue(
+      response(200, {
+        asOf: '2026-12-15T06:00:00.000Z',
+        lastRunId: 'R-MON1',
+        partners: [
+          { partnerId: 'kestrel', name: 'Kestrel Card', riskTier: 'elevated', kris: contextPack().partner!.kris },
+        ],
+        tierNote: note,
+        disclaimer: NOT_LEGAL_ADVICE,
+      }),
+    );
+    const r = await h.getPartnerKris({});
+    expect(r.tierNote).toBe(note);
+    expect(r.message).toContain(note);
   });
 
   it('get-partner-kris: all three partners with escalation stay under the size budget', async () => {

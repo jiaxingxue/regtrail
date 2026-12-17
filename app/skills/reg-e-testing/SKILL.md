@@ -69,9 +69,11 @@ RegTrail checks these conditions, in this order:
 - a **repeat finding** (same rule and root cause as a linked or prior MRA);
 - a KRI breach that puts the partner in the `high` or `critical` risk tier;
 - an **open MRA** on a breached rule;
-- **consumer-impacting failures**: an RE2 or RE5 KRI breach (these failures carry consumer amounts), which also calls for a lookback.
+- **consumer-impacting failures**: an RE2 or RE5 KRI breach (these failures carry consumer amounts), which also calls for a lookback. A trend alert alone, or a breach of another rule, is not consumer impact.
 
-Risk tier (returned with its `riskBasis`): `critical` when a breached rule has an open MRA past its commitment date; `high` when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; `elevated` on any breach or trend alert; otherwise `normal`. When `riskWatch` is present (for example "Becomes critical if RT-13 isn't remediated by 2027-01-31"), quote it.
+Risk tier (returned with its `riskBasis`): `critical` when a breached rule has an open MRA past its commitment date; `high` when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; `elevated` on any breach or trend alert; otherwise `normal`. When `riskWatch` is present (for example "Becomes critical if RT-13 isn't remediated by 2027-01-31"), quote it. When `tierNote` is present (open MRAs could not be read from Jira), repeat it: the tiers may be understated.
+
+Open MRAs are Jira work items in the RegTrail space with the label `regtrail-mra` and a status that is not Done. RegTrail reads the partner and rule from the summary or description (for example "Kestrel", "rule RE2") and the commitment date from the Jira due date, or else from "Commitment due YYYY-MM-DD" in the description.
 
 Quote every figure as returned (pass rates, thresholds, month-over-month changes such as "-9.2 pts"); never compute or round figures yourself.
 

@@ -114,7 +114,7 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 1. Open **Rovo Chat** and pick **RegTrail Assistant** in the agent switcher ("Rovo ⌄"). The default Rovo agent doesn't see app actions.
 2. Try:
    - `Which partners breached a KRI this month?` → one line per partner with the risk tier, breached rules, values vs. thresholds and the as-of time.
-   - `How is Pinecone doing on Reg E, and should we escalate?` → RE2 89.8% vs 98.0%, "-9.2 pts month over month" (the Hub's figure), then **"Yes, escalate (consumer impact on RE2) and scope a lookback."** with the condition met and "Update <Pinecone breach item>" rather than opening a new issue.
+   - `How is Pinecone doing on Reg E, and should we escalate?` → RE2 89.8% vs 98.0%, "-9.2 pts month over month" (the Hub's figure), then **"Yes, escalate (consumer impact on RE2) and scope a lookback."** with the condition met and "Update <Pinecone breach item>" rather than opening a new issue. Consumer impact counts only when RE2 or RE5 is **breached** (below threshold); a trend alert alone, or a breach of another rule, does not escalate on that ground.
    - `What is due on the Deadline Radar?` → counts by partner and rule, tokenized refs and due dates.
    - `Explain RE3` → title, summary, citation 12 CFR 1005.11(c)(2)(ii) with its eCFR link, rule-pack version.
    - `Show the context pack for <ISS-7 key>` → rule, procedure, risk tier (high, with the critical watch line), repeat finding (MRA-3), escalation answer and conditions, recommended next step.

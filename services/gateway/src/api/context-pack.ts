@@ -247,6 +247,11 @@ export async function buildContextPack(
       riskWatch: assessment.watch,
     };
     if (assessment.watch) alerts.push(assessment.watch);
+    // MRAs come from the Jira search above: without it, the tier may miss an open MRA.
+    if (degraded)
+      alerts.push(
+        'Open MRAs could not be read from Jira: the risk tier may be understated (an open MRA on a breached rule raises a partner to high, or critical when overdue).',
+      );
     for (const k of kris) {
       if (k.trendAlert && k.momChangePts !== null)
         alerts.push(

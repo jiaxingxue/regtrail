@@ -61,6 +61,16 @@ export interface OpenMrasResult {
   items: OpenMra[];
   /** Set when Jira could not be read: items are then the last known MRAs (possibly none). */
   degraded?: Degraded;
+  /** When the items were read from Jira (now, or the last good read when degraded); null if never. */
+  lastKnownAt: string | null;
+}
+
+/** Chris's review of PR 14: say so when open MRAs are unknown, since a missing MRA can only lower a tier. */
+export function mraLookupNote(r: OpenMrasResult): string | null {
+  if (!r.degraded) return null;
+  return r.lastKnownAt
+    ? `Open MRAs could not be read from Jira; using those last read at ${r.lastKnownAt.slice(0, 16).replace('T', ' ')} UTC.`
+    : 'Open MRAs could not be read from Jira: risk tiers may be understated (an open MRA on a breached rule raises a partner to high, or critical when overdue).';
 }
 
 export async function openMras(
@@ -74,6 +84,7 @@ export async function openMras(
   const fallback = (reason: string): OpenMrasResult => ({
     items: last?.items ?? [],
     degraded: { reason, since: last?.at ?? ctx.now().toISOString() },
+    lastKnownAt: last?.at ?? null,
   });
   if (!token) return fallback('no Jira token: open MRAs not read');
   const settings = ctx.repos.tenants.getSettings(forge.tenantId);
@@ -89,8 +100,9 @@ export async function openMras(
     });
     const r = await Promise.race([search, timeout]);
     const items = r.issues.map(openMraFromIssue);
-    byTenant.set(forge.tenantId, { at: ctx.now().toISOString(), items });
-    return { items };
+    const at = ctx.now().toISOString();
+    byTenant.set(forge.tenantId, { at, items });
+    return { items, lastKnownAt: at };
   } catch (e) {
     logRemoteFailure(ctx, 'open MRA search', e, { tenantId: forge.tenantId });
     return fallback(`Jira unavailable for open MRAs: ${safeMessage(e)}`);

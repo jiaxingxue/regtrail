@@ -24,6 +24,7 @@ import type { JiraClientFactory } from '../jira/client.js';
 import { adfToText } from '../jira/adf.js';
 import { errFields, type Logger } from '../log.js';
 import type { RunService } from '../runs/service.js';
+import { approvedLookbackScope } from '../runs/approved-scope.js';
 import { renderHelp, renderQuestion, renderRunFailure, renderRunReply, type Rendered } from '../templates.js';
 import { extractInvocation } from './extract.js';
 import { sendPush } from './push.js';
@@ -33,6 +34,11 @@ export interface TaskSecrets {
   systemToken?: string;
   apiBaseUrl: string;
   pushUrl?: string;
+  /**
+   * Every push URL Jira gave for this task, oldest first (NEEDS-AGENTS #30): the work item's session card listens
+   * on the first SendMessage's URL; a reply from Rovo Chat can bring another. The final state goes to all of them.
+   */
+  pushUrls?: string[];
 }
 
 export interface AgentDeps {
@@ -127,8 +133,14 @@ export function createAgent(deps: AgentDeps): Agent {
 
   async function push(row: TaskRow) {
     const s = secrets.get(row.taskId);
+    const urls = [...new Set([...(s?.pushUrls ?? []), s?.pushUrl ?? row.pushUrl ?? ''].filter(Boolean))];
+    if (!urls.length) urls.push('');
+    await Promise.all(urls.map((url) => pushTo(row, s, url)));
+  }
+
+  async function pushTo(row: TaskRow, s: TaskSecrets | undefined, url: string) {
     await sendPush({
-      url: s?.pushUrl ?? row.pushUrl ?? '',
+      url,
       token: s?.userToken,
       taskId: row.taskId,
       contextId: row.contextId,
@@ -232,16 +244,26 @@ export function createAgent(deps: AgentDeps): Agent {
       { artifactId: deps.ids.uuid(), name: 'regtrail-result', parts: [{ text: rendered.text }, { data }] },
     ];
     setState(row, 'TASK_STATE_COMPLETED', agentMessage(row, [{ text: rendered.text }]), artifacts);
-    await postComment(row, rendered, opts);
+    // NEEDS-AGENTS #30: the final state reaches Jira first; the comment and transition follow.
     await push(row);
+    await postComment(row, rendered, opts);
     secrets.delete(row.taskId);
   }
 
   async function finishRun(row: TaskRow, run: RunRecord | undefined) {
     const mentionAccountId = mentionTarget(row);
     if (run && run.status === 'completed' && run.result) {
+      const approved =
+        run.kind === 'lookback' && row.issueKey ? approvedLookbackScope(repos, row.tenantId, row.issueKey) : null;
+      const usesApproved =
+        approved && run.scope.period?.from === approved.period.from && run.scope.period?.to === approved.period.to;
       const rendered = renderRunReply({
         run,
+        ...(approved && usesApproved
+          ? {
+              note: `Under the approved lookback scope ${approved.period.from} to ${approved.period.to} (approved ${approved.decision.createdAt.slice(0, 16).replace('T', ' ')} UTC, based on run ${approved.linkedRunId}).`,
+            }
+          : {}),
         ...(row.input.normalized ? { normalized: row.input.normalized } : {}),
         thresholdFor: thresholdFor(row.tenantId),
         ...(mentionAccountId ? { mentionAccountId } : {}),
@@ -323,7 +345,12 @@ export function createAgent(deps: AgentDeps): Agent {
       row.input.route = route;
       const isAssignment = route === 'test' || route === 'lookback' || route === 'other';
       const base = isAssignment ? row.input.issueText || row.input.text : row.input.text || row.input.issueText || '';
-      const text = [base, ...(row.input.replies ?? [])].filter(Boolean).join('\n');
+      let text = [base, ...(row.input.replies ?? [])].filter(Boolean).join('\n');
+      // NEEDS-AGENTS #26: a lookback on a work item with an approved scope uses exactly that period (later wins
+      // in the grammar), so a re-run cannot drift from what was approved.
+      const approved =
+        route === 'lookback' && row.issueKey ? approvedLookbackScope(repos, row.tenantId, row.issueKey) : null;
+      if (approved) text += `\nfrom ${approved.period.from} to ${approved.period.to}`;
       const ctxLabels = [...new Set([...labels, ...(route === 'lookback' ? [LABELS.issue] : [])])];
       const settings = repos.tenants.getSettings(row.tenantId);
       const parsed = rules.parseScope(text, {
@@ -434,8 +461,10 @@ export function createAgent(deps: AgentDeps): Agent {
       const cont = findContinuation(forge, msg);
       if (cont) {
         cont.input.replies = [...(cont.input.replies ?? []), ext.requestText || ext.issueText].filter(Boolean);
+        const prev = secrets.get(cont.taskId);
+        const known = [...(prev?.pushUrls ?? []), prev?.pushUrl ?? cont.pushUrl ?? '', pushUrl ?? ''].filter(Boolean);
         if (pushUrl) cont.pushUrl = pushUrl;
-        secrets.set(cont.taskId, sec);
+        secrets.set(cont.taskId, { ...sec, pushUrls: [...new Set(known)] });
         setState(cont, 'TASK_STATE_WORKING', agentMessage(cont, [{ text: 'RegTrail is working on it…' }]));
         track(
           (async () => {

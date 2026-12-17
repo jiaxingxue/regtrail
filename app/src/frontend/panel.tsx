@@ -104,7 +104,8 @@ const DecisionPanel = ({
         <Text size="small">Current: no decisions recorded yet.</Text>
       )}
       {DECISION_CHOICES.map((c) => (
-        <ButtonGroup key={c.type}>
+        // P2 #24: wrap so "Set severity: Critical" is never cut off at the panel edge.
+        <Inline key={c.type} space="space.075" shouldWrap>
           {c.options.map((o) => (
             <Button
               key={o.value}
@@ -115,7 +116,7 @@ const DecisionPanel = ({
               {o.label}
             </Button>
           ))}
-        </ButtonGroup>
+        </Inline>
       ))}
       {form ? (
         <Stack space="space.100">

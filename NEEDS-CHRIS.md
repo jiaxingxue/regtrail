@@ -34,6 +34,35 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
+## Run 3 (Thu Dec 17, before the noon freeze): redeploy both, then re-check (PowerShell, one command per line)
+
+Findings 23–30 from NEEDS-AGENTS (Dec 16 17:00 PT) are on `main` (PR #13), with the 1.1.0 version bump. Redeploy **both** the gateway and the Forge app. There are no manifest changes, so no approvals or installs are needed.
+```powershell
+cd regtrail
+git pull
+fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
+curl.exe https://regtrail-gw-chris.fly.dev/healthz
+npm ci
+npm run build
+cd app
+forge deploy
+cd ..
+```
+`/healthz` should now report `"version":"1.1.0"`. Rebuild the laptop runner (`npm run build`) only if you use it again; it then reports 1.1.0 too.
+
+| # | What changed | Re-check |
+|---|---|---|
+| 30 | **Cause (most likely):** a reply typed in Rovo Chat arrives as a new SendMessage with Chat's own push URL. The gateway kept only the newest URL, so the final COMPLETED push went to Chat and never to the work item's session card, which stayed on its last live state until a refresh. On Dec 15 the reply came from the session box, with the same URL. **Fix:** every push URL Jira gives for a task is kept, and each state goes to all of them. The final state is now pushed **before** the comment and the In Review transition, which are slower Jira writes. This is not verified in Jira yet: the gateway logs only show push status codes. | RT-19 flow: `@RegTrail Test Runner test RE2`, reply in Chat `Kestrel last month`, then watch the work item card **without refreshing**. It should go to complete live. In `fly logs`, look for two "push callback … TASK_STATE_COMPLETED … 202" lines. |
+| 23 | Recommended box: "Scope approved <date time> UTC; the last lookback (R-…, <time>) ran before approval" with step "Re-run the lookback under the approved scope". Without a lookback: "Scope approved …; no lookback run yet". The "approved (approved)" duplicate is gone. | RT-12 panel |
+| 24 | Decision buttons wrap. | RT-12 panel, narrow window |
+| 25 | "Last monitor run …" | panel footer line |
+| 26 | A lookback on a work item uses exactly the period of the approved scope, taken from the run linked to the latest `lookback-scope: approved` decision. The panel links the latest run automatically. The reply says "Under the approved lookback scope … (approved …, based on run R-…)". This covers both the Test Runner and the Assistant `run-test`. If the latest scope decision isn't an approval or has no linked lookback run, nothing is forced. | Re-assign RT-12: the period ends 2026-12-15, not today |
+| 27 | Lookback headline shows the period once. | comment |
+| 28 | After a lookback under the approved scope, the step is "Escalate to Committee; plan remediation for N affected cases ($…)", or "Plan remediation …" once an escalation is recorded. | RT-12 panel after the re-run |
+| 29 | Questions are one line; the options are already in the question and in the data part. | any input-required |
+| Optional | Hub Recent runs and radar sweeps have a **Pack** column (Reg E / CFPB). | Hub |
+| Optional, your call | Risk tier "high" when a breached rule has an open MRA. I didn't change it: this is a domain-rule change to the tier definition, and it would need MRA data in the KRI view. Tell me if you want it before the freeze; it's about a 1-hour change with a `needs-domain-review` label. | — |
+
 ## Run 2 (Wed Dec 16): redeploy, then re-check (PowerShell, one command per line)
 
 All P1 and P2 findings from NEEDS-AGENTS (Dec 15 22:15 PT) and the docs fixes are on `main`. Both the **gateway** and the **Forge app** need a redeploy. The manifest (scopes, modules) did not change, so no new approvals or installs are needed.

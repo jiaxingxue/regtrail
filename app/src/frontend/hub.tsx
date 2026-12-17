@@ -124,12 +124,13 @@ const RunNow = ({ onQueued }: { onQueued: () => void }) => {
 
 const RunsTable = ({ runs }: { runs: RunRecord[] }) => (
   <Table
-    columns={['Run ID', 'Kind', 'Status', 'Created', 'Work item', 'Result hash', 'Attestation']}
+    columns={['Run ID', 'Kind', 'Pack', 'Status', 'Created', 'Work item', 'Result hash', 'Attestation']}
     rows={recentRunRows(runs).map((r) => ({
       key: r.key,
       cells: [
         r.runId,
         r.kind,
+        r.pack,
         <Lozenge appearance={runStatusAppearance(r.status)}>{r.status}</Lozenge>,
         r.createdAt,
         r.issueKey,

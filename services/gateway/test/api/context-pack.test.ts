@@ -118,7 +118,38 @@ describe('context pack (ISS-7)', () => {
     });
     p = (await env.call('GET', `/context-pack?issueKey=${mra}`)).json;
     expect(p.recommendation.step).toBe('Assign to RegTrail Test Runner to run the lookback');
-  });
+    expect(p.recommendation.reason).toMatch(/^Scope approved 2026-12-15 \d\d:\d\d UTC; no lookback run yet$/);
+
+    // ISS-7: the lookback ran before the approval → re-run under the approved scope (P2 #23).
+    const iss = (await env.call('GET', `/context-pack?issueKey=${issueKey}`)).json;
+    const lookbackRun = iss.latestLookback.runId;
+    env.clock.advance(60_000);
+    await env.call('POST', '/decisions', {
+      issueKey,
+      type: 'lookback-scope',
+      value: 'approved',
+      rationale: 'Sep–Nov 2026 approved.',
+      linkedRunId: lookbackRun,
+    });
+    p = (await env.call('GET', `/context-pack?issueKey=${issueKey}`)).json;
+    expect(p.recommendation.step).toBe('Re-run the lookback under the approved scope (assign to RegTrail Test Runner)');
+    expect(p.recommendation.reason).toContain(`the last lookback (${lookbackRun}, `);
+    expect(p.recommendation.reason).not.toMatch(/approved \(approved\)/);
+
+    // After a lookback under the approved scope → escalate + remediation (P2 #28).
+    env.clock.advance(60_000);
+    const r = await env.call('POST', '/run', {
+      text: 'lookback RE2 for Kestrel 2026-09-01 to 2026-11-30',
+      issueKey,
+    });
+    await env.tg.gw.runs.waitForRun(r.json.runId, 60_000);
+    await env.tg.gw.whenIdle();
+    p = (await env.call('GET', `/context-pack?issueKey=${issueKey}`)).json;
+    expect(p.recommendation.step).toBe('Escalate to Committee; plan remediation for 41 affected cases ($18,240.00)');
+    expect(p.recommendation.reason).toContain(
+      `Lookback ${r.json.runId} under the approved scope (2026-09-01 to 2026-11-30)`,
+    );
+  }, 60_000);
 
   it('404 for an unknown work item; 400 for a bad key', async () => {
     expect((await env.call('GET', '/context-pack?issueKey=RT-999')).status).toBe(404);

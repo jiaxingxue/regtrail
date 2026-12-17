@@ -336,19 +336,28 @@ export async function buildContextPack(
     const kri = partner?.kris.find((k) => k.ruleId === rule.ruleId);
     const lastTest = related.find((r) => r.kind === 'test' && r.status === 'completed' && r.result);
     const lastTestFail = lastTest?.result?.rules.find((x) => x.ruleId === rule.ruleId && x.fail > 0);
-    const lookbackSinceApproval =
-      approved &&
-      related.some(
-        (r) =>
-          r.kind === 'lookback' &&
-          r.issueKey === issueKey &&
-          r.createdAt >= approved.createdAt &&
-          r.status !== 'failed',
-      );
-    if (approved && !lookbackSinceApproval) {
+    const hhmm = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+    const lookbacks = related.filter((r) => r.kind === 'lookback' && r.issueKey === issueKey && r.status !== 'failed');
+    const sinceApproval = approved ? lookbacks.find((r) => r.createdAt >= approved.createdAt) : undefined;
+    const beforeApproval = approved ? lookbacks.find((r) => r.createdAt < approved.createdAt) : undefined;
+    const escalated = decisions.some((d) => d.type === 'escalate');
+    if (approved && !sinceApproval) {
+      // P2 #23: say what happened instead of "no lookback run on record" when one ran before the approval.
       recommendation = {
-        step: 'Assign to RegTrail Test Runner to run the lookback',
-        reason: `Lookback scope approved (${approved.value}) on ${approved.createdAt.slice(0, 10)}; no lookback run on record yet`,
+        step: beforeApproval
+          ? 'Re-run the lookback under the approved scope (assign to RegTrail Test Runner)'
+          : 'Assign to RegTrail Test Runner to run the lookback',
+        reason: beforeApproval
+          ? `Scope approved ${hhmm(approved.createdAt)}; the last lookback (${beforeApproval.runId}, ${hhmm(beforeApproval.createdAt)}) ran before approval`
+          : `Scope approved ${hhmm(approved.createdAt)}; no lookback run yet`,
+      };
+    } else if (approved && sinceApproval?.status === 'completed' && sinceApproval.result?.lookback) {
+      // P2 #28: after the approved lookback, the next step is escalation and remediation, not another lookback.
+      const lb = sinceApproval.result.lookback;
+      const impact = `${lb.affectedCases.toLocaleString('en-US')} affected case${lb.affectedCases === 1 ? '' : 's'} (${fmtCents(lb.affectedAmountCents)})`;
+      recommendation = {
+        step: escalated ? `Plan remediation for ${impact}` : `Escalate to Committee; plan remediation for ${impact}`,
+        reason: `Lookback ${sinceApproval.runId} under the approved scope (${lb.period.from} to ${lb.period.to}) found ${impact}`,
       };
     } else if (repeatFinding.isRepeat) {
       recommendation = { step: rule.playbook.onRepeat, reason: `Repeat finding: ${repeatFinding.reason}` };

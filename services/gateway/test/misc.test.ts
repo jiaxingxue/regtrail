@@ -64,7 +64,7 @@ describe('gateway surfaces', () => {
     tg = await createTestGateway({ env: { NODE_ENV: 'production', DEBUG_KEY: 'dbg-test' } });
     http = await listen(tg.gw.app);
     const h = (await (await fetch(`${http.url}/healthz`)).json()) as any;
-    expect(h).toMatchObject({ ok: true, version: '1.0.0', db: 'ok', embeddedRunner: 'running' });
+    expect(h).toMatchObject({ ok: true, version: '1.1.0', db: 'ok', embeddedRunner: 'running' });
     expect((await fetch(`${http.url}/debug/runs/x`, { headers: { 'x-debug-key': 'dbg-test' } })).status).toBe(404);
   });
 

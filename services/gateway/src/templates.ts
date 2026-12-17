@@ -26,6 +26,8 @@ export interface RunReplyInput {
   /** Invoking user's accountId -> ADF mention at the start of the comment. */
   mentionAccountId?: string;
   maxExceptions?: number;
+  /** One extra line after the headline, e.g. the approved lookback scope this run used. */
+  note?: string;
 }
 
 export const DEFAULT_THRESHOLD = 0.95;
@@ -123,14 +125,11 @@ export function renderRunReply(input: RunReplyInput): Rendered {
   if (lb) {
     // NEEDS-AGENTS #8: a lookback sizes remediation; it is not a PASS/FAIL test against the KRI threshold.
     const scope = `${lb.affectedCases.toLocaleString('en-US')} affected case${lb.affectedCases === 1 ? '' : 's'} · ${fmtCents(lb.affectedAmountCents)} · ${lb.period.from} to ${lb.period.to}`;
-    lines.push(`RegTrail lookback (remediation scope): ${scope} · ${label} · ${rows}`);
+    // P2 #27: the period is already in the scope; the rest of the label is rules · partners only.
+    const who = describeScope({ scope: { ...run.scope, period: null } });
+    lines.push(`RegTrail lookback (remediation scope): ${scope} · ${who} · ${rows}`);
     adf.push(
-      p(
-        ...mentionNodes,
-        strong('RegTrail lookback (remediation scope): '),
-        strong(scope),
-        text(` · ${label} · ${rows}`),
-      ),
+      p(...mentionNodes, strong('RegTrail lookback (remediation scope): '), strong(scope), text(` · ${who} · ${rows}`)),
     );
   } else {
     const overall = breached.length ? `FAIL (${breached.length} of ${c.rules.length} rules below threshold)` : 'PASS';
@@ -138,6 +137,11 @@ export function renderRunReply(input: RunReplyInput): Rendered {
     adf.push(
       p(...mentionNodes, strong(`RegTrail ${run.kind} result: `), text(`${label} · ${rows} · `), strong(overall)),
     );
+  }
+
+  if (input.note) {
+    lines.push(input.note);
+    adf.push(p(text(input.note)));
   }
 
   // Per-rule lines
@@ -286,6 +290,7 @@ export function renderHelp(o: { reason?: string; examples?: string[]; mentionAcc
 }
 
 /** INPUT_REQUIRED status message text. */
-export function renderQuestion(question: string, options: string[]): string {
-  return `${question}\nReply with one of: ${options.join(' / ')}`;
+/** The grammar's questions already list their options (P2 #29); the options also go in the data part. */
+export function renderQuestion(question: string, _options: string[]): string {
+  return question;
 }

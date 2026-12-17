@@ -12,6 +12,7 @@ import { forgeOf } from '../auth/fit.js';
 import { IN_REVIEW, isoDateIn } from '../a2a/agent.js';
 import type { GatewayContext } from '../context.js';
 import { withoutExceptions } from './common.js';
+import { approvedLookbackScope } from '../runs/approved-scope.js';
 import { errFields } from '../log.js';
 import { renderRunFailure, renderRunReply } from '../templates.js';
 
@@ -77,6 +78,14 @@ export function mountRunRoutes(router: Router, ctx: GatewayContext): void {
       normalized = '';
     } else {
       return res.status(400).json(err('BAD_REQUEST', 'one of text or scope is required'));
+    }
+    // NEEDS-AGENTS #26: a lookback on a work item with an approved scope uses exactly the approved period.
+    if (scope.kind === 'lookback' && issueKey) {
+      const approved = approvedLookbackScope(repos, forge.tenantId, issueKey);
+      if (approved) {
+        scope = { ...scope, period: approved.period };
+        normalized = `${normalized ? `${normalized} → ` : ''}approved scope ${approved.period.from} to ${approved.period.to}`;
+      }
     }
     const run = runs.createRun({
       tenantId: forge.tenantId,

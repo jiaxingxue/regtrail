@@ -174,6 +174,8 @@ export function recentRunRows(runs: RunRecord[] | null | undefined) {
     key: r.runId,
     runId: r.runId,
     kind: r.kind,
+    /** Optional item (Dec 16): monitor/radar sweeps run one run per rule pack, so show which pack. */
+    pack: r.scope?.rulePackId === 'cfpb-complaints' ? 'CFPB' : r.scope?.rulePackId === 'regE-1005.11' ? 'Reg E' : '—',
     status: r.status,
     createdAt: fmtDateTime(r.createdAt),
     issueKey: r.trigger?.issueKey ?? '—',

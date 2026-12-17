@@ -66,7 +66,7 @@ export function contextPackView(cp: ContextPack) {
       : null,
     recommendation: cp.recommendation,
     freshness: cp.freshness.lastRunAt
-      ? `Last run ${fmtDateTime(cp.freshness.lastRunAt)}${cp.freshness.stale ? ' (stale)' : ''}`
+      ? `Last monitor run ${fmtDateTime(cp.freshness.lastRunAt)}${cp.freshness.stale ? ' (stale)' : ''}`
       : 'No runs yet for this item',
     generatedAt: fmtDateTime(cp.generatedAt),
   };

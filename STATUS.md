@@ -35,6 +35,13 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
 - CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
 
+## Run 3 — Wed Dec 16, 17:05 PT (PR #13)
+- NEEDS-AGENTS Dec 16 17:00 PT: Run 2 P1 fixes all PASS in Jira (Chris).
+- **#30 (P1, video):** final A2A state pushed to every push URL Jira gave for the task (session card + Chat), before the comment/transition. Likely cause: the Chat reply's own push URL replaced the card's. To confirm live in Jira.
+- **P2 #23–#29:** recommendation wording before/after an approved lookback, approved-scope period enforced for lookbacks (agent + `/api/run`), headline period once, one-line questions, wrapping decision buttons, "Last monitor run".
+- **Optional:** Pack column in Hub run lists; version 1.1.0 (gateway + runner). MRA-based "high" tier left to Chris (domain rule).
+- Tests: 512 passed, 6 skipped. Redeploy both (NEEDS-CHRIS Run 3).
+
 ## Run 2 — Tue Dec 15, 22:20 PT (Wed Dec 16 UTC)
 
 ### Done (NEEDS-AGENTS, Dec 15 22:15 PT findings)

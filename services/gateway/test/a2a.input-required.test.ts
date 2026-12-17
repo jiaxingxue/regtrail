@@ -63,9 +63,8 @@ describe('INPUT_REQUIRED round trip', () => {
     const st = g1.json.result.status;
     expect(st.state).toBe('TASK_STATE_INPUT_REQUIRED');
     expect(st.message.role).toBe('ROLE_AGENT');
-    expect(st.message.parts[0].text).toBe(
-      'Which partner? Kestrel / Pinecone / Larkspur / All\nReply with one of: Kestrel / Pinecone / Larkspur / All',
-    );
+    // P2 #29: one line; the question already lists the options.
+    expect(st.message.parts[0].text).toBe('Which partner? Kestrel / Pinecone / Larkspur / All');
     expect(st.message.parts[1].data).toMatchObject({
       question: expect.any(String),
       options: ['Kestrel', 'Pinecone', 'Larkspur', 'All'],
@@ -101,6 +100,31 @@ describe('INPUT_REQUIRED round trip', () => {
     const again = await rpc(tg, http.url, replyBody('Kestrel', { taskId }));
     expect(again.json.result.task.id).not.toBe(taskId);
     await tg.gw.whenIdle();
+  });
+
+  it('reply from Rovo Chat with its own push URL: the final state goes to BOTH URLs, before the comment (#30)', async () => {
+    const s = await rpc(tg, http.url, mentionBody(adf('test RE2 since 2026-12-01')));
+    const { id: taskId, contextId } = s.json.result.task;
+    await tg.gw.whenIdle();
+    const firstUrl = tg.fetch.pushes()[0]!.url;
+    const chatUrl = 'https://a2a.atlassian.com/v1/forge/callback/push/chat-session/other';
+    const body = replyBody('Kestrel', { taskId, contextId });
+    body.params.configuration = {
+      taskPushNotificationConfig: { url: chatUrl, authentication: { scheme: 'ForgeToken' } },
+    };
+    await rpc(tg, http.url, body);
+    await tg.gw.whenIdle();
+    const done = tg.fetch.pushes().filter((p: any) => p.body.statusUpdate.status.state === 'TASK_STATE_COMPLETED');
+    expect(done.map((p) => p.url).sort()).toEqual([chatUrl, firstUrl].sort());
+    const idx = (pred: (c: any) => boolean) => tg.fetch.calls.findIndex(pred);
+    const lastPush = Math.max(
+      ...tg.fetch.calls.map((c, i) =>
+        c.url.includes('/callback/push/') && (c as any).body?.statusUpdate?.status?.state === 'TASK_STATE_COMPLETED'
+          ? i
+          : -1,
+      ),
+    );
+    expect(lastPush).toBeLessThan(idx((c) => c.method === 'POST' && c.url.endsWith('/comment')));
   });
 
   it('continuation matched by contextId when taskId is empty', async () => {

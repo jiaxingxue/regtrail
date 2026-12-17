@@ -94,6 +94,8 @@ If your reply box doesn't appear in the session, comment `@RegTrail Test Runner 
 
 **Expected:** a green "Recorded: Set severity: High (ledger …)" message; **Current** above the buttons shows "severity High · <you> · <time>"; the decision log (with a **Who** column) updates; a "Decision recorded" comment appears on ISS-7. The record button stays disabled until you type a rationale, and **Accept risk** also requires an expiry date. The other buttons are **Escalate to Committee**, **Escalate to CCO** and **Approve lookback scope**.
 
+Optional: click **Approve lookback scope** (it links the decision to the latest run, the step 6 lookback). The Recommended box then says to re-run under the approved scope. Assign ISS-7 to the Test Runner again: the re-run uses exactly the approved period (its reply says "Under the approved lookback scope …"), and the Recommended box moves on to "Escalate to Committee; plan remediation for N affected cases ($…)".
+
 ## Step 8: RegTrail Hub (1 min)
 
 Go to **Apps → RegTrail Hub**.

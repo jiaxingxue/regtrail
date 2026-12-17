@@ -165,7 +165,7 @@ describe('templates', () => {
     const r = renderRunReply({ run, normalized: 'RE2 · Kestrel Card · 2022-09-01 to 2026-12-15' });
     const lines = r.text.split('\n');
     expect(lines[0]).toBe(
-      'RegTrail lookback (remediation scope): 249 affected cases · $66,048.69 · 2022-09-01 to 2026-12-15 · RE2 · Kestrel Card · 2022-09-01 to 2026-12-15 · 100 rows tested',
+      'RegTrail lookback (remediation scope): 249 affected cases · $66,048.69 · 2022-09-01 to 2026-12-15 · RE2 · Kestrel Card · 100 rows tested',
     );
     expect(r.text).not.toMatch(/\bPASS\b|\bFAIL\b| vs 98%/);
     expect(lines[1]).toBe('RE2 · 12 CFR 1005.11(c)(2)(i) · 7 of 100 failed (pass rate 93%, context only)');
@@ -190,8 +190,6 @@ describe('templates', () => {
     expect(h.text).toBe(
       `RegTrail didn't recognize a test request (no rule). Try one of:\n- test RE2 for Kestrel since Dec 1\n${NOT_LEGAL_ADVICE}`,
     );
-    expect(renderQuestion('Which partner?', ['Kestrel', 'All'])).toBe(
-      'Which partner?\nReply with one of: Kestrel / All',
-    );
+    expect(renderQuestion('Which partner? Kestrel / All', ['Kestrel', 'All'])).toBe('Which partner? Kestrel / All');
   });
 });

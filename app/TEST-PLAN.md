@@ -101,7 +101,7 @@ Open ISS-7 ("Late provisional credit – Kestrel"), click the **Apps** (hexagon)
    - owners;
    - Kestrel Card with its risk-tier lozenge and KRIs;
    - a Repeat finding lozenge (MRA-3) and the open MRA-3 link;
-   - prior runs, the decision log and a "Recommended: …" box.
+   - prior runs, the decision log and a "Recommended: …" box; the freshness line reads "Last monitor run …".
 2. **Expected (Latest run for this item):** one headline line (no flattened bullet text), a rules table, exceptions sorted by due date (Due, Case ref, Rule, Amount, Reason) and the result hash. For a lookback: "Lookback (remediation scope): N affected cases · $… · from to", a by-year table and "Pass rates below are context only". Or the text "No runs for this work item yet".
 3. **Expected:** above the buttons, **Current** shows the latest decision per type (for example "severity High · <user> · <time>"), or "Current: no decisions recorded yet". Buttons read as actions: Set severity: Low/Medium/High/Critical, Escalate to Committee, Escalate to CCO, Accept risk, Approve lookback scope.
 4. Click **Set severity: High**. Leave the rationale empty.

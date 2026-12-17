@@ -125,7 +125,10 @@ describe('integration (real rules + runner + demo data)', () => {
     const g2 = await getTask(env, taskId);
     expect(g2.json.result.status.state).toBe('TASK_STATE_COMPLETED');
     const text = g2.json.result.status.message.parts[0].text as string;
-    expect(text).toContain('Lookback · RE2 · Kestrel Card · 2022-09-01 to 2026-12-15');
+    // P2 #27: the period appears once in the headline.
+    const head = text.split('\n')[0]!;
+    expect(head).toContain('· 2022-09-01 to 2026-12-15 · RE2 · Kestrel Card · ');
+    expect(head.split('2022-09-01 to 2026-12-15')).toHaveLength(2);
     expect(text).toMatch(/Lookback 2022-09-01 to 2026-12-15 \(RE2\): \d+ affected cases, \$[\d,]+\.\d\d/);
     const run = env.tg.gw.repos.runs.get(env.tg.gw.repos.tasks.get(taskId)!.runId!)!;
     expect(run.result!.lookback!.affectedCases).toBeGreaterThan(41);
@@ -142,6 +145,32 @@ describe('integration (real rules + runner + demo data)', () => {
     expect(g3.json.result.status.message.parts[0].text).toContain(
       'Lookback 2026-09-01 to 2026-11-30 (RE2): 41 affected cases, $18,240.00',
     );
+
+    // NEEDS-AGENTS #26: approve the 4-year lookback's scope; a re-run the next day keeps the approved end date.
+    const firstRunId = env.tg.gw.repos.tasks.get(taskId)!.runId!;
+    const d = await env.call('POST', '/decisions', {
+      issueKey: iss,
+      type: 'lookback-scope',
+      value: 'approved',
+      rationale: 'Approved 2022-09-01 to 2026-12-15',
+      linkedRunId: firstRunId,
+    });
+    expect(d.status).toBe(201);
+    env.clock.set('2026-12-16T15:00:00.000Z');
+    const s3 = await rpc(env.tg, env.url, assignment(iss, 'Late provisional credit – Kestrel'));
+    const t3 = s3.json.result.task;
+    await env.tg.gw.whenIdle();
+    await rpc(env.tg, env.url, reply('Since 2022-09-01 (4-year lookback)', t3.id, t3.contextId));
+    await env.tg.gw.whenIdle();
+    const g4 = await getTask(env, t3.id);
+    const t4 = g4.json.result.status.message.parts[0].text as string;
+    expect(env.tg.gw.repos.runs.get(env.tg.gw.repos.tasks.get(t3.id)!.runId!)!.scope.period).toEqual({
+      from: '2022-09-01',
+      to: '2026-12-15',
+    });
+    expect(t4).toContain(`Under the approved lookback scope 2022-09-01 to 2026-12-15`);
+    expect(t4).toContain(`based on run ${firstRunId}`);
+    env.clock.set('2026-12-15T15:00:00.000Z');
   }, 90_000);
 
   it('5. context pack for ISS-7 matches the fixture', async () => {

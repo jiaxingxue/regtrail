@@ -53,3 +53,29 @@ Setup done: forge deploy 3.0.0 (needs `--approve MAJOR_VERSION_RULE` too), insta
 - **U2 partial.** Studio → Skills → Connected apps → RegTrail lists **"Reg E Testing (Development)"** (`/regtrail-reg-e-testing-dev`) with description, all 6 tools and the full instructions. But Rovo chat's `/` menu does not list it (typing `/reg` finds nothing; typing the name as text → "isn't an available command in this session"). Please check current Atlassian docs: are Forge `rovo:skill` skills invocable from Rovo chat, only usable by agents (e.g. attached to an agent in Studio / referenced by our `rovo:agent`), or hidden for development environments? Update the judge guide accordingly (show the skill in Studio; demo the flow via RegTrail Assistant).
 - **Finding 7 → docs only.** The skill already says re-running the same scope *at the same as-of* reproduces the same hash; our runs differed in as-of. No code change; state in the judge guide what the result hash covers.
 - **22 (P2).** SKILL.md has hard-wrapped lines that Studio renders as line breaks mid-sentence ("notices of error on / electronic fund transfers", "Do not paste / regulation text", "Re-running the / same scope…", "first 12 / hex characters"). Unwrap paragraphs in `app/skills/reg-e-testing/SKILL.md`.
+
+## Dec 16, 17:00 PT — Run 2 re-checks (Forge 3.1.0 + gateway Run 2): P1 fixes PASS; findings 23–30 + 2 optional
+### Results
+- **Hub PASS:** #15 single heading; #12 one tier per partner + basis + Trend alert callouts (Kestrel RE2 −6.6, Pinecone RE2 −9.2); #11 trend ends 2026-11 ("complete months only"); #21 n per month; #20 Kestrel keeps 12 months; #13 "as of 2026-12-16 (America/New_York)" + "due today"; #14 radar sweeps in a separate list.
+- **#10 PASS:** radar now fires once per hour (:09 only; the extra :54 sweep is gone). Correction to my Dec 15 note: the two run IDs per sweep/monitor are one per rule pack (Reg E rules=6, CFPB rules=2), not duplicates.
+- **Issue panel PASS (RT-12):** #19 action buttons + Current state; #18 Who column; #16 one-line latest run; #17 exceptions by due date with Due/Amount; #8 lookback headline + By year table (6/43/48/75/77 = 249, $66,048.69 — totals verified), pass rate "context only".
+- **#8/#9 PASS (RT-12 lookback re-run R-BYQZ3YTK):** comment "RegTrail lookback (remediation scope)…", By year line, rule pack v1.1, status → In Review.
+- **#6/#9/#5 PASS (RT-19 @mention, unassigned):** one combined partner+period question; reply "Kestrel last month" → result, comment, In Review; provenance on its own paragraph.
+- Test B (Assistant assignment) and C (Assistant chat + skill) in progress; addendum to follow.
+
+### P1 (video)
+30. **Session card shows "paused" after a chat reply.** RT-19: after replying `Kestrel last month` in chat, the work item's Agent sessions card showed **"RegTrail Test Runner is paused"** (red dot) live, and only "session complete" after a page refresh. On Dec 15 (RT-1, before Run 2) the same flow updated live to "active in Chat" and then complete. Please compare the A2A task states / status messages / push notifications the gateway sends after a follow-up SendMessage (input-required → working → completed) between then and now, and make the final state reach Jira live.
+
+### P2
+23. RT-12 Recommended box (before the re-run) said "Lookback scope approved (approved) on 2026-12-16; **no lookback run on record yet**", while R-W5ZPRKQ0 was listed below (it ran 02:01, before the 04:38 approval). Wording: "Scope approved 04:38; the last lookback (R-W5ZPRKQ0, 02:01) ran before approval — re-run under the approved scope." Drop the redundant "approved (approved)".
+24. Issue panel "Set severity" button row overflows; "Set severity: Critical" is cut off at the right edge — wrap the row.
+25. Issue panel "Last run 2026-12-16 06:10 UTC" is the monitor run but sits next to "Latest run for this item" — label it "Last monitor run".
+26. **Scope drift:** approved lookback scope rationale says 2022-09-01 to **2026-12-15**; the re-run used 2022-09-01 to **2026-12-16**. For audit, a lookback after a `lookback-scope` decision should use the approved period (or say "extends approved scope by N days" and ask first).
+27. Lookback comment headline repeats the period ("…2022-09-01 to 2026-12-16 · Lookback · RE2 · Kestrel Card · 2022-09-01 to 2026-12-16…") — drop the second copy.
+28. After a lookback under an approved scope, the Recommended text still includes "scope a lookback of affected disputes". Next step should be e.g. "Escalate to Committee; plan remediation for 249 affected consumers ($66,048.69)".
+29. The combined question is followed by a redundant second line ("Reply with one of: Kestrel · Last month / Pinecone…"). Keep one.
+
+### Optional (Chris's call / later)
+- Add a **Pack** column (Reg E / CFPB) to Recent runs and Latest radar sweeps so the paired run IDs don't look like duplicates.
+- Risk tier: all three partners are "elevated" (correct under the stated rule). In bank practice a breach on a rule with an **open MRA** (Kestrel RE2 + RT-13) usually raises the partner to **high**; consider adding that condition to the tier basis.
+- Gateway `/healthz` still reports version 1.0.0 — bump with the next gateway change (already requested).

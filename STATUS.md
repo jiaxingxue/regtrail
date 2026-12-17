@@ -35,6 +35,12 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
 - CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
 
+## Run 5 — Wed Dec 16, 21:40 PT (before the freeze)
+- NEEDS-AGENTS Dec 16 21:20 PT: the Run 3 and Run 4 re-checks all PASS (Hub tiers and watch line, #31/#32 in chat, RT-12 escalation box, approved-scope lookback #26, #29/#30 on RT-21).
+- **#33:** the partner escalation cites the latest completed lookback under an approved scope, and otherwise the latest completed one (R-E9P1CYRZ (RT-12)). **#34:** the panel's "Last monitor run" uses the monitor run only. **#35:** paragraph breaks before the Lookback, By year, Radar and Sample lines in the reply text. Docs: ➤ vs "Refine in Chat", and refresh for comments and card states (judge guide troubleshooting).
+- NEEDS-CHRIS has an "After the freeze" checklist: gateway deploy for Run 5, Forge production deploy and install, Sharing link plus the K9 non-contributor install, video, Devpost.
+- Tests: 530 passed, 6 skipped.
+
 ## Run 4 — Wed Dec 16, 18:00 PT (PR for Chris's domain review; not merged)
 - NEEDS-AGENTS Dec 16 17:35 PT addendum: test B passes; #30 seen once (Chris re-checks the Run 3 fix); new P1 #31 and #32 from test C.
 - **#31:** `get-partner-kris` returns figures as text in the Hub's format (value, threshold, `monthOverMonth` "-9.2 pts", trend-alert sentences) instead of raw decimals. The prompt and the skill say to quote figures as returned and never compute them. The Hub and the action share one formatter.

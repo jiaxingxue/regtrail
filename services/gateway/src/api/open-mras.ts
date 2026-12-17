@@ -7,6 +7,7 @@
 import { LABELS, type IsoDate, type Kri, type OpenMra, type PartnerId, type RuleId } from '@regtrail/contracts';
 import { CONSUMER_IMPACT_RULES } from '@regtrail/rules';
 import type { GatewayContext } from '../context.js';
+import type { RunRow } from '../db/repos.js';
 import { adfToText } from '../jira/adf.js';
 import type { JiraIssue } from '../jira/client.js';
 import {
@@ -125,19 +126,34 @@ export function breachIssues(
 }
 
 /**
- * #33: a completed lookback for this partner covering a breached consumer-impact rule (RE2/RE5), on any work item.
- * Returns "R-… (RT-12)" for the escalation answer, or null when none is on record.
+ * #33: the lookback to cite for a partner's breached consumer-impact rule (RE2/RE5), on any work item: the latest
+ * completed lookback run **under an approved scope** (its work item has a `lookback-scope: approved…` decision made
+ * before the run started), else the latest completed lookback. Returns "R-… (RT-12)", or null when none is on record.
  */
 export function lookbackOnRecord(ctx: GatewayContext, tenantId: string, partnerId: string, kris: Kri[]): string | null {
   const impacted = kris.filter((k) => k.breached && CONSUMER_IMPACT_RULES.includes(k.ruleId)).map((k) => k.ruleId);
   if (!impacted.length) return null;
-  const run = ctx.repos.runs
+  const runs = ctx.repos.runs
     .list(tenantId, { kind: 'lookback', status: 'completed', limit: 300 })
     .filter(
       (r) =>
         r.scope.partners.includes(partnerId as PartnerId) &&
         !!r.result?.lookback?.ruleIds.some((id) => impacted.includes(id)),
     )
-    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '') || b.runId.localeCompare(a.runId))[0];
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '') || b.runId.localeCompare(a.runId));
+  const approvals = new Map<string, string[]>();
+  const underApprovedScope = (r: RunRow): boolean => {
+    if (!r.issueKey) return false;
+    let at = approvals.get(r.issueKey);
+    if (!at) {
+      at = ctx.repos.decisions
+        .listByIssue(tenantId, r.issueKey)
+        .filter((d) => d.type === 'lookback-scope' && /^approved\b/i.test(d.value))
+        .map((d) => d.createdAt);
+      approvals.set(r.issueKey, at);
+    }
+    return at.some((t) => t <= r.createdAt);
+  };
+  const run = runs.find(underApprovedScope) ?? runs[0];
   return run ? `${run.runId}${run.issueKey ? ` (${run.issueKey})` : ''}` : null;
 }

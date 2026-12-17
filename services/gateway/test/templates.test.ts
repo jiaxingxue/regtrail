@@ -170,6 +170,9 @@ describe('templates', () => {
     expect(r.text).not.toMatch(/\bPASS\b|\bFAIL\b| vs 98%/);
     expect(lines[1]).toBe('RE2 · 12 CFR 1005.11(c)(2)(i) · 7 of 100 failed (pass rate 93%, context only)');
     expect(r.text).toContain('By year: 2025 99 ($4.00) · 2026 150 ($2.00)');
+    // #35: Markdown paragraph breaks so these lines don't join the last exception bullet on the session card.
+    expect(r.text).toMatch(/\n- [^\n]+\n\nLookback 2022-09-01 to 2026-12-15/);
+    expect(r.text).toContain('\n\nBy year: ');
   });
 
   it('renders failure (with last known result), help and question texts with the footer', () => {

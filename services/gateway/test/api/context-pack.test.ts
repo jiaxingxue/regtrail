@@ -49,6 +49,12 @@ describe('context pack (ISS-7)', () => {
     expect(e.answer).not.toContain('scope a lookback');
     expect(e.scopeLookback).toBe(false);
     expect(e.nextSteps.some((x: string) => x.startsWith('Scope a lookback'))).toBe(false);
+    // #34: the freshness time is the monitor run's, not the lookback's.
+    const cp = await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`);
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const monitorAt = env.tg.gw.repos.runs.list(tenantId, { kind: 'monitor', status: 'completed', limit: 1 })[0]!
+      .completedAt;
+    expect(cp.json.freshness.lastRunAt).toBe(monitorAt);
     // Pinecone has no lookback on record: still "and scope a lookback".
     const p = await env.call('GET', '/kris?partner=pinecone');
     expect(p.json.partners[0].escalation.answer).toBe('Yes, escalate (consumer impact on RE2) and scope a lookback.');
@@ -184,5 +190,36 @@ describe('context pack (ISS-7)', () => {
     expect(p.item).toMatchObject({ key: keys['ISS-7'], status: 'Unknown' });
     expect(p.priorRuns.length).toBeGreaterThan(0);
     delete env.fa.fail.jira;
+  });
+  it('#33: prefers the latest lookback under an approved scope over a later unapproved one', async () => {
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const iss = keys['ISS-7']!;
+    // Approve the scope, then run a lookback on ISS-7 (approved) and a later one on another item (not approved).
+    const d = await env.call('POST', '/decisions', {
+      issueKey: iss,
+      type: 'lookback-scope',
+      value: 'approved',
+      rationale: 'Approved scope for the test',
+      linkedRunId: lookbackRunId,
+    });
+    expect(d.status).toBeLessThan(300);
+    const approved = await env.call('POST', '/run', {
+      text: 'lookback RE2 for Kestrel 2026-09-01 to 2026-11-30',
+      issueKey: iss,
+    });
+    await env.tg.gw.runs.waitForRun(approved.json.runId, 60_000);
+    const other = await env.call('POST', '/run', {
+      text: 'lookback RE2 for Kestrel 2026-10-01 to 2026-11-30',
+      issueKey: keys['MRA-3'],
+    });
+    await env.tg.gw.runs.waitForRun(other.json.runId, 60_000);
+    await env.tg.gw.whenIdle();
+    expect(
+      env.tg.gw.repos.runs.get(other.json.runId)!.completedAt! >=
+        env.tg.gw.repos.runs.get(approved.json.runId)!.completedAt!,
+    ).toBe(true);
+    const r = await env.call('GET', '/kris?partner=kestrel');
+    expect(r.json.partners[0].escalation.answer).toContain(`; lookback ${approved.json.runId} (${iss}) is on record.`);
+    void tenantId;
   });
 });

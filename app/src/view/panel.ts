@@ -71,7 +71,7 @@ export function contextPackView(cp: ContextPack) {
       : null,
     freshness: cp.freshness.lastRunAt
       ? `Last monitor run ${fmtDateTime(cp.freshness.lastRunAt)}${cp.freshness.stale ? ' (stale)' : ''}`
-      : 'No runs yet for this item',
+      : 'No monitor run yet',
     generatedAt: fmtDateTime(cp.generatedAt),
   };
 }

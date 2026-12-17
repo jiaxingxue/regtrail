@@ -478,10 +478,8 @@ export async function buildContextPack(
         })
       : null;
 
-  const lastRunAt = [monitor.lastRunAt, related.find((r) => r.completedAt)?.completedAt ?? null]
-    .filter((x): x is string => !!x)
-    .sort()
-    .pop();
+  // #34: the panel labels this "Last monitor run": use the monitor run only, not the latest run of any kind.
+  const lastRunAt = monitor.lastRunAt;
 
   const itemRef: JiraItemRef = issue
     ? toItemRef(issue, settings)

@@ -34,6 +34,46 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
+## After the freeze (Thu Dec 17 noon PT → Mon Dec 21): production, Sharing link, video, Devpost
+
+Run 5's small fixes (#33 citing the approved-scope lookback, #34, #35) touch the **gateway only**. If you haven't redeployed since PR 16, one `fly deploy` covers them:
+```powershell
+cd regtrail
+git pull
+fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
+curl.exe https://regtrail-gw-chris.fly.dev/healthz
+```
+
+### P1. Production deploy of the Forge app
+The gateway is shared by every Forge environment. It checks the same `app.id` audience and keys tenants by site (cloudId), so no gateway change is needed.
+```powershell
+npm ci
+npm run build
+cd app
+forge lint
+forge deploy -e production --approve SYSTEM_USER_CHANGE_RULE --approve MAJOR_VERSION_RULE
+forge install -p Jira -s one-atlas-kcud.atlassian.net -e production
+forge install -p Confluence -s one-atlas-kcud.atlassian.net -e production
+cd ..
+```
+If `forge install` reports that the app is already installed on the site in development, either uninstall the development installation first (`forge uninstall -e development`, then pick the site and product) or install production on a second, clean site. The second site is also the K9 test below. RegTrail data is kept per site, so reinstalling on the same site keeps the runs, decisions and ledger.
+After installing: in **Studio → Agents → RegTrail Assistant → Surfaces → Work items**, turn work items on again for the production app. Then open **RegTrail Admin** and confirm the space, the runners and the "Demo runner on" setting. Click **Load demo scenario** only on a new site.
+
+### P2. Sharing link (distribution)
+1. In the Atlassian developer console, open RegTrail → **Distribution** and turn on sharing for the production environment. Copy the installation link.
+2. K9: open the link as a user who is **not** a contributor to the app, on a clean site, and install it on Jira and Confluence. Then follow `docs/judge-guide.md` steps 1–3: the Hub shows data after **Load demo scenario**.
+3. Put the link in `docs/devpost.md` and the Devpost form.
+
+### P3. Video (`docs/video-script.md`, under 5 minutes)
+- Record on production, with the demo scenario loaded and a fresh monitor run (Admin → Run monitor now, or wait for the daily run).
+- Answer agent questions with ➤ in the session box (or Enter). "Refine in Chat" starts over without sending your text.
+- Refresh the work item after a run: comments and some card states only appear after a refresh.
+- Show: Test Runner assignment, the @mention question, the ISS-7 lookback and Context Pack (Kestrel **high** with the critical watch line, the Escalation box), the Hub tiers, and the Assistant answering "should we escalate Pinecone?" with "Yes, escalate (consumer impact on RE2) and scope a lookback."
+
+### P4. Devpost (deadline Mon Dec 21)
+- Copy `docs/devpost.md`, then add the Sharing link, the video URL, the repo link (make the repo public or add the judges) and screenshots of the Hub, the issue panel and the Assistant answer.
+- Category: Best Agents (Rovo / Assignable). Keep the "Not legal advice: validate rule packs with your compliance team." line.
+
 ## Run 4 (Thu Dec 17, before the noon freeze): review the PR, merge, ONE redeploy of both, then re-check (PowerShell, one command per line)
 
 Findings #31 and #32 and your risk-tier decision are in **one PR labelled `needs-domain-review`** (version 1.2.0). Please review it, and merge it yourself if you approve: I haven't merged it. It also adds the optional **critical** tier. The manifest changed only in the agent prompt and two action descriptions, with no scopes or modules, so no approvals or installs are needed.
@@ -64,6 +104,9 @@ cd ..
 | Tier | A breach on a rule with an open MRA raises the partner to **high**. The Hub basis lists the reason and the watch line. | Hub → Partner KRIs: Kestrel **high** ("RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 (due 2027-01-31) · Becomes critical if RT-13 isn't remediated by 2027-01-31"). Pinecone and Larkspur stay **elevated**. The basis sentence under the table names all four tiers. |
 | Critical (optional, done) | The **critical** tier applies when that MRA's commitment date has passed. The Context Pack shows the watch line as an alert and has a new **Escalation** box. | Panel on the ISS-7 item (RT-12 or your ISS-7 key): Kestrel **high** with "Tier basis: …", an alert "Becomes critical if RT-13 isn't remediated by 2027-01-31", and the Escalation box. Optional: set RT-13's due date to yesterday, refresh the Hub, and Kestrel should show **critical**. Then set it back to 2027-01-31. |
 | #33 | Partner-level escalation now checks for a completed lookback for the same partner covering the breached RE2/RE5 rule, on **any** work item (before, it only looked at the current item). The answer becomes "…; lookback R-BYQZ3YTK (RT-12) is on record." with no "scope a lookback" step. Gateway only, so after its merge redeploy only the gateway (`fly deploy …` above); Forge is unchanged. | Assistant: `Should we escalate Kestrel?` |
+| #33 (Run 5) | The partner-level answer now cites the latest completed lookback **under an approved scope** (its work item has a `lookback-scope: approved` decision made before the run), and otherwise the latest completed one. Kestrel should cite R-E9P1CYRZ (RT-12), not R-BYQZ3YTK. Gateway only. | Assistant: `Should we escalate Kestrel?` |
+| #34 (Run 5) | The panel's "Last monitor run" now shows the monitor run's time, not the latest run of any kind. Gateway only. | RT-12 panel footer: the time of the latest monitor run (as in the Hub), not 04:48 UTC (the lookback). |
+| #35 (Run 5) | The completed-run reply has blank lines before "Lookback …", "By year …", "Deadline Radar …" and "Sample …", so the session card shows them as their own paragraphs. Gateway only. | Re-assign RT-12 to the Test Runner: on the card, Lookback and By year are separate paragraphs. |
 | #30 | No change in Run 4. Please confirm the Run 3 fix with the RT-19 flow (see Run 3 below). | — |
 
 If Jira can't be read for the MRA lookup, `/api/kris` uses the last known MRAs and shows "Degraded … Jira unavailable for open MRAs". The tier never drops silently.

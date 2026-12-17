@@ -42,7 +42,8 @@ _Coordinator updates this at the end of every run._
 - **Risk tier (Chris approved):** high also when a breached rule has an open MRA. **Critical** (optional, done) when that MRA's commitment date has passed. Watch line: "Becomes critical if RT-13 isn't remediated by 2027-01-31". Open MRAs come from Jira (user token, 4 s budget, last known on failure). The Hub basis sentence is updated.
 - Version 1.2.0 (gateway, runner, rules package). Docs updated: README, api.md, judge guide, TEST-PLAN, NEEDS-CHRIS Run 4.
 - Tests: 526 passed, 6 skipped. Lint, typecheck, prettier and check:manifest are clean.
-- **Blocked on Chris:** review and merge of the `needs-domain-review` PR, then one redeploy of both the gateway and Forge (NEEDS-CHRIS Run 4).
+- **PR 14 merged** after Chris's domain review (Dec 16, 18:44 PT). His non-blocking notes are in a follow-up PR: consumer impact counts only on an RE2/RE5 breach (docs), a "tier may be understated" note when open MRAs can't be read (Hub, Assistant, Context Pack), and the MRA format (README, skill). Tests: 528 passed, 6 skipped.
+- **Waiting on Chris:** one redeploy of both the gateway and Forge (NEEDS-CHRIS Run 4), then the Run 3 and Run 4 re-checks.
 - **Next:** Chris's re-checks (#31, #32, tier, #30 from Run 3), then the feature freeze at noon PT.
 
 ## Run 3 — Wed Dec 16, 17:05 PT (PR #13)

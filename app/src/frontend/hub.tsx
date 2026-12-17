@@ -228,6 +228,11 @@ const App = () => {
                 }))}
               />
               <Text size="small">{RISK_TIER_BASIS}</Text>
+              {d.tierNote ? (
+                <SectionMessage appearance="warning" title="Risk tiers may be understated">
+                  <Text>{d.tierNote}</Text>
+                </SectionMessage>
+              ) : null}
               {trendAlerts(d).map((a) => (
                 <SectionMessage key={a.key} appearance="warning" title="Trend alert">
                   <Text>{a.text}</Text>

@@ -67,6 +67,11 @@ cd ..
 
 If Jira can't be read for the MRA lookup, `/api/kris` uses the last known MRAs and shows "Degraded … Jira unavailable for open MRAs". The tier never drops silently.
 
+**PR 14 merged** (Chris approved Dec 16, 18:44 PT). Your three review notes are in a follow-up PR on `main`, which is covered by the same deploy above:
+1. The judge guide, README and skill say that consumer impact counts only when RE2 or RE5 is breached.
+2. If open MRAs can't be read and none were read before, the Hub shows a warning, "Risk tiers may be understated", and `get-partner-kris` adds a `tierNote` that the Assistant repeats. The Context Pack has the same alert when its Jira search fails. If an earlier read exists, the note says which read is used and when.
+3. The MRA format is documented in the README and the skill: label `regtrail-mra`, status not Done, partner and rule in the text, and the due date field or "Commitment due YYYY-MM-DD".
+
 ## Run 3 (Thu Dec 17, before the noon freeze): redeploy both, then re-check (PowerShell, one command per line)
 
 Findings 23–30 from NEEDS-AGENTS (Dec 16 17:00 PT) are on `main` (PR #13), with the 1.1.0 version bump. Redeploy **both** the gateway and the Forge app. There are no manifest changes, so no approvals or installs are needed.

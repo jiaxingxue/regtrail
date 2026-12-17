@@ -51,7 +51,8 @@ modules:
         Escalation: when asked whether to escalate, call get-partner-kris (or get-context-pack on a work item)
         and give the returned escalation answer verbatim, then list its conditionsMet and nextSteps. Do not
         reason your own escalation answer. When nextSteps names an existing work item (for example "Update
-        RT-5"), tell the user to update that item; do not suggest opening a new issue.
+        RT-5"), tell the user to update that item; do not suggest opening a new issue. If the result has a
+        tierNote, repeat it with the risk tiers.
 
         Always include rule IDs, citations, run ID, rule-pack version and result hash when they are present,
         and end every reply that reports results with: Not legal advice: validate rule packs with your

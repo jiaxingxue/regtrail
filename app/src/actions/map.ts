@@ -65,6 +65,8 @@ export interface KrisResponse {
     trend?: KriMonthPoint[];
   }[];
   freshness?: { lastRunAt: string | null; stale: boolean };
+  /** Set when the open-MRA lookup failed: tiers may be understated (or use the last known MRAs). */
+  tierNote?: string;
   disclaimer?: string;
   degraded?: Degraded;
 }
@@ -330,12 +332,13 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
   const stale = d.freshness?.stale ?? false;
   const head =
     degradedNote(d.degraded) +
-    `Partner KRIs as of ${fmtDateTime(d.asOf)}${d.lastRunId ? ` (monitor run ${d.lastRunId})` : ''}${stale ? ' — STALE, older than 26 h' : ''}. Quote these figures as given.`;
+    `Partner KRIs as of ${fmtDateTime(d.asOf)}${d.lastRunId ? ` (monitor run ${d.lastRunId})` : ''}${stale ? ' — STALE, older than 26 h' : ''}. Quote these figures as given.${d.tierNote ? ` ${d.tierNote}` : ''}`;
   const build = (lines: string[], ps: unknown[]): ActionResult => ({
     status: partners.length ? 'ok' : 'empty',
     asOf: d.asOf,
     lastRunId: d.lastRunId,
     stale,
+    ...(d.tierNote ? { tierNote: d.tierNote } : {}),
     partners: ps,
     message: withFooter(partners.length ? [head, ...lines].join('\n') : `${head}\nNo partner KRIs yet.`),
   });

@@ -26,7 +26,7 @@ import {
   toItemRef,
   type Degraded,
 } from './common.js';
-import { breachIssues, openMras } from './open-mras.js';
+import { breachIssues, mraLookupNote, openMras, type OpenMrasResult } from './open-mras.js';
 import { startRadar } from './sweeps.js';
 
 export const RADAR_FRESH_MS = 70 * 60 * 1000;
@@ -86,7 +86,8 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
     const view = latestMonitor(ctx, forge.tenantId);
     const ids = [...new Set(view.kris.map((k) => k.partnerId))].filter((p) => !partner || p === partner);
     // Run 4: a breached rule with an open MRA raises the tier (high; critical once the commitment date has passed).
-    const mras = ids.length && (forge.userToken || forge.systemToken) ? await openMras(ctx, forge) : { items: [] };
+    const mras: OpenMrasResult = ids.length ? await openMras(ctx, forge) : { items: [], lastKnownAt: null };
+    const mraNote = mraLookupNote(mras);
     const today = isoDateIn(ctx.now(), repos.tenants.getSettings(forge.tenantId).timeZone);
     const partners = ids.map((id) => {
       const kris = view.kris.filter((k) => k.partnerId === id);
@@ -114,12 +115,13 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
     const degraded =
       degradedFor(ctx, forge.tenantId, 'monitor') ??
       (view.lastRunAt ? undefined : { reason: 'no completed monitor run yet', since: ctx.now().toISOString() }) ??
-      ('degraded' in mras ? mras.degraded : undefined);
+      mras.degraded;
     return res.json({
       asOf: view.asOf,
       lastRunId: view.lastRunId,
       partners,
       freshness: { lastRunAt: view.lastRunAt, stale: isStale(view.lastRunAt, ctx.now()) },
+      ...(mraNote ? { tierNote: mraNote } : {}),
       ...(degraded ? { degraded } : {}),
       disclaimer: NOT_LEGAL_ADVICE,
     });

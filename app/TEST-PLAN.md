@@ -56,7 +56,7 @@ Open Rovo Chat and pick **RegTrail Assistant** in the agent switcher.
    - **Expected:** status `completed`, per-rule pass rates with citations, up to 5 tokenized exception refs (KST-…), the result hash, the rule-pack version and the "Not legal advice" footer.
    - **Expected:** no names or account numbers anywhere.
 3. Ask `Which partners breached a KRI this month?`
-   - **Expected:** one line per partner, giving the risk tier and each breached rule with its value and threshold, plus the as-of time.
+   - **Expected:** one line per partner, giving the risk tier and each breached rule with its value, threshold and month-over-month change exactly as the Hub shows them, plus the as-of time and each partner's escalation answer.
 4. Ask `What is due on the Deadline Radar?`
    - **Expected:** a count by partner and rule, and tokenized refs with their due dates.
 5. Ask `Explain RE3`.

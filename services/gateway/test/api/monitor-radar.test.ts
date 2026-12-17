@@ -97,6 +97,67 @@ describe('monitor + KRIs', () => {
     expect((await env.call('GET', '/kris?partner=nope')).status).toBe(400);
   });
 
+  it('Run 4: open MRA on a breached rule → Kestrel high (critical once overdue); deterministic escalation (#32)', async () => {
+    const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
+    const pineIssue = env.tg.gw.repos.jiraItems.get(tenantId, 'monitor:pinecone:RE2')!.issueKey;
+    const mra = env.fa.addIssue({
+      key: 'RT-913',
+      summary: 'Prior-year MRA: Reg E provisional credit timing (Kestrel)',
+      description:
+        'Kestrel Card posted provisional credit late (rule RE2). Root cause: HOLIDAY-CALC. Commitment due 2027-01-31.',
+      labels: ['regtrail-mra'],
+      duedate: '2027-01-31',
+    });
+    // A closed MRA and one for an unbreached rule never raise a tier.
+    env.fa.addIssue({ key: 'RT-914', summary: 'Old MRA RE3 (Larkspur)', labels: ['regtrail-mra'], status: 'Done' });
+
+    const r = await env.call('GET', '/kris');
+    expect(r.status).toBe(200);
+    expect(r.json.degraded).toBeUndefined();
+    const byId = Object.fromEntries(r.json.partners.map((p: any) => [p.partnerId, p]));
+    expect(byId.kestrel.riskTier).toBe('high');
+    expect(byId.kestrel.riskBasis).toContain('breached RE2 has open MRA RT-913 (due 2027-01-31)');
+    expect(byId.kestrel.riskWatch).toBe("Becomes critical if RT-913 isn't remediated by 2027-01-31");
+    expect(byId.kestrel.openMras).toEqual([
+      { key: 'RT-913', partnerId: 'kestrel', ruleId: 'RE2', dueDate: '2027-01-31' },
+    ]);
+    expect(byId.kestrel.escalation.answer).toMatch(
+      /^Yes, escalate \(high risk tier; open MRA RT-913 on RE2; consumer impact on RE2\)/,
+    );
+    expect(byId.pinecone.riskTier).toBe('elevated');
+    expect(byId.pinecone.escalation.answer).toBe('Yes, escalate (consumer impact on RE2) and scope a lookback.');
+    expect(byId.pinecone.escalation.updateItems).toEqual([pineIssue]);
+    expect(byId.pinecone.escalation.nextSteps[0]).toBe(
+      `Update ${pineIssue} (the open KRI breach item for RE2) rather than opening a new issue`,
+    );
+    // The MRA search uses the invoking user's token and only reads the RegTrail space.
+    const search = env.fa.calls.filter((c) => c.path.endsWith('/rest/api/3/search/jql')).pop()!;
+    expect(search.auth).not.toBe(`Bearer ${SYSTEM_TOKEN}`);
+    expect(search.body.jql).toBe(
+      'project = "RT" AND labels = "regtrail-mra" AND statusCategory != Done ORDER BY key ASC',
+    );
+
+    // Jira down: last known MRAs, flagged as degraded (the tier never silently drops).
+    env.fa.fail.jira = 503;
+    try {
+      const down = await env.call('GET', '/kris');
+      expect(down.json.partners.find((p: any) => p.partnerId === 'kestrel').riskTier).toBe('high');
+      expect(down.json.degraded.reason).toMatch(/open MRAs/);
+    } finally {
+      delete env.fa.fail.jira;
+    }
+
+    // Overdue commitment → critical, escalate to the CCO.
+    mra.fields.duedate = '2026-12-01';
+    const late = await env.call('GET', '/kris?partner=kestrel');
+    const k = late.json.partners[0];
+    expect(k.riskTier).toBe('critical');
+    expect(k.riskWatch).toBeNull();
+    expect(k.escalation.suggestedDecision).toEqual({ type: 'escalate', value: 'cco' });
+    env.fa.issues.delete('RT-913');
+    env.fa.issues.delete('RT-914');
+  });
+
   it('a second monitor run the next day updates the same items in place (comment, no new issue)', async () => {
     const before = env.fa.issues.size;
     env.clock.set('2026-12-16T15:00:00.000Z');

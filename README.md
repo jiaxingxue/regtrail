@@ -108,6 +108,11 @@ Rule packs `regE-1005.11@v1.1` and `cfpb-complaints@v1.1`, calendar `frb-2022-20
 - **Written-confirmation exception** ([12 CFR 1005.11(c)(2)(i)(A)](https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11#p-1005.11(c)(2)(i)(A))): oral notice, written confirmation requested (`writtenConfirmationRequested`) and not received within 10 business days (`writtenConfirmationReceivedDate`) → RE2 does not require provisional credit; the 45/90-day outer limit still applies.
 - **CFPB clock** (CP1/CP2): `receivedDate` is the date the CFPB sent the complaint to the company through the Company Portal ([company complaint process](https://www.consumerfinance.gov/compliance/consumer-complaint-program/company-process/)).
 
+## Risk tier and escalation (deterministic)
+
+- **Risk tier** per partner: **critical** when a breached rule has an open MRA past its commitment date; **high** when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; **elevated** on any breach or trend alert; otherwise **normal**. Open MRAs are Jira items labelled `regtrail-mra` (status not Done) in the RegTrail space, parsed for partner, rule and commitment date. While a partner is high because of an open MRA, the Hub and Context Pack say when it would become critical (for example "Becomes critical if RT-13 isn't remediated by 2027-01-31").
+- **Escalation answer** (`get-partner-kris`, `get-context-pack`): RegTrail checks the procedure's conditions (repeat finding; high or critical tier; open MRA on a breached rule; consumer-impacting RE2/RE5 breach, which also calls for a lookback) and returns the answer, the conditions met, the existing items to update (for example the open KRI-breach item) and the decision to propose (`escalate: committee`, or `cco` when critical). The agent quotes it; it never reasons its own answer or computes figures.
+
 ## Known limitations
 
 - **Provisional credit amount** (the full amount of the alleged error, including interest where applicable) is not checked; only its timing (RE2) and the credit notice (RE3).

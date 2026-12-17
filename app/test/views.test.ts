@@ -6,6 +6,8 @@ import {
   trendTable,
   chartPoints,
   partnerTiers,
+  riskTierAppearance,
+  RISK_TIER_BASIS,
   trendAlerts,
   radarView,
   recentRunRows,
@@ -134,6 +136,25 @@ describe('hub view', () => {
     ]);
     expect(t[0]!.basis).toMatch(/RE2 .*% vs .*%/);
     expect(trendAlerts(kris).every((a) => a.text.startsWith('Kestrel Card '))).toBe(true);
+  });
+  it('Run 4: tier basis and critical watch line come from the gateway; critical shows as removed', () => {
+    const withBasis: KrisResponse = {
+      ...kris,
+      partners: kris.partners.map((p, i) =>
+        i === 0
+          ? {
+              ...p,
+              riskBasis: ['RE2 87.0% vs 98.0% threshold', 'breached RE2 has open MRA RT-13 (due 2027-01-31)'],
+              riskWatch: "Becomes critical if RT-13 isn't remediated by 2027-01-31",
+            }
+          : p,
+      ),
+    };
+    const t = partnerTiers(withBasis)[0]!;
+    expect(t.basis).toBe('RE2 87.0% vs 98.0% threshold · breached RE2 has open MRA RT-13 (due 2027-01-31)');
+    expect(t.watch).toBe("Becomes critical if RT-13 isn't remediated by 2027-01-31");
+    expect(riskTierAppearance('critical')).toBe('removed');
+    expect(RISK_TIER_BASIS).toContain('a breached rule has an open MRA');
   });
   it('radar totals by partner', () => {
     const v = radarView({

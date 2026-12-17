@@ -6,7 +6,7 @@ import { canonicalJson, resultHash } from '../hash.js';
 import { complaint, dispute, job, openDispute, PQH } from '../testing/fixtures.js';
 import { evaluate } from './evaluate.js';
 import { mergeComputations } from './merge.js';
-import { riskTier } from './risk.js';
+import { escalation, riskAssessment, riskTier } from './risk.js';
 import { defaultSeed, seededSample } from './sample.js';
 
 /** F1–F7 planted on small hand-built fixtures (synthetic, tokenized). */
@@ -374,6 +374,156 @@ describe('riskTier', () => {
     ['high', [k({ value: 0.97, breached: true }), k({ ruleId: 'RE3', value: 0.97, breached: true })]],
     ['normal', []],
   ] as const)('%s', (tier, kris) => expect(riskTier([...kris])).toBe(tier));
+});
+
+describe('riskAssessment (Run 4: open MRA aware, critical tier)', () => {
+  const k = (o: Partial<Kri>): Kri => ({
+    partnerId: 'kestrel',
+    metric: 'RE2.timeliness',
+    ruleId: 'RE2',
+    value: 0.95,
+    threshold: 0.98,
+    breached: true,
+    period: { from: '2026-11-01', to: '2026-11-30' },
+    momChangePts: -3.1,
+    trendAlert: false,
+    ...o,
+  });
+  const mra = { key: 'RT-13', partnerId: 'kestrel' as const, ruleId: 'RE2' as const, dueDate: '2027-01-31' };
+
+  it('no open MRA: same as riskTier', () => {
+    const a = riskAssessment([k({})], { openMras: [], today: '2026-12-17' });
+    expect(a.tier).toBe('elevated');
+    expect(a.basis).toEqual(['RE2 95.0% vs 98.0% threshold']);
+    expect(a.watch).toBeNull();
+  });
+
+  it('breached rule with an open MRA → high, with the critical watch line', () => {
+    const a = riskAssessment([k({})], { openMras: [mra], today: '2026-12-17' });
+    expect(a.tier).toBe('high');
+    expect(a.basis).toContain('breached RE2 has open MRA RT-13 (due 2027-01-31)');
+    expect(a.watch).toBe("Becomes critical if RT-13 isn't remediated by 2027-01-31");
+  });
+
+  it('open MRA past its commitment date → critical', () => {
+    const a = riskAssessment([k({})], { openMras: [mra], today: '2027-02-01' });
+    expect(a.tier).toBe('critical');
+    expect(a.basis).toContain('breached RE2 has open MRA RT-13, past its commitment date 2027-01-31');
+    expect(a.watch).toBeNull();
+    // Due today is not yet overdue.
+    expect(riskAssessment([k({})], { openMras: [mra], today: '2027-01-31' }).tier).toBe('high');
+  });
+
+  it('MRA on another rule, another partner, or an unbreached rule does not raise the tier', () => {
+    for (const m of [
+      { ...mra, ruleId: 'RE3' as const },
+      { ...mra, partnerId: 'pinecone' as const },
+    ])
+      expect(riskAssessment([k({})], { openMras: [m], today: '2026-12-17' }).tier).toBe('elevated');
+    expect(riskAssessment([k({ breached: false, value: 0.99 })], { openMras: [mra] }).tier).toBe('normal');
+  });
+
+  it('without today, an overdue MRA counts as high (never critical)', () => {
+    expect(riskAssessment([k({})], { openMras: [{ ...mra, dueDate: '2020-01-01' }] }).tier).toBe('high');
+  });
+});
+
+describe('escalation (Run 4, #32)', () => {
+  const k = (o: Partial<Kri>): Kri => ({
+    partnerId: 'pinecone',
+    metric: 'RE2.timeliness',
+    ruleId: 'RE2',
+    value: 0.898,
+    threshold: 0.98,
+    breached: true,
+    period: { from: '2026-11-01', to: '2026-11-30' },
+    momChangePts: -9.2,
+    trendAlert: true,
+    ...o,
+  });
+
+  it('Pinecone RE2 breach (elevated): escalate for consumer impact, scope a lookback, update RT-5', () => {
+    const kris = [k({})];
+    const e = escalation({
+      partnerName: 'Pinecone Wallet',
+      kris,
+      assessment: riskAssessment(kris),
+      openMras: [],
+      breachIssues: [{ ruleId: 'RE2', key: 'RT-5' }],
+    });
+    expect(e.escalate).toBe(true);
+    expect(e.answer).toBe('Yes, escalate (consumer impact on RE2) and scope a lookback.');
+    expect(e.conditionsMet).toEqual([
+      'Consumer-impacting failures: Pinecone Wallet RE2 89.8% vs 98.0% threshold (RE2 failures carry consumer amounts)',
+    ]);
+    expect(e.scopeLookback).toBe(true);
+    expect(e.updateItems).toEqual(['RT-5']);
+    expect(e.nextSteps[0]).toBe('Update RT-5 (the open KRI breach item for RE2) rather than opening a new issue');
+    expect(e.suggestedDecision).toEqual({ type: 'escalate', value: 'committee' });
+  });
+
+  it('Kestrel RE2 with open MRA RT-13: high tier, MRA and consumer impact', () => {
+    const kris = [k({ partnerId: 'kestrel', trendAlert: false, momChangePts: -1 })];
+    const openMras = [{ key: 'RT-13', partnerId: 'kestrel' as const, ruleId: 'RE2' as const, dueDate: '2027-01-31' }];
+    const e = escalation({
+      partnerName: 'Kestrel Card',
+      kris,
+      assessment: riskAssessment(kris, { openMras, today: '2026-12-17' }),
+      openMras,
+      breachIssues: [{ ruleId: 'RE2', key: 'RT-4' }],
+    });
+    expect(e.answer).toBe(
+      'Yes, escalate (high risk tier; open MRA RT-13 on RE2; consumer impact on RE2) and scope a lookback.',
+    );
+    expect(e.updateItems).toEqual(['RT-4', 'RT-13']);
+  });
+
+  it('trend alert only, RE3 breach (no consumer amounts): no escalation', () => {
+    const kris = [
+      k({ breached: false, value: 0.985 }),
+      k({ ruleId: 'RE3', metric: 'RE3.timeliness', trendAlert: false }),
+    ];
+    const e = escalation({
+      partnerName: 'Larkspur Pay',
+      kris,
+      assessment: riskAssessment(kris),
+      openMras: [],
+      breachIssues: [],
+    });
+    expect(e.escalate).toBe(false);
+    expect(e.answer).toBe('No: no escalation condition is met. Keep monitoring.');
+    expect(e.suggestedDecision).toBeNull();
+  });
+
+  it('already escalated, lookback on record: no new decision, no new lookback', () => {
+    const kris = [k({})];
+    const e = escalation({
+      partnerName: 'Pinecone Wallet',
+      kris,
+      assessment: riskAssessment(kris),
+      openMras: [],
+      breachIssues: [],
+      escalatedAlready: { value: 'committee', createdAt: '2026-12-16T10:00:00.000Z' },
+      lookbackOnRecord: 'R-ABCDEFGH',
+    });
+    expect(e.answer).toBe('Already escalated (committee, 2026-12-16); conditions still met: consumer impact on RE2.');
+    expect(e.scopeLookback).toBe(false);
+    expect(e.suggestedDecision).toBeNull();
+  });
+
+  it('critical tier proposes escalation to the CCO', () => {
+    const kris = [k({ partnerId: 'kestrel' })];
+    const openMras = [{ key: 'RT-13', partnerId: 'kestrel' as const, ruleId: 'RE2' as const, dueDate: '2026-12-01' }];
+    const e = escalation({
+      partnerName: 'Kestrel Card',
+      kris,
+      assessment: riskAssessment(kris, { openMras, today: '2026-12-17' }),
+      openMras,
+      breachIssues: [],
+    });
+    expect(e.suggestedDecision).toEqual({ type: 'escalate', value: 'cco' });
+    expect(e.answer.startsWith('Yes, escalate (critical risk tier;')).toBe(true);
+  });
 });
 
 describe('Deadline Radar', () => {

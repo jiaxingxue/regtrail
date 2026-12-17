@@ -30,6 +30,7 @@ export function contextPackView(cp: ContextPack) {
       ? {
           name: cp.partner.name,
           riskTier: cp.partner.riskTier,
+          basis: cp.partner.riskBasis?.length ? cp.partner.riskBasis.join(' · ') : null,
           kris: cp.partner.kris.map((k) => ({
             key: `${k.ruleId}-${k.metric}`,
             ruleId: k.ruleId,
@@ -65,6 +66,9 @@ export function contextPackView(cp: ContextPack) {
       ? `Repeat finding${cp.repeatFinding.relatedKey ? ` of ${cp.repeatFinding.relatedKey}` : ''}: ${cp.repeatFinding.reason}`
       : null,
     recommendation: cp.recommendation,
+    escalation: cp.escalation
+      ? { answer: cp.escalation.answer, conditions: cp.escalation.conditionsMet, escalate: cp.escalation.escalate }
+      : null,
     freshness: cp.freshness.lastRunAt
       ? `Last monitor run ${fmtDateTime(cp.freshness.lastRunAt)}${cp.freshness.stale ? ' (stale)' : ''}`
       : 'No runs yet for this item',

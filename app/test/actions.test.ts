@@ -188,9 +188,124 @@ describe('other actions', () => {
     const r = await h.getPartnerKris({ partner: 'Kestrel' });
     expect(lastCall().path).toBe('/api/kris?partner=Kestrel');
     expect(r.status).toBe('ok');
-    expect(r.message).toContain('Kestrel Card: risk tier high; breached: RE2 87.0% vs 98.0%');
+    expect(r.message).toContain(
+      'Kestrel Card: risk tier high. KRIs: RE2 87.0% vs 98.0% threshold (breached), -6.5 pts month over month (2026-11), trend alert.',
+    );
     expect(r.message).toContain(NOT_LEGAL_ADVICE);
-    expect((r.partners as { kris: { value: number }[] }[])[0]!.kris[0]!.value).toBe(0.87);
+    // #31: figures are display strings, never raw floats for the agent to do arithmetic on.
+    expect((r.partners as { kris: { value: string; monthOverMonth: string }[] }[])[0]!.kris[0]).toMatchObject({
+      value: '87.0%',
+      threshold: '98.0%',
+      monthOverMonth: '-6.5 pts',
+    });
+  });
+
+  it('get-partner-kris: quotes the MoM delta, trend alert, tier basis and escalation answer (#31, #32)', async () => {
+    const kri = {
+      partnerId: 'pinecone',
+      metric: 'RE2.timeliness',
+      ruleId: 'RE2',
+      value: 0.898,
+      threshold: 0.98,
+      breached: true,
+      period: { from: '2026-11-01', to: '2026-11-30' },
+      // A float that a model might round differently: the action must say -9.2, like the Hub.
+      momChangePts: -9.150000000000006,
+      trendAlert: true,
+    };
+    invokeRemote.mockResolvedValue(
+      response(200, {
+        asOf: '2026-12-15T06:00:00.000Z',
+        lastRunId: 'R-MON1',
+        partners: [
+          {
+            partnerId: 'pinecone',
+            name: 'Pinecone Wallet',
+            riskTier: 'elevated',
+            riskBasis: ['RE2 89.8% vs 98.0% threshold'],
+            riskWatch: null,
+            openMras: [],
+            escalation: {
+              escalate: true,
+              answer: 'Yes, escalate (consumer impact on RE2) and scope a lookback.',
+              conditionsMet: ['Consumer-impacting failures: Pinecone Wallet RE2 89.8% vs 98.0% threshold'],
+              scopeLookback: true,
+              suggestedDecision: { type: 'escalate', value: 'committee' },
+              updateItems: ['RT-5'],
+              nextSteps: ['Update RT-5 (the open KRI breach item for RE2) rather than opening a new issue'],
+            },
+            kris: [kri],
+            trend: [],
+          },
+        ],
+        freshness: { lastRunAt: '2026-12-15T06:00:00.000Z', stale: false },
+        disclaimer: NOT_LEGAL_ADVICE,
+      }),
+    );
+    const r = await h.getPartnerKris({ partner: 'Pinecone' });
+    const p = (r.partners as Record<string, unknown>[])[0]!;
+    expect((p.kris as { monthOverMonth: string }[])[0]!.monthOverMonth).toBe('-9.2 pts');
+    expect(p.trendAlerts).toEqual([
+      'Pinecone Wallet RE2: -9.2 pts month over month to 89.8% (2026-11), below the 98.0% threshold.',
+    ]);
+    expect(p.riskBasis).toEqual(['RE2 89.8% vs 98.0% threshold']);
+    expect((p.escalation as { answer: string }).answer).toBe(
+      'Yes, escalate (consumer impact on RE2) and scope a lookback.',
+    );
+    expect((p.escalation as { updateItems: string[] }).updateItems).toEqual(['RT-5']);
+    expect(r.message).toContain('-9.2 pts month over month');
+    expect(r.message).toContain(
+      'Pinecone Wallet escalation: Yes, escalate (consumer impact on RE2) and scope a lookback.',
+    );
+    expect(JSON.stringify(r)).not.toContain('9.15');
+  });
+
+  it('get-partner-kris: all three partners with escalation stay under the size budget', async () => {
+    const esc = {
+      escalate: true,
+      answer: 'Yes, escalate (high risk tier; open MRA RT-13 on RE2; consumer impact on RE2) and scope a lookback.',
+      conditionsMet: [
+        'Risk tier high: RE2 93.1% vs 98.0% threshold; breached RE2 has open MRA RT-13 (due 2027-01-31)',
+        'Open MRA RT-13 on breached rule RE2 (commitment due 2027-01-31)',
+        'Consumer-impacting failures: Kestrel Card RE2 93.1% vs 98.0% threshold (RE2 failures carry consumer amounts, so a lookback is needed)',
+      ],
+      scopeLookback: true,
+      suggestedDecision: { type: 'escalate', value: 'committee' },
+      updateItems: ['RT-4', 'RT-13'],
+      nextSteps: [
+        'Update RT-4 (the open KRI breach item for RE2) rather than opening a new issue',
+        'Update RT-13 (open MRA on RE2) with the new breach against the 2027-01-31 commitment',
+        'Scope a lookback: get the period approved (decision lookback-scope), then assign RT-4 to RegTrail Test Runner',
+        'Record decision escalate: committee, with a rationale citing the condition(s) met',
+      ],
+    };
+    const kris = contextPack().partner!.kris;
+    invokeRemote.mockResolvedValue(
+      response(200, {
+        asOf: '2026-12-15T06:00:00.000Z',
+        lastRunId: 'R-MON1',
+        partners: ['kestrel', 'pinecone', 'larkspur'].map((id) => ({
+          partnerId: id,
+          name: id,
+          riskTier: 'high',
+          riskBasis: ['RE2 93.1% vs 98.0% threshold', 'breached RE2 has open MRA RT-13 (due 2027-01-31)'],
+          riskWatch: "Becomes critical if RT-13 isn't remediated by 2027-01-31",
+          escalation: esc,
+          kris,
+          trend: [],
+        })),
+        disclaimer: NOT_LEGAL_ADVICE,
+      }),
+    );
+    const r = await h.getPartnerKris({});
+    expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThanOrEqual(4000);
+    // Never drops a partner or an escalation answer to fit.
+    expect(r.truncated).toBeUndefined();
+    expect((r.partners as { escalation: { answer: string } }[]).map((p) => p.escalation.answer)).toEqual([
+      esc.answer,
+      esc.answer,
+      esc.answer,
+    ]);
   });
 
   it('get-radar: maps withinBusinessDays to within', async () => {

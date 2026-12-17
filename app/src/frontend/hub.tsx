@@ -218,7 +218,13 @@ const App = () => {
                 columns={['Partner', 'Risk tier', 'Basis']}
                 rows={partnerTiers(d).map((t) => ({
                   key: t.key,
-                  cells: [t.partner, <Lozenge appearance={riskTierAppearance(t.tier)}>{t.tier}</Lozenge>, t.basis],
+                  cells: [
+                    t.partner,
+                    <Lozenge appearance={riskTierAppearance(t.tier)} isBold={t.tier === 'critical'}>
+                      {t.tier}
+                    </Lozenge>,
+                    t.watch ? `${t.basis} · ${t.watch}` : t.basis,
+                  ],
                 }))}
               />
               <Text size="small">{RISK_TIER_BASIS}</Text>

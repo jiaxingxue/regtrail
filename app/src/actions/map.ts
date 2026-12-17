@@ -4,16 +4,18 @@
 import type {
   ContextPack,
   Decision,
+  Escalation,
   JiraItemRef,
   Kri,
   KriMonthPoint,
+  OpenMra,
   RadarItem,
   RuleMeta,
   RunRecord,
   RiskTier,
 } from '@regtrail/contracts';
 import { ACTION_RESULT_MAX_BYTES, DECISION_TYPES, NOT_LEGAL_ADVICE, type GatewayResult } from '../shared/constants';
-import { byteLength, fmtDateTime, partnerName, pct, truncate } from '../shared/format';
+import { byteLength, fmtDateTime, momText, partnerName, pct, trendAlertText, truncate } from '../shared/format';
 
 export interface ActionResult {
   status: string;
@@ -50,7 +52,18 @@ export interface RunGetResponse {
 export interface KrisResponse {
   asOf: string;
   lastRunId: string | null;
-  partners: { partnerId: string; name: string; riskTier: RiskTier; kris: Kri[]; trend?: KriMonthPoint[] }[];
+  partners: {
+    partnerId: string;
+    name: string;
+    riskTier: RiskTier;
+    /** Run 4: stated basis, critical watch line, open MRAs and the deterministic escalation answer. */
+    riskBasis?: string[];
+    riskWatch?: string | null;
+    openMras?: OpenMra[];
+    escalation?: Escalation;
+    kris: Kri[];
+    trend?: KriMonthPoint[];
+  }[];
   freshness?: { lastRunAt: string | null; stale: boolean };
   disclaimer?: string;
   degraded?: Degraded;
@@ -250,6 +263,32 @@ export function mapGetRun(res: GatewayResult<RunGetResponse>): ActionResult {
 // get-partner-kris
 // ---------------------------------------------------------------------------------------------
 
+/** #31: KRI figures as display strings (the Hub's format), never raw floats, so the agent quotes and never computes. */
+function kriFigures(k: Kri) {
+  return {
+    ruleId: k.ruleId,
+    value: pct(k.value),
+    threshold: pct(k.threshold),
+    breached: k.breached,
+    monthOverMonth: momText(k.momChangePts),
+    month: k.period.from.slice(0, 7),
+    trendAlert: k.trendAlert,
+  };
+}
+
+/** #32: the escalation answer to quote verbatim (small: conditions and next steps capped). */
+function escalationOut(e: Escalation | null | undefined) {
+  if (!e) return null;
+  return {
+    answer: e.answer,
+    conditionsMet: e.conditionsMet.slice(0, 4),
+    scopeLookback: e.scopeLookback,
+    suggestedDecision: e.suggestedDecision,
+    updateItems: e.updateItems.slice(0, 4),
+    nextSteps: e.nextSteps.slice(0, 4),
+  };
+}
+
 export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
   const d = res.data;
   if (!res.ok || !d) return gatewayError(res);
@@ -260,36 +299,76 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
       partnerId: p.partnerId,
       name: p.name,
       riskTier: p.riskTier,
+      ...(p.riskBasis ? { riskBasis: p.riskBasis.slice(0, 6) } : {}),
+      ...(p.riskWatch ? { riskWatch: p.riskWatch } : {}),
       breachedCount: p.kris.filter((k) => k.breached).length,
-      kris: shown.map((k) => ({
-        ruleId: k.ruleId,
-        value: k.value,
-        threshold: k.threshold,
-        breached: k.breached,
-        trendAlert: k.trendAlert,
-        momChangePts: k.momChangePts,
-      })),
+      kris: shown.map(kriFigures),
+      trendAlerts: p.kris.filter((k) => k.trendAlert).map((k) => trendAlertText(p.name, k)),
+      ...(p.escalation ? { escalation: escalationOut(p.escalation) } : {}),
     };
   });
-  const lines = (d.partners ?? []).map((p) => {
-    const breached = p.kris.filter((k) => k.breached);
-    const detail = breached.length
-      ? `breached: ${breached.map((k) => `${k.ruleId} ${pct(k.value)} vs ${pct(k.threshold)}`).join(', ')}`
-      : 'no KRI breaches';
-    return `${p.name}: risk tier ${p.riskTier}; ${detail}`;
-  });
+  const kriText = (p: (typeof partners)[number]) => {
+    const flagged = p.kris.filter((k) => k.breached || k.trendAlert);
+    return flagged.length
+      ? flagged
+          .map(
+            (k) =>
+              `${k.ruleId} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
+          )
+          .join('; ')
+      : 'no KRI breaches or trend alerts';
+  };
+  const fullLines = partners.flatMap((p) => [
+    `${p.name}: risk tier ${p.riskTier}${p.riskBasis ? ` (${p.riskBasis.join('; ')})` : ''}${p.riskWatch ? `. ${p.riskWatch}` : ''}. KRIs: ${kriText(p)}.`,
+    ...(p.escalation ? [`${p.name} escalation: ${p.escalation.answer}`] : []),
+  ]);
+  // Compact form for many partners: the structured fields carry the detail, the message the headline per partner.
+  const shortLines = partners.map(
+    (p) =>
+      `${p.name}: risk tier ${p.riskTier}. KRIs: ${kriText(p)}.${p.escalation ? ` Escalation: ${p.escalation.answer}` : ''}`,
+  );
   const stale = d.freshness?.stale ?? false;
   const head =
     degradedNote(d.degraded) +
-    `Partner KRIs as of ${fmtDateTime(d.asOf)}${d.lastRunId ? ` (monitor run ${d.lastRunId})` : ''}${stale ? ' — STALE, older than 26 h' : ''}.`;
-  return fitToBudget({
+    `Partner KRIs as of ${fmtDateTime(d.asOf)}${d.lastRunId ? ` (monitor run ${d.lastRunId})` : ''}${stale ? ' — STALE, older than 26 h' : ''}. Quote these figures as given.`;
+  const build = (lines: string[], ps: unknown[]): ActionResult => ({
     status: partners.length ? 'ok' : 'empty',
     asOf: d.asOf,
     lastRunId: d.lastRunId,
     stale,
-    partners,
+    partners: ps,
     message: withFooter(partners.length ? [head, ...lines].join('\n') : `${head}\nNo partner KRIs yet.`),
   });
+  // Never drop a partner to fit the budget: shed repeated detail first (the trend-alert sentences repeat the KRI
+  // figures; the tier condition repeats riskBasis), then fall back to fitToBudget for anything left.
+  const lean = partners.map((p) => {
+    const { trendAlerts: _t, riskBasis: _b, ...rest } = p;
+    void _t;
+    void _b;
+    return rest.escalation
+      ? {
+          ...rest,
+          escalation: {
+            ...rest.escalation,
+            nextSteps: rest.escalation.nextSteps.filter((x) => !x.startsWith('Record decision')),
+          },
+        }
+      : rest;
+  });
+  const leanest = lean.map((p) =>
+    p.escalation ? { ...p, escalation: { ...p.escalation, nextSteps: p.escalation.nextSteps.slice(0, 2) } } : p,
+  );
+  const answerLines = partners.map(
+    (p) => `${p.name}: risk tier ${p.riskTier}.${p.escalation ? ` Escalation: ${p.escalation.answer}` : ''}`,
+  );
+  for (const candidate of [
+    build(fullLines, partners),
+    build(shortLines, partners),
+    build(shortLines, lean),
+    build(answerLines, leanest),
+  ])
+    if (byteLength(JSON.stringify(candidate)) <= ACTION_RESULT_MAX_BYTES) return candidate;
+  return fitToBudget(build(answerLines, leanest));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -396,7 +475,11 @@ export function mapContextPack(res: GatewayResult<ContextPack & { degraded?: Deg
   lines.push(
     `Procedure: ${cp.procedure.title} (${cp.procedure.url})${cp.procedure.lastUpdated ? `, last updated ${cp.procedure.lastUpdated}` : ''}.`,
   );
-  if (cp.partner) lines.push(`Partner ${cp.partner.name}: risk tier ${cp.partner.riskTier}.`);
+  if (cp.partner)
+    lines.push(
+      `Partner ${cp.partner.name}: risk tier ${cp.partner.riskTier}${cp.partner.riskBasis?.length ? ` (${cp.partner.riskBasis.join('; ')})` : ''}.${cp.partner.riskWatch ? ` ${cp.partner.riskWatch}.` : ''}`,
+    );
+  if (cp.escalation) lines.push(`Escalation: ${cp.escalation.answer}`);
   if (cp.repeatFinding.isRepeat)
     lines.push(
       `Repeat finding${cp.repeatFinding.relatedKey ? ` of ${cp.repeatFinding.relatedKey}` : ''}: ${cp.repeatFinding.reason}`,
@@ -415,12 +498,15 @@ export function mapContextPack(res: GatewayResult<ContextPack & { degraded?: Deg
           id: cp.partner.id,
           name: cp.partner.name,
           riskTier: cp.partner.riskTier,
+          ...(cp.partner.riskBasis ? { riskBasis: cp.partner.riskBasis.slice(0, 6) } : {}),
+          ...(cp.partner.riskWatch ? { riskWatch: cp.partner.riskWatch } : {}),
           breachedKris: cp.partner.kris
             .filter((k) => k.breached)
             .slice(0, 5)
-            .map((k) => ({ ruleId: k.ruleId, value: k.value, threshold: k.threshold })),
+            .map(kriFigures),
         }
       : null,
+    escalation: escalationOut(cp.escalation),
     priorRuns: cp.priorRuns.slice(0, 3).map((r) => ({
       runId: r.runId,
       status: r.status,

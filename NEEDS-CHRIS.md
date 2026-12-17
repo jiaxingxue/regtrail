@@ -34,6 +34,39 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
+## Run 4 (Thu Dec 17, before the noon freeze): review the PR, merge, ONE redeploy of both, then re-check (PowerShell, one command per line)
+
+Findings #31 and #32 and your risk-tier decision are in **one PR labelled `needs-domain-review`** (version 1.2.0). Please review it, and merge it yourself if you approve: I haven't merged it. It also adds the optional **critical** tier. The manifest changed only in the agent prompt and two action descriptions, with no scopes or modules, so no approvals or installs are needed.
+
+**Domain points to confirm in review:**
+1. Tier rule: **critical** when a breached rule has an open MRA past its commitment date; **high** when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; **elevated** on any breach or trend alert; otherwise **normal**. "Open" means label `regtrail-mra` and status not Done. A commitment due today is not overdue yet.
+2. Escalation conditions, checked in this order: repeat finding; high or critical tier; open MRA on a breached rule; RE2 or RE5 breach ("consumer impact", which also adds "and scope a lookback"). A trend alert alone or a breach of RE1, RE3, RE4, CP1 or CP2 alone does not escalate. The suggested decision is `escalate: committee`, or `escalate: cco` when the tier is critical.
+3. Existing items: the answer says "Update RT-5" (the monitor's open KRI-breach item for that partner and rule) and "Update RT-13" (the open MRA) instead of opening a new issue.
+
+After the merge:
+```powershell
+cd regtrail
+git pull
+fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
+curl.exe https://regtrail-gw-chris.fly.dev/healthz
+npm ci
+npm run build
+cd app
+forge deploy
+cd ..
+```
+`/healthz` should report `"version":"1.2.0"`.
+
+| # | What changed | Re-check |
+|---|---|---|
+| 31 | `get-partner-kris` now returns every figure as text in the Hub's format (`value` "89.8%", `threshold` "98.0%", `monthOverMonth` "-9.2 pts"), plus each trend-alert sentence the Hub shows. It no longer returns raw decimals. The prompt and the skill say: quote returned figures, never compute or round them. | Rovo Chat → RegTrail Assistant: `How is Pinecone doing on Reg E, and should we escalate?` The MoM change should be **-9.2 pts**, as in the Hub. |
+| 32 | `get-partner-kris` and `get-context-pack` return an `escalation` object with the answer, the conditions met, the items to update, the next steps and the suggested decision. The agent gives the answer verbatim and lists the conditions. | Same question: **"Yes, escalate (consumer impact on RE2) and scope a lookback."**, the consumer-impact condition, and "Update RT-5 …" (not "open a formal issue"). |
+| Tier | A breach on a rule with an open MRA raises the partner to **high**. The Hub basis lists the reason and the watch line. | Hub → Partner KRIs: Kestrel **high** ("RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 (due 2027-01-31) · Becomes critical if RT-13 isn't remediated by 2027-01-31"). Pinecone and Larkspur stay **elevated**. The basis sentence under the table names all four tiers. |
+| Critical (optional, done) | The **critical** tier applies when that MRA's commitment date has passed. The Context Pack shows the watch line as an alert and has a new **Escalation** box. | Panel on the ISS-7 item (RT-12 or your ISS-7 key): Kestrel **high** with "Tier basis: …", an alert "Becomes critical if RT-13 isn't remediated by 2027-01-31", and the Escalation box. Optional: set RT-13's due date to yesterday, refresh the Hub, and Kestrel should show **critical**. Then set it back to 2027-01-31. |
+| #30 | No change in Run 4. Please confirm the Run 3 fix with the RT-19 flow (see Run 3 below). | — |
+
+If Jira can't be read for the MRA lookup, `/api/kris` uses the last known MRAs and shows "Degraded … Jira unavailable for open MRAs". The tier never drops silently.
+
 ## Run 3 (Thu Dec 17, before the noon freeze): redeploy both, then re-check (PowerShell, one command per line)
 
 Findings 23–30 from NEEDS-AGENTS (Dec 16 17:00 PT) are on `main` (PR #13), with the 1.1.0 version bump. Redeploy **both** the gateway and the Forge app. There are no manifest changes, so no approvals or installs are needed.
@@ -61,7 +94,7 @@ cd ..
 | 28 | After a lookback under the approved scope, the step is "Escalate to Committee; plan remediation for N affected cases ($…)", or "Plan remediation …" once an escalation is recorded. | RT-12 panel after the re-run |
 | 29 | Questions are one line; the options are already in the question and in the data part. | any input-required |
 | Optional | Hub Recent runs and radar sweeps have a **Pack** column (Reg E / CFPB). | Hub |
-| Optional, your call | Risk tier "high" when a breached rule has an open MRA. I didn't change it: this is a domain-rule change to the tier definition, and it would need MRA data in the KRI view. Tell me if you want it before the freeze; it's about a 1-hour change with a `needs-domain-review` label. | — |
+| Optional, your call | Risk tier "high" when a breached rule has an open MRA: approved by Chris and done in Run 4 (above). | — |
 
 ## Run 2 (Wed Dec 16): redeploy, then re-check (PowerShell, one command per line)
 

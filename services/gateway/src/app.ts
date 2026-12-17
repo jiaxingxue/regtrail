@@ -29,7 +29,7 @@ import { createRunnerRegistry, type RunnerRegistry } from './runner/registry.js'
 import { createRunnerRouter } from './runner/routes.js';
 import { createRunService, type RunService } from './runs/service.js';
 
-export const GATEWAY_VERSION = '1.1.0';
+export const GATEWAY_VERSION = '1.2.0';
 
 export interface GatewayDeps {
   /** @regtrail/rules implementation (tests inject a fake). */

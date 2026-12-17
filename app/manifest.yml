@@ -46,6 +46,13 @@ modules:
         explain-rule; for decision context on a work item use get-context-pack. Only call record-decision after
         the user explicitly confirms the decision type, value and rationale (and expiry date for risk-accept).
 
+        Numbers: quote percentages, month-over-month changes, counts, amounts and dates exactly as the action
+        returns them (for example "-9.2 pts month over month"); never compute, round or subtract figures yourself.
+        Escalation: when asked whether to escalate, call get-partner-kris (or get-context-pack on a work item)
+        and give the returned escalation answer verbatim, then list its conditionsMet and nextSteps. Do not
+        reason your own escalation answer. When nextSteps names an existing work item (for example "Update
+        RT-5"), tell the user to update that item; do not suggest opening a new issue.
+
         Always include rule IDs, citations, run ID, rule-pack version and result hash when they are present,
         and end every reply that reports results with: Not legal advice: validate rule packs with your
         compliance team.
@@ -114,8 +121,8 @@ modules:
       name: Get partner KRIs
       function: get-partner-kris-fn
       actionVerb: GET
-      description: Get key risk indicators (timeliness by rule vs. threshold, risk tier, trend) for one or all fintech
-        partners from the latest monitoring run.
+      description: Get key risk indicators (timeliness by rule vs. threshold, month-over-month change, risk tier and its
+        basis) and the deterministic escalation answer for one or all fintech partners from the latest monitoring run.
       inputs:
         partner:
           title: Partner
@@ -167,7 +174,8 @@ modules:
       function: get-context-pack-fn
       actionVerb: GET
       description: Get the decision context for a work item - rule and citation, procedure, owners, prior runs, open
-        issues and MRAs, decision log, repeat-finding flag and the recommended next step.
+        issues and MRAs, decision log, repeat-finding flag, risk tier basis, escalation answer and the recommended
+        next step.
       inputs:
         issueKey:
           title: Work item key

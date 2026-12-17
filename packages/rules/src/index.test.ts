@@ -17,6 +17,8 @@ describe('@regtrail/rules public API', () => {
       'sha256',
       'resultHash',
       'riskTier',
+      'riskAssessment',
+      'escalation',
       'seededSample',
     ] as const;
     for (const n of names) {

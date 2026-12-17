@@ -58,13 +58,22 @@ RE6 needs human review, so RegTrail selects a seeded, re-performable sample (def
 
 ## 5. When to escalate
 
-Use `get-context-pack` on the work item first: it returns the rule, procedure page, owners, partner KRIs and risk tier, prior runs, open issues and MRAs, decisions, alerts, the repeat-finding flag and a deterministic recommended next step.
+Do not work out the escalation answer yourself. `get-partner-kris` (per partner) and `get-context-pack` (on a work item) return a deterministic `escalation` object:
 
-Escalate (decision `escalate`, value `committee` or `cco`) when the context pack shows any of:
-- a **repeat finding** (same rule and root cause as an open issue or MRA);
-- a KRI **breach** that puts the partner in the `high` risk tier;
-- an **open MRA** on the same rule;
-- consumer-impacting failures (RE2 or RE5 failures with amounts) that suggest a lookback is needed.
+- `answer`: say it verbatim, for example "Yes, escalate (consumer impact on RE2) and scope a lookback."
+- `conditionsMet`: list each condition verbatim; these are the reason for the answer.
+- `nextSteps` and `updateItems`: existing work items to update (for example "Update RT-5"). Never suggest opening a new issue when one is listed.
+- `suggestedDecision`: the decision to propose (`escalate` with value `committee`, or `cco` for a critical partner). Record it only after the user confirms (section 6).
+
+RegTrail checks these conditions, in this order:
+- a **repeat finding** (same rule and root cause as a linked or prior MRA);
+- a KRI breach that puts the partner in the `high` or `critical` risk tier;
+- an **open MRA** on a breached rule;
+- **consumer-impacting failures**: an RE2 or RE5 KRI breach (these failures carry consumer amounts), which also calls for a lookback.
+
+Risk tier (returned with its `riskBasis`): `critical` when a breached rule has an open MRA past its commitment date; `high` when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; `elevated` on any breach or trend alert; otherwise `normal`. When `riskWatch` is present (for example "Becomes critical if RT-13 isn't remediated by 2027-01-31"), quote it.
+
+Quote every figure as returned (pass rates, thresholds, month-over-month changes such as "-9.2 pts"); never compute or round figures yourself.
 
 For a lookback, get the period approved (decision `lookback-scope`) before running it.
 

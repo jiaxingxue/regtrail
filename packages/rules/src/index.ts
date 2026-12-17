@@ -8,13 +8,13 @@ import { addBusinessDays, businessDaysBetween } from './calendar/business-days.j
 import { frbCalendar } from './calendar/frb.js';
 import { evaluate } from './engine/evaluate.js';
 import { mergeComputations } from './engine/merge.js';
-import { riskTier } from './engine/risk.js';
+import { CONSUMER_IMPACT_RULES, escalation, riskAssessment, riskTier } from './engine/risk.js';
 import { seededSample } from './engine/sample.js';
 import { parseScope } from './grammar/parse-scope.js';
 import { canonicalJson, resultHash, sha256 } from './hash.js';
 import { getRule, listRulePacks } from './rules/meta.js';
 
-export const RULES_PACKAGE_VERSION = '1.1.0';
+export const RULES_PACKAGE_VERSION = '1.2.0';
 
 /** The default institution calendar (FRB holidays 2022–2027, America/New_York). Returns a fresh copy. */
 export function defaultCalendar(): CalendarConfig {
@@ -31,7 +31,10 @@ export {
   mergeComputations,
   parseScope,
   resultHash,
+  riskAssessment,
   riskTier,
+  escalation,
+  CONSUMER_IMPACT_RULES,
   seededSample,
   sha256,
 };
@@ -49,6 +52,8 @@ export const rules: RulesApi = {
   sha256,
   resultHash,
   riskTier,
+  riskAssessment,
+  escalation,
   seededSample,
 };
 

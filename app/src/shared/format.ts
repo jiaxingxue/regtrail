@@ -6,6 +6,28 @@ export function pct(v: number | null | undefined, digits = 1): string {
   return `${(v * 100).toFixed(digits)}%`;
 }
 
+/** Month-over-month change: -9.2 -> "-9.2 pts", 1.5 -> "+1.5 pts", null -> "—". The Hub, trend alerts and the
+ *  get-partner-kris action all use this one formatter so the agent and the UI quote the same figure (#31). */
+export function momText(pts: number | null | undefined): string {
+  if (pts === null || pts === undefined || Number.isNaN(pts)) return '—';
+  return `${pts > 0 ? '+' : ''}${pts.toFixed(1)} pts`;
+}
+
+/** Trend-alert sentence shared by the Hub and get-partner-kris. */
+export function trendAlertText(
+  partner: string,
+  k: {
+    ruleId: string;
+    value: number | null;
+    threshold: number;
+    breached: boolean;
+    momChangePts: number | null;
+    period: { from: string };
+  },
+): string {
+  return `${partner} ${k.ruleId}: ${k.momChangePts !== null ? momText(k.momChangePts) : 'drop'} month over month to ${pct(k.value)} (${k.period.from.slice(0, 7)})${k.breached ? `, below the ${pct(k.threshold)} threshold` : ''}.`;
+}
+
 /** First 12 hex chars + ellipsis, for display only (the full hash stays in the data). */
 export function shortHash(h: string | null | undefined, n = 12): string {
   if (!h) return '—';

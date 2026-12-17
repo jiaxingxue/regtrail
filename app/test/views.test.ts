@@ -338,9 +338,31 @@ describe('admin view', () => {
 
 describe('#37 KRI value and status', () => {
   it('sample review, insufficient volume, breach, OK', () => {
-    const s = { value: null, breached: false, sampleReview: { selected: 9, seed: 'bc4a9a787ab3' } };
-    expect(kriValueText(s)).toBe('sample review: 9 selected (seed bc4a9a787ab3), pending reviewer');
+    const s = {
+      value: null,
+      breached: false,
+      sampleReview: {
+        selected: 25,
+        populationSize: 480,
+        partnerSelected: 9,
+        seed: '3f9c1a7be204',
+        month: '2026-11',
+        populationHash: '7e9dee5224e05105123861ea',
+        nextMonth: '2026-12',
+        reviewed: 0,
+      },
+    };
+    expect(kriValueText(s)).toBe(
+      '25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes',
+    );
     expect(kriStatus(s)).toBe('Sample review');
+    expect(
+      kriValueText({
+        value: null,
+        breached: false,
+        sampleReview: { selected: 0, seed: null, month: null, nextMonth: '2026-12' },
+      }),
+    ).toBe('2026-12 sample drawn when the month closes');
     const low = { value: 0.889, breached: false, n: 9, insufficientVolume: true };
     expect(kriValueText(low)).toBe('88.9% (n=9, insufficient volume)');
     expect(kriStatus(low)).toBe('Insufficient volume');

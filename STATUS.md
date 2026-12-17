@@ -39,7 +39,7 @@ _Coordinator updates this at the end of every run._
 - NEEDS-AGENTS Dec 16 22:55 PT: #33 and #36 PASS. New P1 #37: monitor R-1RS8407Y flipped Kestrel RE6 (sampled) to 88.9%, a breach, which gave "2 KRIs breached".
 - Cause: the default seed is the population hash, and the monitor window moves daily, so the RE6 sample is redrawn each day.
 - Fix (Chris's call): RE6 is shown as "sample review … pending reviewer" with no breach, tier or escalation input. Every KRI breach or trend alert needs n ≥ 10 ("insufficient volume" otherwise). Version 1.3.0. Tests: 535 passed, 6 skipped.
-- Dec 17, 14:54 PT: Chris put quality ahead of the noon freeze and chose to review and merge PR 19 before production. Added to PR 19: a monthly RE6 seed for monitor runs (`monitor-YYYY-MM`), so the sample is stable from day to day.
+- Dec 17, 14:54 PT: Chris put quality ahead of the noon freeze and chose to review and merge PR 19 before production. - Dec 17, 15:12 PT, Chris's PR 19 review (logic approved, two changes): fixed `sampleReview.selected` (now the sample size, with the population size separately: "25 of 480 selected (seed …), pending reviewer"), and froze the sample: drawn once from the closed previous month with a random seed recorded at draw time, stored in a new `samples` table (refs, seed, population hash and size), and reused by every later monitor run. The current month shows "sample drawn when the month closes". Tests: 537 passed, 6 skipped.
 - **Waiting on Chris:** review of PR 19, then one deploy (NEEDS-CHRIS Run 6) and the production steps.
 
 ## Run 5 — Wed Dec 16, 21:40 PT (before the freeze)

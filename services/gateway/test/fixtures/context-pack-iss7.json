@@ -151,15 +151,20 @@
         "threshold": 0.98,
         "breached": false,
         "period": {
-          "from": "2025-12-01",
-          "to": "2026-12-15"
+          "from": "2026-11-01",
+          "to": "2026-11-30"
         },
         "momChangePts": null,
         "trendAlert": false,
-        "n": 16,
         "sampleReview": {
-          "selected": 16,
-          "seed": "monitor-2026-12",
+          "selected": 25,
+          "populationSize": 327,
+          "partnerSelected": 13,
+          "seed": "5eed00000001",
+          "month": "2026-11",
+          "populationHash": "31faf970af0c5d8c4aea5e04081068411e9b8be9f692e3b45fb1ae940e9d8b81",
+          "nextMonth": "2026-12",
+          "reviewed": 0,
           "status": "pending-reviewer"
         }
       }

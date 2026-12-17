@@ -146,15 +146,35 @@ export function currentKris(
   const pointsFor = (k: Kri) => trend.filter((t) => t.partnerId === k.partnerId && t.ruleId === k.ruleId);
   return c.kris.map((k) => {
     if (judgment(k.ruleId)) {
-      const selected = pointsFor(k).reduce((s, t) => s + t.evaluated, 0);
+      // #37: the frozen audit sample (drawn once from the closed previous month, stored, reused). `selected` is the
+      // sample size, `populationSize` the month's population; this partner's share comes from the sample month's
+      // trend point (only sampled cases are evaluated for RE6).
+      const s = c.sample?.month ? c.sample : undefined;
+      const month = s?.month ?? null;
+      const partnerSelected = month
+        ? pointsFor(k)
+            .filter((t) => t.month === month)
+            .reduce((sum, t) => sum + t.evaluated, 0)
+        : 0;
+      const { n: _n, ...rest } = k;
       return {
-        ...k,
+        ...rest,
         value: null,
         breached: false,
         momChangePts: null,
         trendAlert: false,
-        n: selected,
-        sampleReview: { selected, seed: c.sample?.seed ?? null, status: 'pending-reviewer' },
+        ...(month ? { period: { from: `${month}-01`, to: monthEnd(month) } } : {}),
+        sampleReview: {
+          selected: s?.refs.length ?? 0,
+          populationSize: s?.populationSize ?? 0,
+          partnerSelected,
+          seed: s?.seed ?? null,
+          month,
+          populationHash: s?.populationHash ?? null,
+          nextMonth: asOfMonth,
+          reviewed: 0,
+          status: s ? 'pending-reviewer' : 'awaiting-month-close',
+        },
       };
     }
     const points = pointsFor(k)

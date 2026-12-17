@@ -306,8 +306,17 @@ describe('other actions', () => {
                 period: { from: '2025-12-01', to: '2026-12-17' },
                 momChangePts: null,
                 trendAlert: false,
-                n: 9,
-                sampleReview: { selected: 9, seed: 'bc4a9a787ab3', status: 'pending-reviewer' },
+                sampleReview: {
+                  selected: 25,
+                  populationSize: 480,
+                  partnerSelected: 9,
+                  seed: '3f9c1a7be204',
+                  month: '2026-11',
+                  populationHash: '7e9dee5224e05105123861ea',
+                  nextMonth: '2026-12',
+                  reviewed: 0,
+                  status: 'pending-reviewer',
+                },
               },
             ],
           },
@@ -319,10 +328,11 @@ describe('other actions', () => {
     const k = (r.partners as { kris: { status: string; value: string }[] }[])[0]!.kris[0]!;
     expect(k).toMatchObject({
       status: 'Sample review',
-      value: 'sample review: 9 selected (seed bc4a9a787ab3), pending reviewer',
+      value:
+        '25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes',
     });
     expect(r.message).toContain(
-      'RE6 (No-error explanation and document rights (sampled)) sample review: 9 selected (seed bc4a9a787ab3), pending reviewer (not a KRI breach)',
+      'RE6 (No-error explanation and document rights (sampled)) 25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes (sample review, not a KRI breach)',
     );
     expect(r.message).not.toMatch(/RE6[^\n]*breached/);
   });

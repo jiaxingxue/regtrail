@@ -329,7 +329,7 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
       ? flagged
           .map((k) =>
             k.status === 'Sample review'
-              ? `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} (not a KRI breach)`
+              ? `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} (sample review, not a KRI breach)`
               : `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : k.status === 'Insufficient volume' ? ' (not a breach)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
           )
           .join('; ')

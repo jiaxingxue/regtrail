@@ -28,7 +28,14 @@ describe('currentKris (#37)', () => {
   const c = {
     asOf: '2026-12-17T05:54:00.000Z',
     rules: [],
-    sample: { seed: 'bc4a9a787ab3', size: 25, populationSize: 4000, refs: [] },
+    sample: {
+      seed: 'bc4a9a787ab3',
+      size: 25,
+      populationSize: 480,
+      month: '2026-11',
+      populationHash: 'ab'.repeat(32),
+      refs: Array.from({ length: 25 }, (_, i) => `KST-${i}`),
+    },
     kris: [kri('RE6'), kri('RE3'), kri('RE2')],
     kriTrend: [
       pt('RE6', '2026-10', 1, 4),
@@ -45,9 +52,24 @@ describe('currentKris (#37)', () => {
       breached: false,
       trendAlert: false,
       momChangePts: null,
-      n: 9,
-      sampleReview: { selected: 9, seed: 'bc4a9a787ab3', status: 'pending-reviewer' },
+      period: { from: '2026-11-01', to: '2026-11-30' },
+      sampleReview: {
+        selected: 25,
+        populationSize: 480,
+        partnerSelected: 5,
+        seed: 'bc4a9a787ab3',
+        month: '2026-11',
+        nextMonth: '2026-12',
+        reviewed: 0,
+        status: 'pending-reviewer',
+      },
     });
+    expect(re6!.n).toBeUndefined();
+  });
+
+  it('RE6 before the first draw: awaiting month close, no sample figures', () => {
+    const [none] = currentKris({ ...c, sample: undefined, kris: [kri('RE6')] }, judgment);
+    expect(none!.sampleReview).toMatchObject({ selected: 0, seed: null, month: null, status: 'awaiting-month-close' });
   });
 
   it('n < 10: insufficient volume, never a breach or trend alert', () => {

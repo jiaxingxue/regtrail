@@ -45,9 +45,53 @@ export interface SweepOutcome {
   errors: string[];
 }
 
-/** RE6 sample seed for monitor runs: fixed for the calendar month of the as-of date. */
-export function monitorSampleSeed(today: string): string {
-  return `monitor-${today.slice(0, 7)}`;
+export const MONITOR_SAMPLE_SIZE = 25;
+
+/** The closed month before `today` ('YYYY-MM'). */
+export function previousMonth(today: string): string {
+  return addMonthsIso(`${today.slice(0, 7)}-01`, -1).slice(0, 7);
+}
+
+/**
+ * RE6 sample spec for a monitor run: the stored sample for the previous (closed) month if already drawn (same refs,
+ * seed, population hash and size), else a first draw for that month with a random seed. The draw is stored when the
+ * run completes (first draw wins), so the seed is recorded once at draw time and never predictable in advance.
+ */
+export function monitorSample(
+  ctx: GatewayContext,
+  tenantId: string,
+  rulePackId: string,
+  today: string,
+): { size: number; seed: string; month: string; refs?: string[]; populationHash?: string; populationSize?: number } {
+  const month = previousMonth(today);
+  const stored = ctx.repos.samples.get(tenantId, rulePackId, month);
+  return stored
+    ? {
+        size: stored.size,
+        seed: stored.seed,
+        month,
+        refs: stored.refs,
+        populationHash: stored.populationHash,
+        populationSize: stored.populationSize,
+      }
+    : { size: MONITOR_SAMPLE_SIZE, seed: ctx.ids.sampleSeed(), month };
+}
+
+/** Store a monitor run's freshly drawn sample (first draw for the month wins). */
+export function storeMonitorSample(ctx: GatewayContext, tenantId: string, run: RunRecord): void {
+  const s = run.result?.sample;
+  if (run.kind !== 'monitor' || run.status !== 'completed' || !s?.month || !s.populationHash || s.reused) return;
+  ctx.repos.samples.insertIfAbsent(tenantId, {
+    rulePackId: run.scope.rulePackId,
+    month: s.month,
+    seed: s.seed,
+    size: s.size,
+    populationSize: s.populationSize,
+    populationHash: s.populationHash,
+    refs: s.refs,
+    runId: run.runId,
+    drawnAt: ctx.now().toISOString(),
+  });
 }
 
 /** Trailing 13 months: first day of the month 12 months back → today (tenant time zone). */
@@ -89,15 +133,15 @@ export function startMonitor(
       ruleIds: [],
       partners,
       period,
-      // #37 follow-up: one RE6 sample seed per calendar month ("monitor-2026-12"), so daily monitor runs keep the same
-      // seeded sample instead of redrawing it from each day's population hash. Ranking is sha256(seed + ref), so only a
-      // new case that ranks into the top 25 (or a case leaving the window) changes the selection.
-      ...(rulePackId === 'regE-1005.11' ? { sample: { size: 25, seed: monitorSampleSeed(period.to) } } : {}),
+      // #37: the RE6 audit sample is drawn once from the previous (closed) month's population, stored, and reused by
+      // every later monitor run, so it is identical day to day. No sample for the current month until it closes.
+      ...(rulePackId === 'regE-1005.11' ? { sample: monitorSample(ctx, tenantId, rulePackId, period.to) } : {}),
     })),
     source,
   );
   const done = (async (): Promise<SweepOutcome> => {
     const finished = await waitAll(ctx, runs);
+    for (const run of finished) storeMonitorSample(ctx, tenantId, run);
     const out: SweepOutcome = { runs: finished, created: [], updated: [], errors: [] };
     if (!jira) return out;
     const client = ctx.jira(jira.apiBaseUrl, jira.token);

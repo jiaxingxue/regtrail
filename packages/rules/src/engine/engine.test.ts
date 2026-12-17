@@ -7,6 +7,7 @@ import { complaint, dispute, job, openDispute, PQH } from '../testing/fixtures.j
 import { evaluate } from './evaluate.js';
 import { mergeComputations } from './merge.js';
 import { escalation, riskAssessment, riskTier } from './risk.js';
+import { sha256 } from '../hash.js';
 import { defaultSeed, seededSample } from './sample.js';
 
 /** F1–F7 planted on small hand-built fixtures (synthetic, tokenized). */
@@ -257,7 +258,13 @@ describe('seededSample', () => {
       complaints: [],
       populationQueryHash: PQH,
     });
-    expect(c.sample).toEqual({ seed: 'abc', size: 10, populationSize: 200, refs: seededSample(refs, 10, 'abc') });
+    expect(c.sample).toEqual({
+      seed: 'abc',
+      size: 10,
+      populationSize: 200,
+      refs: seededSample(refs, 10, 'abc'),
+      populationHash: sha256([...refs].sort().join('\n')),
+    });
     expect(c.rules[0]!.evaluated).toBe(10);
     const dflt = evaluate(job({ scope: { ruleIds: ['RE6'] } }), {
       disputes: noErr,
@@ -265,6 +272,52 @@ describe('seededSample', () => {
       populationQueryHash: PQH,
     });
     expect(dflt.sample!.refs).toHaveLength(25);
+  });
+
+  it('#37: a month-restricted sample draws only from that month; stored refs are reused, not re-drawn', () => {
+    // 100 cases with October notices, 100 with November notices.
+    const cases = refs.map((r, i) =>
+      dispute({ caseRef: r, noticeReceivedDate: i < 100 ? '2026-10-05' : '2026-11-05' }),
+    );
+    const nov = refs.slice(100);
+    const a = evaluate(
+      job({ scope: { ruleIds: ['RE6'], sample: { size: 10, seed: 'monitor-2026-11', month: '2026-11' } } }),
+      {
+        disputes: cases,
+        complaints: [],
+        populationQueryHash: PQH,
+      },
+    );
+    expect(a.sample).toMatchObject({
+      month: '2026-11',
+      populationSize: 100,
+      refs: seededSample(nov, 10, 'monitor-2026-11'),
+      populationHash: sha256([...nov].sort().join('\n')),
+    });
+    expect(a.sample!.reused).toBeUndefined();
+    expect(a.sample!.refs.every((r) => nov.includes(r))).toBe(true);
+    // A later run with more November cases and the stored refs: the same refs, flagged as reused.
+    const later = [...cases, dispute({ caseRef: 'KST-ffffff', noticeReceivedDate: '2026-11-20' })];
+    const b = evaluate(
+      job({
+        scope: {
+          ruleIds: ['RE6'],
+          sample: {
+            size: 10,
+            seed: 'monitor-2026-11',
+            month: '2026-11',
+            refs: a.sample!.refs,
+            populationHash: a.sample!.populationHash,
+          },
+        },
+      }),
+      { disputes: later, complaints: [], populationQueryHash: 'f'.repeat(64) },
+    );
+    expect(b.sample!.refs).toEqual(a.sample!.refs);
+    expect(b.sample!.reused).toBe(true);
+    // The sample keeps the hash of the population it was drawn from, though that population has grown since.
+    expect(b.sample!.populationHash).toBe(a.sample!.populationHash);
+    expect(b.rules[0]!.evaluated).toBe(10);
   });
 });
 

@@ -82,6 +82,7 @@ describe('monitor + KRIs', () => {
     expect(re2.value).toBeCloseTo(0.9307, 3);
     expect(re2.breached).toBe(true);
     expect(re2.period).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(re2.ruleTitle).toBe('Determination or provisional credit timing'); // #36
     expect(['elevated', 'high']).toContain(kst.riskTier);
     const pnc = r.json.partners.find((p: any) => p.partnerId === 'pinecone');
     const pre2 = pnc.kris.find((k: any) => k.ruleId === 'RE2');

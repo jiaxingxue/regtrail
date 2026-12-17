@@ -212,6 +212,7 @@ describe('other actions', () => {
       // A float that a model might round differently: the action must say -9.2, like the Hub.
       momChangePts: -9.150000000000006,
       trendAlert: true,
+      ruleTitle: 'Determination or provisional credit timing',
     };
     invokeRemote.mockResolvedValue(
       response(200, {
@@ -254,6 +255,9 @@ describe('other actions', () => {
     );
     expect((p.escalation as { updateItems: string[] }).updateItems).toEqual(['RT-5']);
     expect(r.message).toContain('-9.2 pts month over month');
+    // #36: the rule pack's title, quoted (never "Timely Investigation").
+    expect((p.kris as { ruleTitle: string }[])[0]!.ruleTitle).toBe('Determination or provisional credit timing');
+    expect(r.message).toContain('RE2 (Determination or provisional credit timing) 89.8% vs 98.0% threshold');
     expect(r.message).toContain(
       'Pinecone Wallet escalation: Yes, escalate (consumer impact on RE2) and scope a lookback.',
     );

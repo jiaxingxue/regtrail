@@ -111,7 +111,7 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 
 ## Step 9: Rovo Chat with the RegTrail Assistant (1 min)
 
-1. Open **Rovo Chat** and pick **RegTrail Assistant** in the agent switcher ("Rovo ⌄"). The default Rovo agent doesn't see app actions.
+1. Open **Rovo Chat** and pick **RegTrail Assistant (Jira)** in the agent switcher ("Rovo ⌄"). Rovo lists the Assistant twice, once for the Jira install and once for the Confluence install; use the Jira one. The default Rovo agent doesn't see app actions.
 2. Try:
    - `Which partners breached a KRI this month?` → one line per partner with the risk tier, breached rules, values vs. thresholds and the as-of time.
    - `How is Pinecone doing on Reg E, and should we escalate?` → RE2 89.8% vs 98.0%, "-9.2 pts month over month" (the Hub's figure), then **"Yes, escalate (consumer impact on RE2) and scope a lookback."** with the condition met and "Update <Pinecone breach item>" rather than opening a new issue. Consumer impact counts only when RE2 or RE5 is **breached** (below threshold); a trend alert alone, or a breach of another rule, does not escalate on that ground.
@@ -150,6 +150,6 @@ The RegTrail Assistant uses this skill automatically: it is attached to the agen
 | Procedure shows "Regulation citation" instead of a Confluence page | The app isn't installed on Confluence, or there is no Confluence space with key RT. Fix it and click **Load demo scenario** again. |
 | Typed reply to the agent seems lost, or the agent asks again | Send replies with the ➤ (paper-plane) button in the session box, or press Enter. **Refine in Chat** opens Rovo Chat and starts over from the mention without sending your text. |
 | A comment or the session card's final state is missing | Refresh the work item: comments added through the Jira API, and some card states, only appear after a page refresh. |
-| Rovo Chat doesn't call RegTrail actions | Pick **RegTrail Assistant** in the agent switcher; the default Rovo agent doesn't see app actions. |
+| Rovo Chat doesn't call RegTrail actions | Pick **RegTrail Assistant (Jira)** in the agent switcher (it is listed twice, for the Jira and Confluence installs); the default Rovo agent doesn't see app actions. |
 
 Not legal advice: validate rule packs with your compliance team.

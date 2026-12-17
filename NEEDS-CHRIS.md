@@ -107,6 +107,7 @@ cd ..
 | #33 (Run 5) | The partner-level answer now cites the latest completed lookback **under an approved scope** (its work item has a `lookback-scope: approved` decision made before the run), and otherwise the latest completed one. Kestrel should cite R-E9P1CYRZ (RT-12), not R-BYQZ3YTK. Gateway only. | Assistant: `Should we escalate Kestrel?` |
 | #34 (Run 5) | The panel's "Last monitor run" now shows the monitor run's time, not the latest run of any kind. Gateway only. | RT-12 panel footer: the time of the latest monitor run (as in the Hub), not 04:48 UTC (the lookback). |
 | #35 (Run 5) | The completed-run reply has blank lines before "Lookback …", "By year …", "Deadline Radar …" and "Sample …", so the session card shows them as their own paragraphs. Gateway only. | Re-assign RT-12 to the Test Runner: on the card, Lookback and By year are separate paragraphs. |
+| #36 (Run 5) | `get-partner-kris` returns each KRI's `ruleTitle` from the rule pack, and the prompt and skill say to name rules by ID plus the returned title. The judge guide says to pick **RegTrail Assistant (Jira)**. **Gateway and Forge** (prompt change): `fly deploy …`, then `npm run build`, `cd app`, `forge deploy`. | Assistant: `How is Pinecone doing on Reg E?` names RE2 "Determination or provisional credit timing". |
 | #30 | No change in Run 4. Please confirm the Run 3 fix with the RT-19 flow (see Run 3 below). | — |
 
 If Jira can't be read for the MRA lookup, `/api/kris` uses the last known MRAs and shows "Degraded … Jira unavailable for open MRAs". The tier never drops silently.

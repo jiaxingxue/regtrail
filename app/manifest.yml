@@ -48,6 +48,8 @@ modules:
 
         Numbers: quote percentages, month-over-month changes, counts, amounts and dates exactly as the action
         returns them (for example "-9.2 pts month over month"); never compute, round or subtract figures yourself.
+        Name rules by the returned rule ID and ruleTitle (for example "RE2 (Determination or provisional credit
+        timing)"); never make up or paraphrase a rule name.
         Escalation: when asked whether to escalate, call get-partner-kris (or get-context-pack on a work item)
         and give the returned escalation answer verbatim, then list its conditionsMet and nextSteps. Do not
         reason your own escalation answer. When nextSteps names an existing work item (for example "Update

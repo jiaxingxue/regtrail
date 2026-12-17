@@ -75,7 +75,7 @@ Risk tier (returned with its `riskBasis`): `critical` when a breached rule has a
 
 Open MRAs are Jira work items in the RegTrail space with the label `regtrail-mra` and a status that is not Done. RegTrail reads the partner and rule from the summary or description (for example "Kestrel", "rule RE2") and the commitment date from the Jira due date, or else from "Commitment due YYYY-MM-DD" in the description.
 
-Quote every figure as returned (pass rates, thresholds, month-over-month changes such as "-9.2 pts"); never compute or round figures yourself.
+Name each rule by its returned rule ID and `ruleTitle` (for example "RE2 (Determination or provisional credit timing)"); never paraphrase a rule name. Quote every figure as returned (pass rates, thresholds, month-over-month changes such as "-9.2 pts"); never compute or round figures yourself.
 
 For a lookback, get the period approved (decision `lookback-scope`) before running it.
 

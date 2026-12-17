@@ -15,7 +15,17 @@ import type {
   RiskTier,
 } from '@regtrail/contracts';
 import { ACTION_RESULT_MAX_BYTES, DECISION_TYPES, NOT_LEGAL_ADVICE, type GatewayResult } from '../shared/constants';
-import { byteLength, fmtDateTime, momText, partnerName, pct, trendAlertText, truncate } from '../shared/format';
+import {
+  byteLength,
+  fmtDateTime,
+  kriStatus,
+  kriValueText,
+  momText,
+  partnerName,
+  pct,
+  trendAlertText,
+  truncate,
+} from '../shared/format';
 
 export interface ActionResult {
   status: string;
@@ -271,7 +281,8 @@ function kriFigures(k: Kri & { ruleTitle?: string | null }) {
   return {
     ruleId: k.ruleId,
     ...(k.ruleTitle ? { ruleTitle: k.ruleTitle } : {}),
-    value: pct(k.value),
+    value: kriValueText(k),
+    status: kriStatus(k),
     threshold: pct(k.threshold),
     breached: k.breached,
     monthOverMonth: momText(k.momChangePts),
@@ -297,7 +308,8 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
   const d = res.data;
   if (!res.ok || !d) return gatewayError(res);
   const partners = (d.partners ?? []).map((p) => {
-    const flagged = p.kris.filter((k) => k.breached || k.trendAlert);
+    // #37: sampled-rule reviews and insufficient-volume KRIs are listed too, so the agent never calls them a breach.
+    const flagged = p.kris.filter((k) => k.breached || k.trendAlert || k.sampleReview || k.insufficientVolume);
     const shown = (flagged.length ? flagged : p.kris).slice(0, 6);
     return {
       partnerId: p.partnerId,
@@ -312,12 +324,13 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
     };
   });
   const kriText = (p: (typeof partners)[number]) => {
-    const flagged = p.kris.filter((k) => k.breached || k.trendAlert);
+    const flagged = p.kris.filter((k) => k.breached || k.trendAlert || k.status !== 'OK');
     return flagged.length
       ? flagged
-          .map(
-            (k) =>
-              `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
+          .map((k) =>
+            k.status === 'Sample review'
+              ? `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} (not a KRI breach)`
+              : `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : k.status === 'Insufficient volume' ? ' (not a breach)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
           )
           .join('; ')
       : 'no KRI breaches or trend alerts';

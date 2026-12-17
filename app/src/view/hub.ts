@@ -2,7 +2,16 @@
 import type { RunRecord } from '@regtrail/contracts';
 import type { GatewayResult } from '../shared/constants';
 import type { KrisResponse, RadarResponse, RunPostResponse } from '../actions/map';
-import { fmtDateTime, momText, partnerName, pct, shortHash, trendAlertText } from '../shared/format';
+import {
+  fmtDateTime,
+  kriStatus,
+  kriValueText,
+  momText,
+  partnerName,
+  pct,
+  shortHash,
+  trendAlertText,
+} from '../shared/format';
 
 export interface KriRow {
   key: string;
@@ -13,6 +22,8 @@ export interface KriRow {
   breached: boolean;
   trendAlert: boolean;
   momChange: string;
+  /** #37: Breach / OK / Insufficient volume / Sample review. */
+  status: string;
 }
 
 export function kriRows(d: KrisResponse | null): KriRow[] {
@@ -22,11 +33,12 @@ export function kriRows(d: KrisResponse | null): KriRow[] {
       key: `${p.partnerId}-${k.ruleId}-${k.metric}`,
       partner: p.name,
       ruleId: k.ruleId,
-      value: pct(k.value),
+      value: kriValueText(k),
       threshold: pct(k.threshold),
       breached: k.breached,
       trendAlert: k.trendAlert,
       momChange: momText(k.momChangePts),
+      status: kriStatus(k),
     })),
   );
 }
@@ -58,7 +70,7 @@ export function partnerTiers(
 }
 
 export const RISK_TIER_BASIS =
-  'Risk tier per partner: critical when a breached rule has an open MRA past its commitment date; high when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; elevated on any breach or trend alert; otherwise normal.';
+  'Risk tier per partner: critical when a breached rule has an open MRA past its commitment date; high when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; elevated on any breach or trend alert; otherwise normal. RE6 (sampled, reviewer-tested) and KRIs with fewer than 10 cases never count as a breach.';
 
 /** P2 #12: explicit trend-alert callouts (a fall of more than the alert margin month over month). */
 export function trendAlerts(d: KrisResponse | null): { key: string; text: string }[] {

@@ -24,7 +24,7 @@ import {
   decisionFormError,
 } from '../src/view/panel';
 import { parseThresholds, thresholdsToForm, calendarRows, demoLoadRows, runnerRows } from '../src/view/admin';
-import { pct, shortHash, fmtDateTime } from '../src/shared/format';
+import { pct, shortHash, fmtDateTime, kriStatus, kriValueText } from '../src/shared/format';
 import { contextPack, HASH, runRecord, SUMMARY_TEXT } from './fixtures';
 import type { KrisResponse } from '../src/actions/map';
 
@@ -333,6 +333,19 @@ describe('admin view', () => {
     expect(
       runnerRows([{ runnerId: 'r', name: 'n', attestation: 'demo', status: 'online', embedded: true }])[0]!.canRevoke,
     ).toBe(false);
+  });
+});
+
+describe('#37 KRI value and status', () => {
+  it('sample review, insufficient volume, breach, OK', () => {
+    const s = { value: null, breached: false, sampleReview: { selected: 9, seed: 'bc4a9a787ab3' } };
+    expect(kriValueText(s)).toBe('sample review: 9 selected (seed bc4a9a787ab3), pending reviewer');
+    expect(kriStatus(s)).toBe('Sample review');
+    const low = { value: 0.889, breached: false, n: 9, insufficientVolume: true };
+    expect(kriValueText(low)).toBe('88.9% (n=9, insufficient volume)');
+    expect(kriStatus(low)).toBe('Insufficient volume');
+    expect(kriStatus({ value: 0.931, breached: true })).toBe('Breach');
+    expect(kriStatus({ value: 0.99, breached: false })).toBe('OK');
   });
 });
 

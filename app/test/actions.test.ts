@@ -262,6 +262,7 @@ describe('other actions', () => {
       'Pinecone Wallet escalation: Yes, escalate (consumer impact on RE2) and scope a lookback.',
     );
     expect(JSON.stringify(r)).not.toContain('9.15');
+    expect((p.kris as { status: string }[])[0]!.status).toBe('Breach');
     expect(r.tierNote).toBeUndefined();
   });
 
@@ -281,6 +282,49 @@ describe('other actions', () => {
     const r = await h.getPartnerKris({});
     expect(r.tierNote).toBe(note);
     expect(r.message).toContain(note);
+  });
+
+  it('#37: sampled RE6 is reported as a pending sample review, never as a breach', async () => {
+    invokeRemote.mockResolvedValue(
+      response(200, {
+        asOf: '2026-12-17T05:54:00.000Z',
+        lastRunId: 'R-1RS8407Y',
+        partners: [
+          {
+            partnerId: 'kestrel',
+            name: 'Kestrel Card',
+            riskTier: 'high',
+            kris: [
+              {
+                partnerId: 'kestrel',
+                metric: 'RE6.explanation',
+                ruleId: 'RE6',
+                ruleTitle: 'No-error explanation and document rights (sampled)',
+                value: null,
+                threshold: 0.98,
+                breached: false,
+                period: { from: '2025-12-01', to: '2026-12-17' },
+                momChangePts: null,
+                trendAlert: false,
+                n: 9,
+                sampleReview: { selected: 9, seed: 'bc4a9a787ab3', status: 'pending-reviewer' },
+              },
+            ],
+          },
+        ],
+        disclaimer: NOT_LEGAL_ADVICE,
+      }),
+    );
+    const r = await h.getPartnerKris({ partner: 'Kestrel' });
+    const k = (r.partners as { kris: { status: string; value: string }[] }[])[0]!.kris[0]!;
+    expect(k).toMatchObject({
+      status: 'Sample review',
+      value: 'sample review: 9 selected (seed bc4a9a787ab3), pending reviewer',
+    });
+    expect(r.message).toContain(
+      'RE6 (No-error explanation and document rights (sampled)) sample review: 9 selected (seed bc4a9a787ab3), pending reviewer (not a KRI breach)',
+    );
+    expect(r.message).not.toMatch(/RE6[^\n]*breached/);
   });
 
   it('get-partner-kris: all three partners with escalation stay under the size budget', async () => {

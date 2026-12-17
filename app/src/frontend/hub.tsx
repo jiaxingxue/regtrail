@@ -247,7 +247,9 @@ const App = () => {
                     r.ruleId,
                     r.value,
                     r.threshold,
-                    <Lozenge appearance={r.breached ? 'removed' : 'success'}>{r.breached ? 'Breach' : 'OK'}</Lozenge>,
+                    <Lozenge appearance={r.status === 'Breach' ? 'removed' : r.status === 'OK' ? 'success' : 'default'}>
+                      {r.status}
+                    </Lozenge>,
                     r.trendAlert ? `${r.momChange} ⚠` : r.momChange,
                   ],
                 }))}

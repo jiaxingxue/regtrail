@@ -34,6 +34,35 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
+## Run 6 (#37, needs-domain-review): review the PR in the morning; merge if approved, then redeploy both
+
+**Why RE6 changed overnight:** a monitor run with no explicit sample seed uses the first 12 hex characters of its population query hash. The monitor's window ends at each run's as-of date, so every daily run gets a new hash and seed and redraws the 25-case RE6 sample across all partners. The Dec 17 run (R-1RS8407Y) drew a Kestrel subset with one failure; 88.9% is consistent with 8 of 9. A run at the same as-of still reproduces the same sample.
+
+**Your call, implemented:**
+1. RE6 (judgment, sampled) is excluded from automatic KRI breach, trend alert, risk tier and escalation. The Hub, the panel and the Assistant show "sample review: N selected (seed …), pending reviewer", with status "Sample review".
+2. Every KRI needs n ≥ 10 evaluated cases in its month to count as a breach or trend alert. Below that it shows "88.9% (n=9, insufficient volume)", with status "Insufficient volume" and "(not a breach)" in the Assistant.
+3. The Hub's tier sentence, the README and the skill say so. The monitor's breach work items already skipped RE6. Version 1.3.0.
+
+Not changed (tell me if you want it): pinning the monitor's RE6 seed per month, so the sample doesn't change daily.
+
+After you merge:
+```powershell
+cd regtrail
+git pull
+fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
+curl.exe https://regtrail-gw-chris.fly.dev/healthz
+npm ci
+npm run build
+cd app
+forge deploy
+cd ..
+```
+| Re-check | Expected |
+|---|---|
+| `/healthz` | `"version":"1.3.0"` |
+| Hub → Partner KRIs | Kestrel high, basis "RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 …" with **no** RE6 and no "2 KRIs breached". The KRI table shows RE6 as "sample review: N selected (seed …), pending reviewer", status Sample review. |
+| Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review, not a breach; one breached KRI (RE2). |
+
 ## After the freeze (Thu Dec 17 noon PT → Mon Dec 21): production, Sharing link, video, Devpost
 
 Run 5's small fixes (#33 citing the approved-scope lookback, #34, #35) touch the **gateway only**. If you haven't redeployed since PR 16, one `fly deploy` covers them:

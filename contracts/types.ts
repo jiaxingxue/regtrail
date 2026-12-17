@@ -304,7 +304,16 @@ export interface Kri {
   /** Month-over-month change in percentage points (F9 trend alert), null if no prior month. */
   momChangePts: number | null;
   trendAlert: boolean;
+  /** #37: cases evaluated for this KRI's period (n), when known. */
+  n?: number;
+  /** #37: n below KRI_MIN_N: never a breach or trend alert ("insufficient volume"). */
+  insufficientVolume?: boolean;
+  /** #37: judgment (sampled) rule: no automatic pass rate, breach, tier or escalation input; a reviewer tests the sample. */
+  sampleReview?: { selected: number; seed: string | null; status: 'pending-reviewer' };
 }
+
+/** #37: minimum evaluated cases for a KRI to count as a breach or trend alert (same as the trend chart's minimum). */
+export const KRI_MIN_N = 10;
 
 export interface KriMonthPoint {
   partnerId: PartnerId;

@@ -13,6 +13,28 @@ export function momText(pts: number | null | undefined): string {
   return `${pts > 0 ? '+' : ''}${pts.toFixed(1)} pts`;
 }
 
+type KriLike = {
+  value: number | null;
+  n?: number;
+  insufficientVolume?: boolean;
+  sampleReview?: { selected: number; seed: string | null };
+  breached: boolean;
+};
+
+/** #37: KRI value text: the pass rate, "(n=…, insufficient volume)", or the sampled rule's pending review. */
+export function kriValueText(k: KriLike): string {
+  if (k.sampleReview)
+    return `sample review: ${k.sampleReview.selected} selected${k.sampleReview.seed ? ` (seed ${k.sampleReview.seed})` : ''}, pending reviewer`;
+  return `${pct(k.value)}${k.insufficientVolume ? ` (n=${k.n ?? '?'}, insufficient volume)` : ''}`;
+}
+
+/** #37: KRI status label shared by the Hub table and get-partner-kris. */
+export function kriStatus(k: KriLike): 'Breach' | 'OK' | 'Insufficient volume' | 'Sample review' {
+  if (k.sampleReview) return 'Sample review';
+  if (k.insufficientVolume) return 'Insufficient volume';
+  return k.breached ? 'Breach' : 'OK';
+}
+
 /** Trend-alert sentence shared by the Hub and get-partner-kris. */
 export function trendAlertText(
   partner: string,

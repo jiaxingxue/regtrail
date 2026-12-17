@@ -314,7 +314,60 @@ export interface KriMonthPoint {
   evaluated: number;
 }
 
-export type RiskTier = 'normal' | 'elevated' | 'high';
+/**
+ * normal < elevated < high < critical. critical (Run 4): a breached rule's open MRA is past its commitment date.
+ * Not legal advice: validate the tier rule with your compliance team.
+ */
+export type RiskTier = 'normal' | 'elevated' | 'high' | 'critical';
+
+/** An open MRA (Jira item labelled regtrail-mra whose status is not Done), parsed for partner, rule and commitment. */
+export interface OpenMra {
+  key: string;
+  partnerId: PartnerId | null;
+  ruleId: RuleId | null;
+  /** Commitment date (Jira due date, else "Commitment due YYYY-MM-DD" in the text). */
+  dueDate: IsoDate | null;
+}
+
+/** Deterministic risk tier with its stated basis (Run 4: open-MRA aware). Text is display-ready; quote it verbatim. */
+export interface RiskAssessment {
+  tier: RiskTier;
+  /** Why the partner has this tier, e.g. "RE2 89.8% vs 98.0% threshold", "breached RE2 has open MRA RT-13 (due 2027-01-31)". */
+  basis: string[];
+  /** What would raise the tier next, e.g. "Becomes critical if RT-13 isn't remediated by 2027-01-31". */
+  watch: string | null;
+}
+
+export interface EscalationInput {
+  partnerName: string;
+  /** The partner's KRIs. */
+  kris: Kri[];
+  assessment: RiskAssessment;
+  /** The partner's open MRAs. */
+  openMras: OpenMra[];
+  /** Existing RegTrail KRI-breach work items for this partner, by rule (e.g. RE2 → RT-5). */
+  breachIssues: { ruleId: RuleId; key: string }[];
+  repeatFinding?: { isRepeat: boolean; relatedKey: string | null; reason: string } | null;
+  /** An `escalate` decision already on record for the work item. */
+  escalatedAlready?: { value: string; createdAt: IsoDateTime } | null;
+  /** Run ID of a completed lookback already on record for the work item. */
+  lookbackOnRecord?: string | null;
+}
+
+/** Deterministic escalation answer (Run 4, #32): the agent states `answer` and `conditionsMet` verbatim. */
+export interface Escalation {
+  escalate: boolean;
+  /** e.g. "Yes, escalate (consumer impact on RE2) and scope a lookback." */
+  answer: string;
+  /** Each condition from the escalation procedure that holds, in plain language. Empty when none holds. */
+  conditionsMet: string[];
+  scopeLookback: boolean;
+  /** The decision to propose to the user (never recorded without their confirmation). */
+  suggestedDecision: { type: 'escalate'; value: 'committee' | 'cco' } | null;
+  /** Existing work items to update instead of opening new ones (e.g. RT-5, RT-13). */
+  updateItems: string[];
+  nextSteps: string[];
+}
 
 export interface RadarItem {
   ref: string;
@@ -478,7 +531,17 @@ export interface ContextPack {
     accountId: string | null;
     displayName: string;
   }[];
-  partner: { id: PartnerId; name: string; riskTier: RiskTier; kris: Kri[] } | null;
+  partner: {
+    id: PartnerId;
+    name: string;
+    riskTier: RiskTier;
+    kris: Kri[];
+    /** Run 4: the tier's stated basis and what would raise it next (RiskAssessment). */
+    riskBasis?: string[];
+    riskWatch?: string | null;
+  } | null;
+  /** Run 4 (#32): deterministic escalation answer for the partner (and this work item). */
+  escalation?: Escalation | null;
   priorRuns: (Pick<RunRecord, 'runId' | 'status' | 'createdAt'> & { resultHash?: Sha256Hex; summary: string })[];
   openIssues: JiraItemRef[];
   mras: JiraItemRef[];
@@ -563,8 +626,14 @@ export interface RulesApi {
   sha256(text: string): Sha256Hex;
   /** Hash of a computation excluding `runId` and `resultHash`. */
   resultHash(c: Omit<RunComputation, 'resultHash'>): Sha256Hex;
-  /** high: any breach > 10 pts below threshold or >= 2 breached KRIs; elevated: any breach or trend alert; else normal. */
+  /** high: any breach > 10 pts below threshold or >= 2 breached KRIs; elevated: any breach or trend alert; else normal.
+   *  Same as riskAssessment(kris).tier with no open MRAs. */
   riskTier(kris: Kri[]): RiskTier;
+  /** Run 4: riskTier plus open MRAs. high also when a breached rule has an open MRA; critical when that MRA's
+   *  commitment date is before `today` (bank-local date). */
+  riskAssessment(kris: Kri[], opts?: { openMras?: OpenMra[]; today?: IsoDate }): RiskAssessment;
+  /** Run 4 (#32): deterministic escalation answer from the conditions in the Reg E testing procedure. */
+  escalation(input: EscalationInput): Escalation;
   /** Seeded, re-performable sample (same seed + same refs -> same selection, independent of input order).
    *  Default seed when scope.sample is absent: first 12 hex chars of populationQueryHash. Default RE6 sample size 25. */
   seededSample(refs: string[], size: number, seed: string): string[];

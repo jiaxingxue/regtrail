@@ -242,7 +242,7 @@ describe('/api routes', () => {
   it('GET /api/status', async () => {
     const s = await env.call('GET', '/status');
     expect(s.json).toMatchObject({
-      gateway: { version: '1.1.0', time: '2026-12-15T15:00:00.000Z' },
+      gateway: { version: '1.2.0', time: '2026-12-15T15:00:00.000Z' },
       runners: { online: 1, offline: 0 },
       lastMonitorAt: null,
       lastRadarAt: null,

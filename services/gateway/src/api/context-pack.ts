@@ -11,7 +11,9 @@ import {
   type ContextPack,
   type Decision,
   type JiraItemRef,
+  type OpenMra,
   type Partner,
+  type RiskAssessment,
   type RuleId,
   type RuleMeta,
   type RunRecord,
@@ -22,6 +24,7 @@ import type { GatewayContext } from '../context.js';
 import type { RunRow, TenantSettings } from '../db/repos.js';
 import { adfToText } from '../jira/adf.js';
 import type { JiraIssue } from '../jira/client.js';
+import { breachIssues, parseMra } from './open-mras.js';
 import { describeScope, fmtCents, fmtPct } from '../templates.js';
 import {
   browseUrl,
@@ -225,9 +228,25 @@ export async function buildContextPack(
   // ------------------------------------------------------------ partner KRIs
   const monitor = latestMonitor(ctx, forge.tenantId);
   let partner: ContextPack['partner'] = null;
+  let partnerMras: OpenMra[] = [];
+  let assessment: RiskAssessment | null = null;
   if (partnerMeta) {
     const kris = monitor.kris.filter((k) => k.partnerId === partnerMeta.id);
-    partner = { id: partnerMeta.id, name: partnerMeta.name, riskTier: rules.riskTier(kris), kris };
+    // Run 4: open MRAs on a breached rule raise the tier (high; critical once the commitment date has passed).
+    partnerMras = [...candidates.values()]
+      .filter((c) => c.labels.includes(LABELS.mra) && c.statusCategory !== 'done')
+      .map((c) => parseMra(c))
+      .filter((m) => m.partnerId === partnerMeta.id);
+    assessment = rules.riskAssessment(kris, { openMras: partnerMras, today });
+    partner = {
+      id: partnerMeta.id,
+      name: partnerMeta.name,
+      riskTier: assessment.tier,
+      kris,
+      riskBasis: assessment.basis,
+      riskWatch: assessment.watch,
+    };
+    if (assessment.watch) alerts.push(assessment.watch);
     for (const k of kris) {
       if (k.trendAlert && k.momChangePts !== null)
         alerts.push(
@@ -436,6 +455,24 @@ export async function buildContextPack(
     .map((c) => candRef(c, settings));
   const mras = mraCands.filter((c) => c.linked || sameScope(c)).map((c) => candRef(c, settings));
 
+  // ------------------------------------------------------------ escalation (deterministic, #32)
+  const escalatedDecision = [...decisions].reverse().find((d) => d.type === 'escalate');
+  const escalation =
+    partner && assessment
+      ? rules.escalation({
+          partnerName: partner.name,
+          kris: partner.kris,
+          assessment,
+          openMras: partnerMras,
+          breachIssues: breachIssues(ctx, forge.tenantId, partner.id),
+          repeatFinding,
+          escalatedAlready: escalatedDecision
+            ? { value: escalatedDecision.value, createdAt: escalatedDecision.createdAt }
+            : null,
+          lookbackOnRecord: latestLookback?.runId ?? null,
+        })
+      : null;
+
   const lastRunAt = [monitor.lastRunAt, related.find((r) => r.completedAt)?.completedAt ?? null]
     .filter((x): x is string => !!x)
     .sort()
@@ -468,6 +505,7 @@ export async function buildContextPack(
     alerts,
     repeatFinding,
     recommendation,
+    escalation,
     freshness: { lastRunAt: lastRunAt ?? null, stale: isStale(monitor.lastRunAt, now) },
     ...(latestLookback ? { latestLookback } : {}),
     ...(degraded ? { degraded } : {}),

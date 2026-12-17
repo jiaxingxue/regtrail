@@ -43,7 +43,8 @@ Body `{ text?: string, scope?: TestScope, issueKey?: string, source?: RunTrigger
 
 ### `GET /api/kris?partner=`
 Latest completed **monitor** run per partner. KRIs (automated rules) are reported for the **last full month** before the as-of month. `trend` is read from the stored monthly history (`kri_months`, kept across monitor runs, newest as-of wins per partner + rule + month): the 13 complete months before the as-of month. The partial current month is never included. Each point carries `evaluated` (n).
-→ `{ asOf, lastRunId, partners: [{ partnerId, name, riskTier, kris: Kri[], trend: KriMonthPoint[] }], freshness: { lastRunAt, stale: boolean /* > 26 h */ }, disclaimer }`
+→ `{ asOf, lastRunId, partners: [{ partnerId, name, riskTier, riskBasis: string[], riskWatch: string | null, openMras: OpenMra[], escalation: Escalation, kris: Kri[], trend: KriMonthPoint[] }], freshness: { lastRunAt, stale: boolean /* > 26 h */ }, degraded?, disclaimer }`
+Run 4: `riskTier` comes from `RulesApi.riskAssessment` with the tenant's open MRAs (JQL `labels = regtrail-mra AND statusCategory != Done` in the RegTrail space, user token, 4 s budget; on failure the last known MRAs and `degraded`). `escalation` is `RulesApi.escalation` with the partner's existing monitor breach items (`jira_items`, e.g. RE2 → RT-5).
 
 ### `GET /api/radar?partner=&within=2`
 Latest radar sweep (or a fresh one if none in the last 70 min).
@@ -55,7 +56,7 @@ Open Jira items labelled `regtrail-issue` / `regtrail-mra` / `regtrail-radar` (J
 → `{ issues: JiraItemRef[], mras: JiraItemRef[], radar: JiraItemRef[] }`
 
 ### `GET /api/context-pack?issueKey=RT-7`
-→ `ContextPack` (`contracts/types.ts`), including the optional `latestLookback` (latest completed lookback for the issue or its rule + partner) and `degraded` (when Jira was unavailable). Sources: Jira issue + links + labels + comments (user token), run history, decisions, rule metadata, procedure link (configured Confluence URL, else rule citation link). Recommendation is deterministic (rule outcome + repeat flag + decisions → playbook step).
+→ `ContextPack` (`contracts/types.ts`), including the optional `latestLookback` (latest completed lookback for the issue or its rule + partner), `escalation` (Run 4, deterministic; also uses the repeat finding, an `escalate` decision already on record and the latest lookback), `partner.riskBasis` / `partner.riskWatch` (the watch line is also an alert) and `degraded` (when Jira was unavailable). Sources: Jira issue + links + labels + comments (user token), run history, decisions, rule metadata, procedure link (configured Confluence URL, else rule citation link). Recommendation is deterministic (rule outcome + repeat flag + decisions → playbook step).
 
 ### `GET /api/decisions?issueKey=`
 → `{ decisions: Decision[] }`

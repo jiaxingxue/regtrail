@@ -36,7 +36,7 @@
   "partner": {
     "id": "kestrel",
     "name": "Kestrel Card",
-    "riskTier": "elevated",
+    "riskTier": "high",
     "kris": [
       {
         "partnerId": "kestrel",
@@ -150,7 +150,9 @@
         "momChangePts": null,
         "trendAlert": false
       }
-    ]
+    ],
+    "riskBasis": ["RE2 93.1% vs 98.0% threshold", "breached RE2 has open MRA RT-5 (due 2027-01-31)"],
+    "riskWatch": "Becomes critical if RT-5 isn't remediated by 2027-01-31"
   },
   "priorRuns": [
     {
@@ -181,6 +183,7 @@
   ],
   "decisions": [],
   "alerts": [
+    "Becomes critical if RT-5 isn't remediated by 2027-01-31",
     "Kestrel Card RE2 dropped 6.6 pts month over month (trend alert)",
     "RT-5 commitment due 2027-01-31 (in 47 days)"
   ],
@@ -192,6 +195,27 @@
   "recommendation": {
     "step": "Escalate as a repeat finding: require a corrective action plan with a validation retest and scope a lookback of affected disputes.",
     "reason": "Repeat finding: Linked RT-5 (regtrail-mra) has the same rule RE2 and root cause HOLIDAY-CALC"
+  },
+  "escalation": {
+    "escalate": true,
+    "answer": "Yes, escalate (repeat finding of RT-5; high risk tier; open MRA RT-5 on RE2; consumer impact on RE2); lookback <run-1> is on record.",
+    "conditionsMet": [
+      "Repeat finding: Linked RT-5 (regtrail-mra) has the same rule RE2 and root cause HOLIDAY-CALC",
+      "Risk tier high: breached RE2 has open MRA RT-5 (due 2027-01-31)",
+      "Open MRA RT-5 on breached rule RE2 (commitment due 2027-01-31)",
+      "Consumer-impacting failures: Kestrel Card RE2 93.1% vs 98.0% threshold (RE2 failures carry consumer amounts)"
+    ],
+    "scopeLookback": false,
+    "suggestedDecision": {
+      "type": "escalate",
+      "value": "committee"
+    },
+    "updateItems": ["RT-7", "RT-5"],
+    "nextSteps": [
+      "Update RT-7 (the open KRI breach item for RE2) rather than opening a new issue",
+      "Update RT-5 (open MRA on RE2) with the new breach against the 2027-01-31 commitment",
+      "Record decision escalate: committee, with a rationale citing the condition(s) met"
+    ]
   },
   "freshness": {
     "lastRunAt": "<ts>",

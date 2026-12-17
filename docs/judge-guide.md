@@ -87,7 +87,7 @@ If your reply box doesn't appear in the session, comment `@RegTrail Test Runner 
 1. On ISS-7, click the **Apps** (hexagon) button under the work item title and choose **RegTrail** to open the issue panel.
 
 **Expected:**
-- **Context Pack:** rule RE2 with its eCFR link; the procedure link to the Confluence page "Reg E Dispute Procedure" with its last-updated date; owners; Kestrel Card with its risk tier and KRIs; a **Repeat finding** lozenge pointing to the open **MRA-3** (same rule, same root cause `HOLIDAY-CALC`); prior runs; the decision log; a "Recommended: …" box.
+- **Context Pack:** rule RE2 with its eCFR link; the procedure link to the Confluence page "Reg E Dispute Procedure" with its last-updated date; owners; Kestrel Card with its risk tier (**high**: breached RE2 with open MRA-3) and KRIs; an **Escalation** box ("Yes, escalate (repeat finding of MRA-3; high risk tier; open MRA … on RE2; consumer impact on RE2) …" with the conditions listed); an alert "Becomes critical if <MRA-3 key> isn't remediated by 2027-01-31"; a **Repeat finding** lozenge pointing to the open **MRA-3** (same rule, same root cause `HOLIDAY-CALC`); prior runs; the decision log; a "Recommended: …" box.
 - **Latest run for this item:** the lookback from step 6: "Lookback (remediation scope): …", affected cases by year, the rules table (pass rate as context), exceptions sorted by due date, result hash.
 
 2. Under **Record a decision**, click **Set severity: High**, type a rationale (for example `Repeat of MRA-3`) and click **Record decision**.
@@ -102,7 +102,7 @@ Go to **Apps → RegTrail Hub**.
 
 **Expected:**
 - A **Synthetic demo data** lozenge at the top.
-- **Partner KRIs:** one risk tier per partner with its basis (for example "RE2 93.1% vs 98.0%"); a **Trend alert** callout for Pinecone (RE2 drops from about 99% in October to about 90% in November); then the KRI table: Kestrel RE2 (provisional credit timeliness) in November about **93.1% vs. the 98% threshold → Breach**.
+- **Partner KRIs:** one risk tier per partner with its basis: Kestrel Card **high** ("RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA <MRA-3 key> (due 2027-01-31) · Becomes critical if <MRA-3 key> isn't remediated by 2027-01-31"), Pinecone Wallet and Larkspur Pay **elevated**; a **Trend alert** callout for Pinecone (RE2 drops from about 99% in October to about 90% in November); then the KRI table: Kestrel RE2 (provisional credit timeliness) in November about **93.1% vs. the 98% threshold → Breach**.
 - **Trend (monthly pass rate):** complete months only (the current month is left out until it closes), chart plus the same data as a table with the case count (n) per month. Months with fewer than 10 cases are listed but not charted.
 - **Deadline Radar:** counts by partner and rule of open cases due within 2 business days with the required action missing, and their tokenized refs with due dates ("due today" for 0). The as-of date is the bank's local date. This is the "prevention" view: these cases are not late yet.
 - **Recent runs** (tests, lookbacks and monitor runs: status, run ID, short result hash, attestation), the latest radar sweeps in a separate small list, and "Data as of … · monitor run R-…".
@@ -114,9 +114,10 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 1. Open **Rovo Chat** and pick **RegTrail Assistant** in the agent switcher ("Rovo ⌄"). The default Rovo agent doesn't see app actions.
 2. Try:
    - `Which partners breached a KRI this month?` → one line per partner with the risk tier, breached rules, values vs. thresholds and the as-of time.
+   - `How is Pinecone doing on Reg E, and should we escalate?` → RE2 89.8% vs 98.0%, "-9.2 pts month over month" (the Hub's figure), then **"Yes, escalate (consumer impact on RE2) and scope a lookback."** with the condition met and "Update <Pinecone breach item>" rather than opening a new issue.
    - `What is due on the Deadline Radar?` → counts by partner and rule, tokenized refs and due dates.
    - `Explain RE3` → title, summary, citation 12 CFR 1005.11(c)(2)(ii) with its eCFR link, rule-pack version.
-   - `Show the context pack for <ISS-7 key>` → rule, procedure, risk tier, repeat finding (MRA-3), recommended next step.
+   - `Show the context pack for <ISS-7 key>` → rule, procedure, risk tier (high, with the critical watch line), repeat finding (MRA-3), escalation answer and conditions, recommended next step.
    - `Test RE2 for Kestrel since Dec 1` → Rovo shows a **Confirm** step (human in the loop) → Confirm → run ID and queued status. Then `What's the result of <run ID>?` → pass rates with citations, tokenized refs, result hash, "Not legal advice".
 
 **Expected:** every number matches the Hub; the Assistant says so when the gateway has no data instead of inventing an answer.

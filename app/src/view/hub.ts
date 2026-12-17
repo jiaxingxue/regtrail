@@ -2,7 +2,7 @@
 import type { RunRecord } from '@regtrail/contracts';
 import type { GatewayResult } from '../shared/constants';
 import type { KrisResponse, RadarResponse, RunPostResponse } from '../actions/map';
-import { fmtDateTime, partnerName, pct, shortHash } from '../shared/format';
+import { fmtDateTime, momText, partnerName, pct, shortHash, trendAlertText } from '../shared/format';
 
 export interface KriRow {
   key: string;
@@ -26,37 +26,39 @@ export function kriRows(d: KrisResponse | null): KriRow[] {
       threshold: pct(k.threshold),
       breached: k.breached,
       trendAlert: k.trendAlert,
-      momChange: k.momChangePts === null ? '—' : `${k.momChangePts > 0 ? '+' : ''}${k.momChangePts.toFixed(1)} pts`,
+      momChange: momText(k.momChangePts),
     })),
   );
 }
 
 /**
- * P2 #12: one risk tier per partner, with its basis (same rule as the rules engine's riskTier: high when two KRIs
- * breach or one is more than 10 points below threshold; elevated on any breach or trend alert).
+ * P2 #12: one risk tier per partner, with its basis. Run 4: the basis comes from the gateway (rules engine
+ * riskAssessment, open-MRA aware); older gateways without it fall back to the KRI list.
  */
-export function partnerTiers(d: KrisResponse | null): { key: string; partner: string; tier: string; basis: string }[] {
+export function partnerTiers(
+  d: KrisResponse | null,
+): { key: string; partner: string; tier: string; basis: string; watch: string | null }[] {
   if (!d) return [];
   return d.partners.map((p) => {
     const breached = p.kris.filter((k) => k.breached);
     const alerts = p.kris.filter((k) => k.trendAlert);
-    const parts = [
+    const fallback = [
       ...breached.map((k) => `${k.ruleId} ${pct(k.value)} vs ${pct(k.threshold)}`),
-      ...alerts
-        .filter((k) => !k.breached)
-        .map((k) => `${k.ruleId} trend alert (${k.momChangePts?.toFixed(1) ?? '?'} pts MoM)`),
+      ...alerts.filter((k) => !k.breached).map((k) => `${k.ruleId} trend alert (${momText(k.momChangePts)} MoM)`),
     ];
+    const parts = p.riskBasis?.length ? p.riskBasis : fallback;
     return {
       key: p.partnerId,
       partner: p.name,
       tier: p.riskTier,
       basis: parts.length ? parts.join(' · ') : 'no KRI breach or trend alert',
+      watch: p.riskWatch ?? null,
     };
   });
 }
 
 export const RISK_TIER_BASIS =
-  'Risk tier per partner: high when two KRIs breach or one is more than 10 points below threshold; elevated on any breach or trend alert; otherwise normal.';
+  'Risk tier per partner: critical when a breached rule has an open MRA past its commitment date; high when two KRIs breach, one is more than 10 points below threshold, or a breached rule has an open MRA; elevated on any breach or trend alert; otherwise normal.';
 
 /** P2 #12: explicit trend-alert callouts (a fall of more than the alert margin month over month). */
 export function trendAlerts(d: KrisResponse | null): { key: string; text: string }[] {
@@ -64,15 +66,18 @@ export function trendAlerts(d: KrisResponse | null): { key: string; text: string
   return d.partners.flatMap((p) =>
     p.kris
       .filter((k) => k.trendAlert)
-      .map((k) => ({
-        key: `${p.partnerId}-${k.ruleId}`,
-        text: `${p.name} ${k.ruleId}: ${k.momChangePts !== null ? `${k.momChangePts > 0 ? '+' : ''}${k.momChangePts.toFixed(1)} pts` : 'drop'} month over month to ${pct(k.value)} (${k.period.from.slice(0, 7)})${k.breached ? `, below the ${pct(k.threshold)} threshold` : ''}.`,
-      })),
+      .map((k) => ({ key: `${p.partnerId}-${k.ruleId}`, text: trendAlertText(p.name, k) })),
   );
 }
 
 export function riskTierAppearance(tier: string): 'success' | 'moved' | 'removed' | 'default' {
-  return tier === 'high' ? 'removed' : tier === 'elevated' ? 'moved' : tier === 'normal' ? 'success' : 'default';
+  return tier === 'critical' || tier === 'high'
+    ? 'removed'
+    : tier === 'elevated'
+      ? 'moved'
+      : tier === 'normal'
+        ? 'success'
+        : 'default';
 }
 
 export interface TrendPoint {

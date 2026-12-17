@@ -1,6 +1,6 @@
 {
   "name": "@regtrail/gateway",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "RegTrail hosted gateway: A2A 1.0 endpoint, /api for Forge, runner job queue, SQLite persistence, embedded demo runner.",
@@ -11,7 +11,7 @@
   "dependencies": {
     "@regtrail/contracts": "1.0.0",
     "@regtrail/rules": "1.0.0",
-    "@regtrail/runner": "1.1.0",
+    "@regtrail/runner": "1.2.0",
     "better-sqlite3": "^11.7.0",
     "express": "^5.0.1",
     "jose": "^5.9.6"

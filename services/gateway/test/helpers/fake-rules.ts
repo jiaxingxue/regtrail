@@ -207,6 +207,20 @@ export function createFakeRules(): RulesApi {
     sha256: (t) => sha256Hex(t),
     resultHash,
     riskTier: () => 'normal',
+    riskAssessment: () => ({
+      tier: 'normal',
+      basis: ['no KRI breach, trend alert or open MRA on a breached rule'],
+      watch: null,
+    }),
+    escalation: () => ({
+      escalate: false,
+      answer: 'No: no escalation condition is met. Keep monitoring.',
+      conditionsMet: [],
+      scopeLookback: false,
+      suggestedDecision: null,
+      updateItems: [],
+      nextSteps: [],
+    }),
     seededSample: (refs, size) => [...refs].sort().slice(0, size),
   };
 }

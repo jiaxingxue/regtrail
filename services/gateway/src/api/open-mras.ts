@@ -1,0 +1,112 @@
+/**
+ * Open MRAs for the risk tier and escalation answer (Run 4): Jira items labelled regtrail-mra in the RegTrail space
+ * whose status is not Done, parsed for partner, rule and commitment date. Read with the invoking user's token (the
+ * app system token only when no user token came with the request). The last good answer per tenant is kept in memory
+ * so a Jira outage degrades to the last known MRAs (CLAUDE.md #9) instead of silently lowering a tier.
+ */
+import { LABELS, type IsoDate, type OpenMra, type RuleId } from '@regtrail/contracts';
+import type { GatewayContext } from '../context.js';
+import { adfToText } from '../jira/adf.js';
+import type { JiraIssue } from '../jira/client.js';
+import {
+  jqlStr,
+  logRemoteFailure,
+  partnerFromText,
+  ruleFromLabelsOrText,
+  safeMessage,
+  type Degraded,
+} from './common.js';
+
+/** Never hold a KRI request longer than this for the MRA lookup. */
+export const OPEN_MRA_TIMEOUT_MS = 4_000;
+
+const COMMITMENT_RE = /commitment\s+due\s+(\d{4}-\d{2}-\d{2})/i;
+
+/** Partner, rule and commitment date of an MRA work item (labels first, then summary, then description). */
+export function parseMra(i: {
+  key: string;
+  summary: string;
+  labels: string[];
+  text: string;
+  dueDate: string | null;
+}): OpenMra {
+  const all = `${i.summary}\n${i.text}`;
+  const dueDate = (i.dueDate ?? COMMITMENT_RE.exec(all)?.[1] ?? null) as IsoDate | null;
+  return {
+    key: i.key,
+    partnerId: (partnerFromText(i.summary) ?? partnerFromText(all))?.id ?? null,
+    ruleId: ruleFromLabelsOrText(i.labels, all),
+    dueDate,
+  };
+}
+
+export function openMraFromIssue(i: JiraIssue): OpenMra {
+  const f = i.fields;
+  return parseMra({
+    key: i.key,
+    summary: String(f.summary ?? ''),
+    labels: f.labels ?? [],
+    text: f.description == null ? '' : adfToText(f.description),
+    dueDate: typeof f.duedate === 'string' ? f.duedate : null,
+  });
+}
+
+interface Cached {
+  at: string;
+  items: OpenMra[];
+}
+const cache = new WeakMap<GatewayContext, Map<string, Cached>>();
+
+export interface OpenMrasResult {
+  items: OpenMra[];
+  /** Set when Jira could not be read: items are then the last known MRAs (possibly none). */
+  degraded?: Degraded;
+}
+
+export async function openMras(
+  ctx: GatewayContext,
+  forge: { tenantId: string; apiBaseUrl: string; userToken: string | undefined; systemToken?: string | undefined },
+): Promise<OpenMrasResult> {
+  let byTenant = cache.get(ctx);
+  if (!byTenant) cache.set(ctx, (byTenant = new Map()));
+  const last = byTenant.get(forge.tenantId);
+  const token = forge.userToken ?? forge.systemToken;
+  const fallback = (reason: string): OpenMrasResult => ({
+    items: last?.items ?? [],
+    degraded: { reason, since: last?.at ?? ctx.now().toISOString() },
+  });
+  if (!token) return fallback('no Jira token: open MRAs not read');
+  const settings = ctx.repos.tenants.getSettings(forge.tenantId);
+  const jql = `project = ${jqlStr(settings.spaceKey)} AND labels = ${jqlStr(LABELS.mra)} AND statusCategory != Done ORDER BY key ASC`;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const search = ctx
+      .jira(forge.apiBaseUrl, token)
+      .searchJql(jql, { fields: ['summary', 'description', 'labels', 'duedate', 'status'], maxResults: 100 });
+    const timeout = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => rej(new Error('timed out')), OPEN_MRA_TIMEOUT_MS);
+      timer.unref?.();
+    });
+    const r = await Promise.race([search, timeout]);
+    const items = r.issues.map(openMraFromIssue);
+    byTenant.set(forge.tenantId, { at: ctx.now().toISOString(), items });
+    return { items };
+  } catch (e) {
+    logRemoteFailure(ctx, 'open MRA search', e, { tenantId: forge.tenantId });
+    return fallback(`Jira unavailable for open MRAs: ${safeMessage(e)}`);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** Existing monitor KRI-breach items for a partner (e.g. RE2 → RT-5), from the gateway's own dedupe table. */
+export function breachIssues(
+  ctx: GatewayContext,
+  tenantId: string,
+  partnerId: string,
+): { ruleId: RuleId; key: string }[] {
+  return ctx.repos.jiraItems
+    .list(tenantId, `monitor:${partnerId}:`)
+    .map((r) => ({ ruleId: ruleFromLabelsOrText([], r.dedupeKey.split(':')[2] ?? ''), key: r.issueKey }))
+    .filter((b): b is { ruleId: RuleId; key: string } => b.ruleId !== null);
+}

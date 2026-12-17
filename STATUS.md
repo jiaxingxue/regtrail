@@ -35,6 +35,16 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
 - CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
 
+## Run 4 — Wed Dec 16, 18:00 PT (PR for Chris's domain review; not merged)
+- NEEDS-AGENTS Dec 16 17:35 PT addendum: test B passes; #30 seen once (Chris re-checks the Run 3 fix); new P1 #31 and #32 from test C.
+- **#31:** `get-partner-kris` returns figures as text in the Hub's format (value, threshold, `monthOverMonth` "-9.2 pts", trend-alert sentences) instead of raw decimals. The prompt and the skill say to quote figures as returned and never compute them. The Hub and the action share one formatter.
+- **#32:** deterministic `escalation` (answer, conditions met, items to update such as RT-5, next steps, suggested decision) from `@regtrail/rules`, returned by `/api/kris` → `get-partner-kris` and by the Context Pack → `get-context-pack` and the issue panel ("Escalation" box). The prompt and the skill say to state the answer and conditions verbatim.
+- **Risk tier (Chris approved):** high also when a breached rule has an open MRA. **Critical** (optional, done) when that MRA's commitment date has passed. Watch line: "Becomes critical if RT-13 isn't remediated by 2027-01-31". Open MRAs come from Jira (user token, 4 s budget, last known on failure). The Hub basis sentence is updated.
+- Version 1.2.0 (gateway, runner, rules package). Docs updated: README, api.md, judge guide, TEST-PLAN, NEEDS-CHRIS Run 4.
+- Tests: 526 passed, 6 skipped. Lint, typecheck, prettier and check:manifest are clean.
+- **Blocked on Chris:** review and merge of the `needs-domain-review` PR, then one redeploy of both the gateway and Forge (NEEDS-CHRIS Run 4).
+- **Next:** Chris's re-checks (#31, #32, tier, #30 from Run 3), then the feature freeze at noon PT.
+
 ## Run 3 — Wed Dec 16, 17:05 PT (PR #13)
 - NEEDS-AGENTS Dec 16 17:00 PT: Run 2 P1 fixes all PASS in Jira (Chris).
 - **#30 (P1, video):** final A2A state pushed to every push URL Jira gave for the task (session card + Chat), before the comment/transition. Likely cause: the Chat reply's own push URL replaced the card's. To confirm live in Jira.

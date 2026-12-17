@@ -203,6 +203,14 @@ const App = () => {
                   <Text>{v.recommendation.reason}</Text>
                 </SectionMessage>
               ) : null}
+              {v.escalation ? (
+                <SectionMessage appearance={v.escalation.escalate ? 'warning' : 'information'} title="Escalation">
+                  <Text>{v.escalation.answer}</Text>
+                  {v.escalation.conditions.map((c) => (
+                    <Text key={c} size="small">{`• ${c}`}</Text>
+                  ))}
+                </SectionMessage>
+              ) : null}
               {v.repeat ? (
                 <Lozenge appearance="removed" isBold>
                   Repeat finding
@@ -239,8 +247,14 @@ const App = () => {
                 <Stack space="space.050">
                   <Inline space="space.100" alignBlock="center">
                     <Text weight="medium">{v.partner.name}</Text>
-                    <Lozenge appearance={riskTierAppearance(v.partner.riskTier)}>{v.partner.riskTier}</Lozenge>
+                    <Lozenge
+                      appearance={riskTierAppearance(v.partner.riskTier)}
+                      isBold={v.partner.riskTier === 'critical'}
+                    >
+                      {v.partner.riskTier}
+                    </Lozenge>
                   </Inline>
+                  {v.partner.basis ? <Text size="small">{`Tier basis: ${v.partner.basis}`}</Text> : null}
                   <Text size="small">
                     {v.partner.kris
                       .map((k) => `${k.ruleId} ${k.value} vs ${k.threshold}${k.breached ? ' (breach)' : ''}`)

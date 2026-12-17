@@ -134,6 +134,8 @@ export function normalizePack(pack: any): any {
     r.createdAt = '<ts>';
   }
   if (p.latestLookback) p.latestLookback.runId = rid(p.latestLookback.runId);
+  if (p.escalation?.answer)
+    p.escalation.answer = String(p.escalation.answer).replace(/\bR-[0-9A-Z]{8,}\b/g, (m: string) => rid(m));
   if (p.freshness?.lastRunAt) p.freshness.lastRunAt = '<ts>';
   for (const d of p.decisions ?? []) {
     d.id = '<id>';

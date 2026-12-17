@@ -26,6 +26,7 @@ import {
   toItemRef,
   type Degraded,
 } from './common.js';
+import { breachIssues, openMras } from './open-mras.js';
 import { startRadar } from './sweeps.js';
 
 export const RADAR_FRESH_MS = 70 * 60 * 1000;
@@ -78,25 +79,42 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
   const { repos } = ctx;
 
   // ---------------------------------------------------------------- KRIs
-  router.get('/kris', (req, res) => {
+  router.get('/kris', async (req, res) => {
     const forge = forgeOf(res);
     const partner = parsePartnerParam(req.query.partner);
     if (partner === 'invalid') return sendError(res, 400, 'BAD_REQUEST', 'unknown partner');
     const view = latestMonitor(ctx, forge.tenantId);
     const ids = [...new Set(view.kris.map((k) => k.partnerId))].filter((p) => !partner || p === partner);
+    // Run 4: a breached rule with an open MRA raises the tier (high; critical once the commitment date has passed).
+    const mras = ids.length && (forge.userToken || forge.systemToken) ? await openMras(ctx, forge) : { items: [] };
+    const today = isoDateIn(ctx.now(), repos.tenants.getSettings(forge.tenantId).timeZone);
     const partners = ids.map((id) => {
       const kris = view.kris.filter((k) => k.partnerId === id);
+      const name = partnerById(id)?.name ?? id;
+      const mine = mras.items.filter((m) => m.partnerId === id);
+      const assessment = ctx.rules.riskAssessment(kris, { openMras: mine, today });
       return {
         partnerId: id,
-        name: partnerById(id)?.name ?? id,
-        riskTier: ctx.rules.riskTier(kris),
+        name,
+        riskTier: assessment.tier,
+        riskBasis: assessment.basis,
+        riskWatch: assessment.watch,
+        openMras: mine,
+        escalation: ctx.rules.escalation({
+          partnerName: name,
+          kris,
+          assessment,
+          openMras: mine,
+          breachIssues: breachIssues(ctx, forge.tenantId, id),
+        }),
         kris,
         trend: view.trend.filter((t) => t.partnerId === id),
       };
     });
     const degraded =
       degradedFor(ctx, forge.tenantId, 'monitor') ??
-      (view.lastRunAt ? undefined : { reason: 'no completed monitor run yet', since: ctx.now().toISOString() });
+      (view.lastRunAt ? undefined : { reason: 'no completed monitor run yet', since: ctx.now().toISOString() }) ??
+      ('degraded' in mras ? mras.degraded : undefined);
     return res.json({
       asOf: view.asOf,
       lastRunId: view.lastRunId,

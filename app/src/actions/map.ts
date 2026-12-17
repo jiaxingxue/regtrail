@@ -61,7 +61,8 @@ export interface KrisResponse {
     riskWatch?: string | null;
     openMras?: OpenMra[];
     escalation?: Escalation;
-    kris: Kri[];
+    /** `ruleTitle` (#36): the rule pack's title, absent from older gateways. */
+    kris: (Kri & { ruleTitle?: string | null })[];
     trend?: KriMonthPoint[];
   }[];
   freshness?: { lastRunAt: string | null; stale: boolean };
@@ -266,9 +267,10 @@ export function mapGetRun(res: GatewayResult<RunGetResponse>): ActionResult {
 // ---------------------------------------------------------------------------------------------
 
 /** #31: KRI figures as display strings (the Hub's format), never raw floats, so the agent quotes and never computes. */
-function kriFigures(k: Kri) {
+function kriFigures(k: Kri & { ruleTitle?: string | null }) {
   return {
     ruleId: k.ruleId,
+    ...(k.ruleTitle ? { ruleTitle: k.ruleTitle } : {}),
     value: pct(k.value),
     threshold: pct(k.threshold),
     breached: k.breached,
@@ -315,7 +317,7 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
       ? flagged
           .map(
             (k) =>
-              `${k.ruleId} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
+              `${k.ruleId}${k.ruleTitle ? ` (${k.ruleTitle})` : ''} ${k.value} vs ${k.threshold} threshold${k.breached ? ' (breached)' : ''}, ${k.monthOverMonth} month over month (${k.month})${k.trendAlert ? ', trend alert' : ''}`,
           )
           .join('; ')
       : 'no KRI breaches or trend alerts';

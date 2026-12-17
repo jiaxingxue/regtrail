@@ -109,7 +109,8 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
           breachIssues: breachIssues(ctx, forge.tenantId, id),
           lookbackOnRecord: lookbackOnRecord(ctx, forge.tenantId, id, kris),
         }),
-        kris,
+        // #36: rule titles from the rule pack, so the agent quotes them instead of naming rules itself.
+        kris: kris.map((k) => ({ ...k, ruleTitle: ctx.rules.getRule(k.ruleId)?.title ?? null })),
         trend: view.trend.filter((t) => t.partnerId === id),
       };
     });

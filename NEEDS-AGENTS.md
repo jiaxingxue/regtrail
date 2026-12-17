@@ -102,3 +102,15 @@ Setup done: forge deploy 3.0.0 (needs `--approve MAJOR_VERSION_RULE` too), insta
 ### Docs (judge guide / video notes)
 - Answer agent questions with the ➤ in the session box or Enter; "Refine in Chat" restarts the conversation without sending the typed text.
 - Comments and some card states need a page refresh.
+
+## Dec 16, 22:55 PT — PR 17/18 re-check (gateway 1.2.0 + PR 17/18, Forge 3.4.0)
+- **#33 PASS:** Kestrel chat answer: "…lookback R-E9P1CYRZ (RT-12) is on record", no new-lookback step.
+- **#36 PASS:** rule titles quoted ("RE2 (Determination or provisional credit timing)", "RE6 (No-error explanation and document rights (sampled))").
+- #34/#35: to re-check tomorrow morning.
+
+### 37. (P1 domain, before freeze) Sampled RE6 auto-breaches the KRI
+Monitor run **R-1RS8407Y** (2026-12-17 05:54 UTC) flipped **Kestrel RE6 from 100.0% to 88.9% → Breach**, MoM "—". Kestrel's tier basis now says "RE6 88.9% vs 98.0% threshold · 2 KRIs breached", and the Assistant reports two breaches. Problems:
+- RE6 is the **judgment, sampled** rule: the skill says reviewers test a seeded sample by hand. An automatic KRI breach (and tier/escalation input) on it overstates certainty; examiners would ask who reviewed the sample.
+- 88.9% suggests a tiny evaluable n (e.g. 8 of 9). The trend chart already hides months with n < 10, but KRI breaches don't apply that minimum.
+- It changed overnight with no visible cause (seed = population hash, so a new as-of re-draws the sample?). That makes the KRI non-reproducible day to day.
+**Suggested fix (Chris's domain call):** (a) exclude RE6 from automatic KRI breach, risk tier and escalation conditions — show it as "sample review: N cases selected (seed …), pending reviewer" instead of a pass rate; and (b) apply the same n ≥ 10 minimum to every KRI breach (show "insufficient volume (n=…)" instead of Breach). Please also say in one line why RE6 changed between the Dec 16 and Dec 17 monitor runs.

@@ -45,6 +45,11 @@ export interface SweepOutcome {
   errors: string[];
 }
 
+/** RE6 sample seed for monitor runs: fixed for the calendar month of the as-of date. */
+export function monitorSampleSeed(today: string): string {
+  return `monitor-${today.slice(0, 7)}`;
+}
+
 /** Trailing 13 months: first day of the month 12 months back → today (tenant time zone). */
 export function monitorPeriod(today: string): { from: string; to: string } {
   return { from: `${addMonthsIso(today, -12).slice(0, 7)}-01`, to: today };
@@ -78,7 +83,17 @@ export function startMonitor(
   const runs = startRuns(
     ctx,
     tenantId,
-    PACKS.map((rulePackId) => ({ kind: 'monitor', rulePackId, ruleIds: [], partners, period })),
+    PACKS.map((rulePackId) => ({
+      kind: 'monitor',
+      rulePackId,
+      ruleIds: [],
+      partners,
+      period,
+      // #37 follow-up: one RE6 sample seed per calendar month ("monitor-2026-12"), so daily monitor runs keep the same
+      // seeded sample instead of redrawing it from each day's population hash. Ranking is sha256(seed + ref), so only a
+      // new case that ranks into the top 25 (or a case leaving the window) changes the selection.
+      ...(rulePackId === 'regE-1005.11' ? { sample: { size: 25, seed: monitorSampleSeed(period.to) } } : {}),
+    })),
     source,
   );
   const done = (async (): Promise<SweepOutcome> => {

@@ -156,10 +156,10 @@
         },
         "momChangePts": null,
         "trendAlert": false,
-        "n": 10,
+        "n": 16,
         "sampleReview": {
-          "selected": 10,
-          "seed": "bc4a9a787ab3",
+          "selected": 16,
+          "seed": "monitor-2026-12",
           "status": "pending-reviewer"
         }
       }

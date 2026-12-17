@@ -39,7 +39,8 @@ _Coordinator updates this at the end of every run._
 - NEEDS-AGENTS Dec 16 22:55 PT: #33 and #36 PASS. New P1 #37: monitor R-1RS8407Y flipped Kestrel RE6 (sampled) to 88.9%, a breach, which gave "2 KRIs breached".
 - Cause: the default seed is the population hash, and the monitor window moves daily, so the RE6 sample is redrawn each day.
 - Fix (Chris's call): RE6 is shown as "sample review … pending reviewer" with no breach, tier or escalation input. Every KRI breach or trend alert needs n ≥ 10 ("insufficient volume" otherwise). Version 1.3.0. Tests: 535 passed, 6 skipped.
-- **Waiting on Chris:** review in the morning. If it can't merge before noon, freeze on the current build (PR 18).
+- Dec 17, 14:54 PT: Chris put quality ahead of the noon freeze and chose to review and merge PR 19 before production. Added to PR 19: a monthly RE6 seed for monitor runs (`monitor-YYYY-MM`), so the sample is stable from day to day.
+- **Waiting on Chris:** review of PR 19, then one deploy (NEEDS-CHRIS Run 6) and the production steps.
 
 ## Run 5 — Wed Dec 16, 21:40 PT (before the freeze)
 - NEEDS-AGENTS Dec 16 21:20 PT: the Run 3 and Run 4 re-checks all PASS (Hub tiers and watch line, #31/#32 in chat, RT-12 escalation box, approved-scope lookback #26, #29/#30 on RT-21).

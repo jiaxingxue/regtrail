@@ -43,7 +43,7 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 2. Every KRI needs n ≥ 10 evaluated cases in its month to count as a breach or trend alert. Below that it shows "88.9% (n=9, insufficient volume)", with status "Insufficient volume" and "(not a breach)" in the Assistant.
 3. The Hub's tier sentence, the README and the skill say so. The monitor's breach work items already skipped RE6. Version 1.3.0.
 
-Not changed (tell me if you want it): pinning the monitor's RE6 seed per month, so the sample doesn't change daily.
+4. **Added after your OK to keep improving (Dec 17, 14:54 PT):** monitor runs now use one RE6 seed per calendar month, `monitor-YYYY-MM` (for example `monitor-2026-12`), instead of the daily population hash. Cases are ranked by sha256(seed + ref), so the 25-case sample stays the same all month. It changes only when a new case ranks into the top 25 or a case leaves the 13-month window. Explicit test or lookback scopes keep their own seed or the default.
 
 After you merge:
 ```powershell
@@ -60,6 +60,7 @@ cd ..
 | Re-check | Expected |
 |---|---|
 | `/healthz` | `"version":"1.3.0"` |
+| Admin → Run monitor now twice (or wait a day) | The RE6 seed shown in the Hub is `monitor-2026-12` both times, and the selected count stays (nearly) the same. |
 | Hub → Partner KRIs | Kestrel high, basis "RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 …" with **no** RE6 and no "2 KRIs breached". The KRI table shows RE6 as "sample review: N selected (seed …), pending reviewer", status Sample review. |
 | Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review, not a breach; one breached KRI (RE2). |
 

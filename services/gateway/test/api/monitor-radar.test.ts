@@ -171,6 +171,17 @@ describe('monitor + KRIs', () => {
     const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
     const key = env.tg.gw.repos.jiraItems.get(tenantId, 'monitor:pinecone:RE2')!.issueKey;
     expect(env.fa.issues.get(key)!.fields.comment.comments).toHaveLength(2);
+    // #37 follow-up: the RE6 sample seed is fixed for the month, so the daily runs keep (nearly) the same sample.
+    const regE = env.tg.gw.repos.runs
+      .list(tenantId, { kind: 'monitor', status: 'completed', limit: 10 })
+      .filter((x) => x.scope.rulePackId === 'regE-1005.11');
+    expect(regE.length).toBeGreaterThanOrEqual(2);
+    const [today, yesterday] = regE;
+    expect(today!.scope.sample).toEqual({ size: 25, seed: 'monitor-2026-12' });
+    expect(yesterday!.scope.sample).toEqual({ size: 25, seed: 'monitor-2026-12' });
+    const prev = new Set(yesterday!.result!.sample!.refs);
+    const kept = today!.result!.sample!.refs.filter((x) => prev.has(x)).length;
+    expect(kept).toBeGreaterThanOrEqual(20);
     env.clock.set('2026-12-15T15:00:00.000Z');
   }, 60_000);
 

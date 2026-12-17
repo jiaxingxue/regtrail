@@ -24,7 +24,7 @@ import type { GatewayContext } from '../context.js';
 import type { RunRow, TenantSettings } from '../db/repos.js';
 import { adfToText } from '../jira/adf.js';
 import type { JiraIssue } from '../jira/client.js';
-import { breachIssues, parseMra } from './open-mras.js';
+import { breachIssues, lookbackOnRecord, parseMra } from './open-mras.js';
 import { describeScope, fmtCents, fmtPct } from '../templates.js';
 import {
   browseUrl,
@@ -474,7 +474,7 @@ export async function buildContextPack(
           escalatedAlready: escalatedDecision
             ? { value: escalatedDecision.value, createdAt: escalatedDecision.createdAt }
             : null,
-          lookbackOnRecord: latestLookback?.runId ?? null,
+          lookbackOnRecord: lookbackOnRecord(ctx, forge.tenantId, partner.id, partner.kris),
         })
       : null;
 

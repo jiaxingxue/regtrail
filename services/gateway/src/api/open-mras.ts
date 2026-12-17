@@ -4,7 +4,8 @@
  * app system token only when no user token came with the request). The last good answer per tenant is kept in memory
  * so a Jira outage degrades to the last known MRAs (CLAUDE.md #9) instead of silently lowering a tier.
  */
-import { LABELS, type IsoDate, type OpenMra, type RuleId } from '@regtrail/contracts';
+import { LABELS, type IsoDate, type Kri, type OpenMra, type PartnerId, type RuleId } from '@regtrail/contracts';
+import { CONSUMER_IMPACT_RULES } from '@regtrail/rules';
 import type { GatewayContext } from '../context.js';
 import { adfToText } from '../jira/adf.js';
 import type { JiraIssue } from '../jira/client.js';
@@ -121,4 +122,22 @@ export function breachIssues(
     .list(tenantId, `monitor:${partnerId}:`)
     .map((r) => ({ ruleId: ruleFromLabelsOrText([], r.dedupeKey.split(':')[2] ?? ''), key: r.issueKey }))
     .filter((b): b is { ruleId: RuleId; key: string } => b.ruleId !== null);
+}
+
+/**
+ * #33: a completed lookback for this partner covering a breached consumer-impact rule (RE2/RE5), on any work item.
+ * Returns "R-… (RT-12)" for the escalation answer, or null when none is on record.
+ */
+export function lookbackOnRecord(ctx: GatewayContext, tenantId: string, partnerId: string, kris: Kri[]): string | null {
+  const impacted = kris.filter((k) => k.breached && CONSUMER_IMPACT_RULES.includes(k.ruleId)).map((k) => k.ruleId);
+  if (!impacted.length) return null;
+  const run = ctx.repos.runs
+    .list(tenantId, { kind: 'lookback', status: 'completed', limit: 300 })
+    .filter(
+      (r) =>
+        r.scope.partners.includes(partnerId as PartnerId) &&
+        !!r.result?.lookback?.ruleIds.some((id) => impacted.includes(id)),
+    )
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '') || b.runId.localeCompare(a.runId))[0];
+  return run ? `${run.runId}${run.issueKey ? ` (${run.issueKey})` : ''}` : null;
 }

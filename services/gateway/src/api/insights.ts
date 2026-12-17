@@ -26,7 +26,7 @@ import {
   toItemRef,
   type Degraded,
 } from './common.js';
-import { breachIssues, mraLookupNote, openMras, type OpenMrasResult } from './open-mras.js';
+import { breachIssues, lookbackOnRecord, mraLookupNote, openMras, type OpenMrasResult } from './open-mras.js';
 import { startRadar } from './sweeps.js';
 
 export const RADAR_FRESH_MS = 70 * 60 * 1000;
@@ -107,6 +107,7 @@ export function mountInsightRoutes(router: Router, ctx: GatewayContext): void {
           assessment,
           openMras: mine,
           breachIssues: breachIssues(ctx, forge.tenantId, id),
+          lookbackOnRecord: lookbackOnRecord(ctx, forge.tenantId, id, kris),
         }),
         kris,
         trend: view.trend.filter((t) => t.partnerId === id),

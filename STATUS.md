@@ -43,6 +43,7 @@ _Coordinator updates this at the end of every run._
 - Version 1.2.0 (gateway, runner, rules package). Docs updated: README, api.md, judge guide, TEST-PLAN, NEEDS-CHRIS Run 4.
 - Tests: 526 passed, 6 skipped. Lint, typecheck, prettier and check:manifest are clean.
 - **PR 14 merged** after Chris's domain review (Dec 16, 18:44 PT). His non-blocking notes are in a follow-up PR: consumer impact counts only on an RE2/RE5 breach (docs), a "tier may be understated" note when open MRAs can't be read (Hub, Assistant, Context Pack), and the MRA format (README, skill). Tests: 528 passed, 6 skipped.
+- **#33** (Chris's Run 4 re-check, Dec 16 20:32 PT): `lookbackOnRecord` now uses any completed lookback for the partner covering a breached RE2/RE5 rule, on any work item, and names the item ("R-… (RT-12)"). Gateway-only follow-up PR.
 - **Waiting on Chris:** one redeploy of both the gateway and Forge (NEEDS-CHRIS Run 4), then the Run 3 and Run 4 re-checks.
 - **Next:** Chris's re-checks (#31, #32, tier, #30 from Run 3), then the feature freeze at noon PT.
 

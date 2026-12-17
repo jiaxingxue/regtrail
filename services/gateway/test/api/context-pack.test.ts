@@ -17,6 +17,7 @@ const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../f
 describe('context pack (ISS-7)', () => {
   let env: ApiEnv;
   let keys: Record<string, string>;
+  let lookbackRunId: string;
   beforeAll(async () => {
     env = await createApiEnv();
     keys = seedDemoJira(env.fa);
@@ -35,10 +36,23 @@ describe('context pack (ISS-7)', () => {
       issueKey: keys['ISS-7'],
     });
     expect(r.status).toBe(202);
+    lookbackRunId = r.json.runId;
     await env.tg.gw.runs.waitForRun(r.json.runId, 60_000);
     await env.tg.gw.whenIdle();
   }, 120_000);
   afterAll(async () => env.close());
+
+  it('#33: partner-level escalation sees a completed RE2 lookback on any work item (no new lookback step)', async () => {
+    const r = await env.call('GET', '/kris?partner=kestrel');
+    const e = r.json.partners[0].escalation;
+    expect(e.answer).toMatch(new RegExp(`; lookback ${lookbackRunId} \\(${keys['ISS-7']}\\) is on record\\.$`));
+    expect(e.answer).not.toContain('scope a lookback');
+    expect(e.scopeLookback).toBe(false);
+    expect(e.nextSteps.some((x: string) => x.startsWith('Scope a lookback'))).toBe(false);
+    // Pinecone has no lookback on record: still "and scope a lookback".
+    const p = await env.call('GET', '/kris?partner=pinecone');
+    expect(p.json.partners[0].escalation.answer).toBe('Yes, escalate (consumer impact on RE2) and scope a lookback.');
+  });
 
   it('matches the expected fixture (excluding timestamps and run ids)', async () => {
     const r = await env.call('GET', `/context-pack?issueKey=${keys['ISS-7']}`);

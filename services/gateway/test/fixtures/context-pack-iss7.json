@@ -198,7 +198,7 @@
   },
   "escalation": {
     "escalate": true,
-    "answer": "Yes, escalate (repeat finding of RT-5; high risk tier; open MRA RT-5 on RE2; consumer impact on RE2); lookback <run-1> is on record.",
+    "answer": "Yes, escalate (repeat finding of RT-5; high risk tier; open MRA RT-5 on RE2; consumer impact on RE2); lookback <run-1> (RT-4) is on record.",
     "conditionsMet": [
       "Repeat finding: Linked RT-5 (regtrail-mra) has the same rule RE2 and root cause HOLIDAY-CALC",
       "Risk tier high: breached RE2 has open MRA RT-5 (due 2027-01-31)",

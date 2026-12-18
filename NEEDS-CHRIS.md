@@ -60,7 +60,7 @@ cd ..
 | Re-check | Expected |
 |---|---|
 | `/healthz` | `"version":"1.3.0"` |
-| Admin → Run monitor now twice (or wait a day) | The Hub's RE6 line reads "2026-11 sample: 25 of N cases across partners (seed <12 hex>), K from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes", with the **same** seed and counts both times. The first run after the deploy draws the November sample; that seed is new (random) and then stays. |
+| Admin → **Load demo scenario** twice (each load starts one monitor run; or wait for the daily run) | The Hub's RE6 line reads "2026-11 sample: 25 of N cases across partners (seed <12 hex>), K from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes", with the **same** seed and counts both times. The first run after the deploy draws the November sample; that seed is new (random) and then stays. |
 | Hub → Partner KRIs | Kestrel high, basis "RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 …" with **no** RE6 and no "2 KRIs breached". The KRI table shows RE6 as "2026-11 sample: 25 of N cases across partners (seed …), K from Kestrel Card, pending reviewer", status Sample review. |
 | Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review with the same "2026-11 sample: 25 of N cases across partners" figures, not a breach; one breached KRI (RE2). |
 | #34 / #35 (Run 5) | Issue panel "Last monitor run" shows the monitor run; reply text has paragraph breaks before Lookback, By year, Radar and Sample. |
@@ -96,7 +96,7 @@ After installing: in **Studio → Agents → RegTrail Assistant → Surfaces →
 3. Put the link in `docs/devpost.md` and the Devpost form.
 
 ### P3. Video (`docs/video-script.md`, under 5 minutes)
-- Record on production, with the demo scenario loaded and a fresh monitor run (Admin → Run monitor now, or wait for the daily run).
+- Record on production, with the demo scenario loaded and a fresh monitor run (Admin → Load demo scenario, which starts one monitor run, or wait for the daily run).
 - Answer agent questions with ➤ in the session box (or Enter). "Refine in Chat" starts over without sending your text.
 - Refresh the work item after a run: comments and some card states only appear after a refresh.
 - Show: Test Runner assignment, the @mention question, the ISS-7 lookback and Context Pack (Kestrel **high** with the critical watch line, the Escalation box), the Hub tiers, and the Assistant answering "should we escalate Pinecone?" with "Yes, escalate (consumer impact on RE2) and scope a lookback."

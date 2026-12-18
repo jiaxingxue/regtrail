@@ -277,11 +277,11 @@ export function mapGetRun(res: GatewayResult<RunGetResponse>): ActionResult {
 // ---------------------------------------------------------------------------------------------
 
 /** #31: KRI figures as display strings (the Hub's format), never raw floats, so the agent quotes and never computes. */
-function kriFigures(k: Kri & { ruleTitle?: string | null }) {
+function kriFigures(k: Kri & { ruleTitle?: string | null }, partnerName?: string) {
   return {
     ruleId: k.ruleId,
     ...(k.ruleTitle ? { ruleTitle: k.ruleTitle } : {}),
-    value: kriValueText(k),
+    value: kriValueText(k, partnerName),
     status: kriStatus(k),
     threshold: pct(k.threshold),
     breached: k.breached,
@@ -318,7 +318,7 @@ export function mapKris(res: GatewayResult<KrisResponse>): ActionResult {
       ...(p.riskBasis ? { riskBasis: p.riskBasis.slice(0, 6) } : {}),
       ...(p.riskWatch ? { riskWatch: p.riskWatch } : {}),
       breachedCount: p.kris.filter((k) => k.breached).length,
-      kris: shown.map(kriFigures),
+      kris: shown.map((k) => kriFigures(k, p.name)),
       trendAlerts: p.kris.filter((k) => k.trendAlert).map((k) => trendAlertText(p.name, k)),
       ...(p.escalation ? { escalation: escalationOut(p.escalation) } : {}),
     };
@@ -521,7 +521,7 @@ export function mapContextPack(res: GatewayResult<ContextPack & { degraded?: Deg
           breachedKris: cp.partner.kris
             .filter((k) => k.breached)
             .slice(0, 5)
-            .map(kriFigures),
+            .map((k) => kriFigures(k, cp.partner!.name)),
         }
       : null,
     escalation: escalationOut(cp.escalation),

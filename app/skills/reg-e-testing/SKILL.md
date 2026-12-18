@@ -75,7 +75,7 @@ Risk tier (returned with its `riskBasis`): `critical` when a breached rule has a
 
 Open MRAs are Jira work items in the RegTrail space with the label `regtrail-mra` and a status that is not Done. RegTrail reads the partner and rule from the summary or description (for example "Kestrel", "rule RE2") and the commitment date from the Jira due date, or else from "Commitment due YYYY-MM-DD" in the description.
 
-RE6 is never a KRI breach: KRIs show its frozen audit sample as "25 of 480 selected (2026-11, seed …), pending reviewer" (quote it as returned; never a pass rate), and it does not count toward the risk tier or escalation. A KRI with fewer than 10 evaluated cases shows "insufficient volume" and is not a breach either.
+RE6 is never a KRI breach: KRIs show its frozen audit sample as "2026-11 sample: 25 of 480 cases across partners (seed …), 9 from Kestrel Card, pending reviewer" (quote it as returned; never a pass rate), and it does not count toward the risk tier or escalation. A KRI with fewer than 10 evaluated cases shows "insufficient volume" and is not a breach either.
 
 Name each rule by its returned rule ID and `ruleTitle` (for example "RE2 (Determination or provisional credit timing)"); never paraphrase a rule name. Quote every figure as returned (pass rates, thresholds, month-over-month changes such as "-9.2 pts"); never compute or round figures yourself.
 

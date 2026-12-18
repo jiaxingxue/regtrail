@@ -34,7 +34,7 @@ export function contextPackView(cp: ContextPack) {
           kris: cp.partner.kris.map((k) => ({
             key: `${k.ruleId}-${k.metric}`,
             ruleId: k.ruleId,
-            value: kriValueText(k),
+            value: kriValueText(k, cp.partner!.name),
             threshold: pct(k.threshold),
             breached: k.breached,
           })),

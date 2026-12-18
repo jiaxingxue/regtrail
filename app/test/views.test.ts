@@ -352,9 +352,10 @@ describe('#37 KRI value and status', () => {
         reviewed: 0,
       },
     };
-    expect(kriValueText(s)).toBe(
-      '25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes',
+    expect(kriValueText(s, 'Kestrel Card')).toBe(
+      '2026-11 sample: 25 of 480 cases across partners (seed 3f9c1a7be204), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes',
     );
+    expect(kriValueText(s)).toContain(', 9 from this partner, pending reviewer');
     expect(kriStatus(s)).toBe('Sample review');
     expect(
       kriValueText({

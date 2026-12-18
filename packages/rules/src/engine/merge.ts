@@ -148,10 +148,28 @@ function mergeLookbacks(ls: LookbackSummary[]): LookbackSummary {
 
 function mergeSamples(ss: SampleSelection[]): SampleSelection {
   const first = ss[0] as SampleSelection;
+  // #37: a reused (frozen) sample: every runner echoes the stored size, population size and hash; don't sum them.
+  if (ss.every((s) => s.reused)) return { ...first, refs: [...new Set(ss.flatMap((s) => s.refs))].sort() };
   return {
     seed: first.seed,
     size: ss.reduce((n, s) => n + s.size, 0),
     populationSize: ss.reduce((n, s) => n + s.populationSize, 0),
     refs: ss.flatMap((s) => s.refs).sort(),
+    ...(first.month ? { month: first.month } : {}),
+    // Each runner hashes only its own partners' population; the merged hash covers the sorted per-runner hashes.
+    ...(ss.every((s) => s.populationHash)
+      ? {
+          populationHash:
+            ss.length === 1
+              ? first.populationHash
+              : sha256(
+                  ss
+                    .map((s) => s.populationHash!)
+                    .sort()
+                    .join('\n'),
+                ),
+        }
+      : {}),
+    ...(ss.every((s) => s.reused) ? { reused: true } : {}),
   };
 }

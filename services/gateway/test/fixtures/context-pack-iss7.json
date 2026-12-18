@@ -50,7 +50,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": 13.33,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 15
       },
       {
         "partnerId": "kestrel",
@@ -64,7 +65,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": 28.57,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 15
       },
       {
         "partnerId": "kestrel",
@@ -78,7 +80,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": 0,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 540
       },
       {
         "partnerId": "kestrel",
@@ -92,7 +95,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": -6.57,
-        "trendAlert": true
+        "trendAlert": true,
+        "n": 540
       },
       {
         "partnerId": "kestrel",
@@ -106,7 +110,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": -0.33,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 540
       },
       {
         "partnerId": "kestrel",
@@ -120,7 +125,8 @@
           "to": "2026-11-30"
         },
         "momChangePts": -0.04,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 540
       },
       {
         "partnerId": "kestrel",
@@ -134,21 +140,33 @@
           "to": "2026-11-30"
         },
         "momChangePts": -0.21,
-        "trendAlert": false
+        "trendAlert": false,
+        "n": 540
       },
       {
         "partnerId": "kestrel",
         "metric": "RE6.explanation",
         "ruleId": "RE6",
-        "value": 1,
+        "value": null,
         "threshold": 0.98,
         "breached": false,
         "period": {
-          "from": "2025-12-01",
-          "to": "2026-12-15"
+          "from": "2026-11-01",
+          "to": "2026-11-30"
         },
         "momChangePts": null,
-        "trendAlert": false
+        "trendAlert": false,
+        "sampleReview": {
+          "selected": 25,
+          "populationSize": 327,
+          "partnerSelected": 13,
+          "seed": "5eed00000001",
+          "month": "2026-11",
+          "populationHash": "31faf970af0c5d8c4aea5e04081068411e9b8be9f692e3b45fb1ae940e9d8b81",
+          "nextMonth": "2026-12",
+          "reviewed": 0,
+          "status": "pending-reviewer"
+        }
       }
     ],
     "riskBasis": ["RE2 93.1% vs 98.0% threshold", "breached RE2 has open MRA RT-5 (due 2027-01-31)"],

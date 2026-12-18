@@ -1075,6 +1075,79 @@ export function sweepSlotsRepo(db: Db) {
   };
 }
 
+// ------------------------------------------------------------------------------------------------ samples (#37)
+
+export interface StoredSample {
+  rulePackId: string;
+  month: string;
+  seed: string;
+  size: number;
+  populationSize: number;
+  populationHash: string;
+  refs: string[];
+  runId: string;
+  drawnAt: string;
+}
+
+export function samplesRepo(db: Db) {
+  return {
+    get(tenantId: string, rulePackId: string, month: string): StoredSample | undefined {
+      const r = db
+        .prepare(
+          `SELECT rule_pack_id, month, seed, size, population_size, population_hash, refs_json, run_id, drawn_at
+           FROM samples WHERE tenant_id = ? AND rule_pack_id = ? AND month = ?`,
+        )
+        .get(tenantId, rulePackId, month) as
+        | {
+            rule_pack_id: string;
+            month: string;
+            seed: string;
+            size: number;
+            population_size: number;
+            population_hash: string;
+            refs_json: string;
+            run_id: string;
+            drawn_at: string;
+          }
+        | undefined;
+      return r
+        ? {
+            rulePackId: r.rule_pack_id,
+            month: r.month,
+            seed: r.seed,
+            size: r.size,
+            populationSize: r.population_size,
+            populationHash: r.population_hash,
+            refs: JSON.parse(r.refs_json) as string[],
+            runId: r.run_id,
+            drawnAt: r.drawn_at,
+          }
+        : undefined;
+    },
+    /** First draw wins: a later run for the same month never replaces a stored sample. */
+    insertIfAbsent(tenantId: string, s: StoredSample): boolean {
+      const r = db
+        .prepare(
+          `INSERT INTO samples (tenant_id, rule_pack_id, month, seed, size, population_size, population_hash, refs_json, run_id, drawn_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, rule_pack_id, month) DO NOTHING`,
+        )
+        .run(
+          tenantId,
+          s.rulePackId,
+          s.month,
+          s.seed,
+          s.size,
+          s.populationSize,
+          s.populationHash,
+          JSON.stringify(s.refs),
+          s.runId,
+          s.drawnAt,
+        );
+      return r.changes > 0;
+    },
+  };
+}
+
 // ------------------------------------------------------------------------------------------------ kri_months
 
 export interface KriMonthRow {
@@ -1150,6 +1223,7 @@ export function createRepos(db: Db) {
     jiraItems: jiraItemsRepo(db),
     sweepSlots: sweepSlotsRepo(db),
     kriMonths: kriMonthsRepo(db),
+    samples: samplesRepo(db),
   };
 }
 export type Repos = ReturnType<typeof createRepos>;

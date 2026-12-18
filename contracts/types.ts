@@ -187,8 +187,19 @@ export interface TestScope {
   period: Period | null;
   /** Radar horizon in business days (kind 'radar'), default 2. */
   withinBusinessDays?: number;
-  /** Seeded sample for judgment rules (RE6). seed '' or size 0 = default (first 12 hex of populationQueryHash, size 25). */
-  sample?: { size: number; seed: string };
+  /** Seeded sample for judgment rules (RE6). seed '' or size 0 = default (first 12 hex of populationQueryHash, size 25).
+   *  `month` (#37): draw only from cases whose anchor date is in that closed month. `refs` (#37): a sample already drawn
+   *  and stored; evaluate exactly these refs (those still in the population) instead of drawing again, and report the
+   *  stored draw's `populationHash` (the population the sample was drawn from). */
+  /** #37: `refs`, `populationHash` and `populationSize` given = a stored (frozen) sample to reuse, not re-draw. */
+  sample?: {
+    size: number;
+    seed: string;
+    month?: string;
+    refs?: string[];
+    populationHash?: Sha256Hex;
+    populationSize?: number;
+  };
 }
 
 export interface ScopeContext {
@@ -304,7 +315,33 @@ export interface Kri {
   /** Month-over-month change in percentage points (F9 trend alert), null if no prior month. */
   momChangePts: number | null;
   trendAlert: boolean;
+  /** #37: cases evaluated for this KRI's period (n), when known. */
+  n?: number;
+  /** #37: n below KRI_MIN_N: never a breach or trend alert ("insufficient volume"). */
+  insufficientVolume?: boolean;
+  /** #37: judgment (sampled) rule: no automatic pass rate, breach, tier or escalation input; a reviewer tests the sample. */
+  sampleReview?: {
+    /** Sample size actually selected (e.g. 25), tenant-wide for the sampled month; 0 before the first draw. */
+    selected: number;
+    /** Size of the closed month's population the sample was drawn from (e.g. 480). */
+    populationSize: number;
+    /** Of the selected cases, how many belong to this partner. */
+    partnerSelected: number;
+    /** Random seed recorded once at draw time (null before the first draw). */
+    seed: string | null;
+    /** The closed month the sample was drawn from, and the hash of that population (re-performable). */
+    month: string | null;
+    populationHash: string | null;
+    /** The current (open) month: its sample is drawn when the month closes. */
+    nextMonth: string;
+    /** Cases a reviewer has recorded as reviewed (no per-case review recording yet: 0). */
+    reviewed: number;
+    status: 'pending-reviewer' | 'awaiting-month-close';
+  };
 }
+
+/** #37: minimum evaluated cases for a KRI to count as a breach or trend alert (same as the trend chart's minimum). */
+export const KRI_MIN_N = 10;
 
 export interface KriMonthPoint {
   partnerId: PartnerId;
@@ -397,6 +434,12 @@ export interface SampleSelection {
   size: number;
   populationSize: number;
   refs: string[];
+  /** #37: the closed month the sample population was taken from ('YYYY-MM'), when restricted. */
+  month?: string;
+  /** #37: sha256 of the sample population's sorted, de-duplicated case refs (one per line). */
+  populationHash?: Sha256Hex;
+  /** #37: true when `refs` were reused from a stored sample rather than drawn in this run. */
+  reused?: boolean;
 }
 
 /** What @regtrail/rules computes for a job. Pure, deterministic. */

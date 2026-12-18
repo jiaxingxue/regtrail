@@ -2,7 +2,7 @@
 import type { ContextPack, Decision, RunRecord } from '@regtrail/contracts';
 import { DECISION_TYPES, ESCALATE_VALUES, SEVERITY_VALUES } from '../shared/constants';
 import { validateDecisionInput, type RunGetResponse } from '../actions/map';
-import { cents, fmtDateTime, pct, shortHash, truncate } from '../shared/format';
+import { cents, fmtDateTime, kriValueText, pct, shortHash, truncate } from '../shared/format';
 
 export function contextPackView(cp: ContextPack) {
   return {
@@ -34,7 +34,7 @@ export function contextPackView(cp: ContextPack) {
           kris: cp.partner.kris.map((k) => ({
             key: `${k.ruleId}-${k.metric}`,
             ruleId: k.ruleId,
-            value: pct(k.value),
+            value: kriValueText(k),
             threshold: pct(k.threshold),
             breached: k.breached,
           })),

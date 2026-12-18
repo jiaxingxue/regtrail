@@ -171,6 +171,48 @@ describe('monitor + KRIs', () => {
     const tenantId = env.tg.gw.repos.tenants.list()[0]!.tenantId;
     const key = env.tg.gw.repos.jiraItems.get(tenantId, 'monitor:pinecone:RE2')!.issueKey;
     expect(env.fa.issues.get(key)!.fields.comment.comments).toHaveLength(2);
+    // #37: the RE6 audit sample is drawn once from the closed month (Nov 2026), stored, and reused the next day.
+    const regE = env.tg.gw.repos.runs
+      .list(tenantId, { kind: 'monitor', status: 'completed', limit: 10 })
+      .filter((x) => x.scope.rulePackId === 'regE-1005.11');
+    expect(regE.length).toBeGreaterThanOrEqual(2);
+    const [today, yesterday] = regE;
+    // A random seed recorded once at draw time (not predictable from the month).
+    const seed = yesterday!.scope.sample!.seed;
+    expect(seed).toMatch(/^[0-9a-f]{12}$/);
+    expect(seed).not.toContain('2026');
+    expect(yesterday!.scope.sample).toEqual({ size: 25, seed, month: '2026-11' });
+    const stored = env.tg.gw.repos.samples.get(tenantId, 'regE-1005.11', '2026-11')!;
+    expect(stored).toMatchObject({ seed, size: 25, runId: yesterday!.runId });
+    expect(stored.refs).toHaveLength(25);
+    expect(stored.refs).toEqual(yesterday!.result!.sample!.refs);
+    expect(stored.populationHash).toBe(yesterday!.result!.sample!.populationHash);
+    expect(today!.scope.sample).toEqual({
+      size: 25,
+      seed,
+      month: '2026-11',
+      refs: stored.refs,
+      populationHash: stored.populationHash,
+      populationSize: stored.populationSize,
+    });
+    expect(today!.result!.sample!.refs).toEqual(stored.refs);
+    expect(today!.result!.sample!.reused).toBe(true);
+    // The Hub shows counts and provenance, never a pass rate.
+    const k = (await env.call('GET', '/kris?partner=kestrel')).json.partners[0].kris.find(
+      (x: any) => x.ruleId === 'RE6',
+    );
+    expect(k.value).toBeNull();
+    expect(k.breached).toBe(false);
+    expect(k.sampleReview).toMatchObject({
+      selected: 25,
+      populationSize: stored.populationSize,
+      seed,
+      month: '2026-11',
+      nextMonth: '2026-12',
+      populationHash: stored.populationHash,
+      reviewed: 0,
+      status: 'pending-reviewer',
+    });
     env.clock.set('2026-12-15T15:00:00.000Z');
   }, 60_000);
 

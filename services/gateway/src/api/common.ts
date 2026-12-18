@@ -4,6 +4,7 @@
  */
 import {
   DEMO_PARTNERS,
+  KRI_MIN_N,
   LABELS,
   type IsoDate,
   type JiraItemRef,
@@ -131,34 +132,65 @@ const monthEnd = (month: string): IsoDate => {
 /**
  * Current KRIs from a monitor computation: for automated rules, the pass rate of the **last full month** before the
  * as-of month (from `kriTrend`), so a monthly breach (e.g. Kestrel RE2 at 93.1% in Nov 2026) is not diluted by the
- * 13-month window. `momChangePts` / `trendAlert` come from the engine (same last-full-month basis). Judgment rules
- * (sampled) and partners/rules without a monthly point keep the engine's whole-period KRI.
+ * 13-month window. `momChangePts` / `trendAlert` come from the engine (same last-full-month basis).
+ * #37 (Chris's domain call): a KRI with fewer than KRI_MIN_N evaluated cases is "insufficient volume", never a breach
+ * or trend alert; a judgment (sampled) rule (RE6) has no automatic pass rate, breach, tier or escalation input: it is
+ * shown as a sample pending reviewer.
  */
 export function currentKris(
-  c: Pick<RunComputation, 'kris' | 'kriTrend' | 'asOf' | 'rules'>,
+  c: Pick<RunComputation, 'kris' | 'kriTrend' | 'asOf' | 'rules'> & Partial<Pick<RunComputation, 'sample'>>,
   judgment: (ruleId: RuleId) => boolean,
 ): Kri[] {
   const asOfMonth = c.asOf.slice(0, 7);
   const trend = c.kriTrend ?? [];
+  const pointsFor = (k: Kri) => trend.filter((t) => t.partnerId === k.partnerId && t.ruleId === k.ruleId);
   return c.kris.map((k) => {
-    if (judgment(k.ruleId)) return k;
-    const points = trend
-      .filter(
-        (t) =>
-          t.partnerId === k.partnerId &&
-          t.ruleId === k.ruleId &&
-          t.month < asOfMonth &&
-          t.passRate !== null &&
-          t.evaluated > 0,
-      )
+    if (judgment(k.ruleId)) {
+      // #37: the frozen audit sample (drawn once from the closed previous month, stored, reused). `selected` is the
+      // sample size, `populationSize` the month's population; this partner's share comes from the sample month's
+      // trend point (only sampled cases are evaluated for RE6).
+      const s = c.sample?.month ? c.sample : undefined;
+      const month = s?.month ?? null;
+      const partnerSelected = month
+        ? pointsFor(k)
+            .filter((t) => t.month === month)
+            .reduce((sum, t) => sum + t.evaluated, 0)
+        : 0;
+      const { n: _n, ...rest } = k;
+      return {
+        ...rest,
+        value: null,
+        breached: false,
+        momChangePts: null,
+        trendAlert: false,
+        ...(month ? { period: { from: `${month}-01`, to: monthEnd(month) } } : {}),
+        sampleReview: {
+          selected: s?.refs.length ?? 0,
+          populationSize: s?.populationSize ?? 0,
+          partnerSelected,
+          seed: s?.seed ?? null,
+          month,
+          populationHash: s?.populationHash ?? null,
+          nextMonth: asOfMonth,
+          reviewed: 0,
+          status: s ? 'pending-reviewer' : 'awaiting-month-close',
+        },
+      };
+    }
+    const points = pointsFor(k)
+      .filter((t) => t.month < asOfMonth && t.passRate !== null && t.evaluated > 0)
       .sort((a, b) => b.month.localeCompare(a.month));
     const last = points[0];
     if (!last || last.passRate === null) return k;
+    const low = last.evaluated < KRI_MIN_N;
     return {
       ...k,
       value: last.passRate,
-      breached: last.passRate < k.threshold - 1e-12,
+      breached: !low && last.passRate < k.threshold - 1e-12,
+      trendAlert: !low && k.trendAlert,
       period: { from: `${last.month}-01`, to: monthEnd(last.month) },
+      n: last.evaluated,
+      ...(low ? { insufficientVolume: true } : {}),
     };
   });
 }

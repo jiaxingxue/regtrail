@@ -16,7 +16,7 @@ import type {
 } from '@regtrail/contracts';
 import { receiptConvention, sharedDefaultCalendar } from '../calendar/business-days.js';
 import { dateInTimeZone, monthOf } from '../dates.js';
-import { resultHash } from '../hash.js';
+import { resultHash, sha256 } from '../hash.js';
 import { evalCP1, evalCP2 } from '../rules/cfpb.js';
 import { evalCP3 } from '../rules/cp3.js';
 import { CFPB_RULES, packVersion, REG_E_RULES } from '../rules/meta.js';
@@ -98,15 +98,25 @@ export function evaluate(job: JobSpec, data: EvaluateData, opts?: { now?: IsoDat
       }
     }
     if (ruleIds.includes('RE6')) {
-      const eligible = disputes.filter(isRE6Eligible);
+      // #37: a sample can be restricted to one closed month, and a stored sample is reused instead of re-drawn.
+      const month = scope.sample?.month;
+      const eligible = disputes.filter((c) => isRE6Eligible(c) && (!month || monthOf(disputeAnchor(c)) === month));
       const seed = scope.sample?.seed || defaultSeed(data.populationQueryHash);
       const size = scope.sample?.size || DEFAULT_SAMPLE_SIZE;
-      const refs = seededSample(
-        eligible.map((c) => c.caseRef),
-        size,
+      const popRefs = [...new Set(eligible.map((c) => c.caseRef))].sort();
+      const stored = scope.sample?.refs;
+      const inPop = new Set(popRefs);
+      const refs = stored ? [...new Set(stored)].filter((r) => inPop.has(r)).sort() : seededSample(popRefs, size, seed);
+      sample = {
         seed,
-      );
-      sample = { seed, size, populationSize: eligible.length, refs };
+        size,
+        populationSize: (stored && scope.sample?.populationSize) || eligible.length,
+        refs,
+        ...(month ? { month } : {}),
+        // A reused sample keeps the hash of the population it was drawn from.
+        populationHash: (stored && scope.sample?.populationHash) || sha256(popRefs.join('\n')),
+        ...(stored ? { reused: true } : {}),
+      };
       const picked = new Set(refs);
       for (const c of eligible) {
         if (!picked.has(c.caseRef)) continue;

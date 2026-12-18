@@ -13,6 +13,44 @@ export function momText(pts: number | null | undefined): string {
   return `${pts > 0 ? '+' : ''}${pts.toFixed(1)} pts`;
 }
 
+type KriLike = {
+  value: number | null;
+  n?: number;
+  insufficientVolume?: boolean;
+  sampleReview?: {
+    selected: number;
+    populationSize?: number;
+    partnerSelected?: number;
+    seed: string | null;
+    month?: string | null;
+    nextMonth?: string;
+    reviewed?: number;
+    status?: string;
+  };
+  breached: boolean;
+};
+
+/** #37: KRI value text: the pass rate, "(n=…, insufficient volume)", or the sampled rule's pending review. */
+export function kriValueText(k: KriLike): string {
+  if (k.sampleReview) {
+    const sr = k.sampleReview;
+    const later = `${sr.nextMonth ? `${sr.nextMonth} ` : ''}sample drawn when the month closes`;
+    if (!sr.month || !sr.seed) return later.charAt(0).toUpperCase() + later.slice(1);
+    // #37: never a pass rate: the frozen sample's size, its population, seed and review state.
+    const reviewed = sr.reviewed ? `${sr.reviewed} reviewed` : 'pending reviewer';
+    const partner = sr.partnerSelected !== undefined ? `, ${sr.partnerSelected} for this partner` : '';
+    return `${sr.selected} of ${sr.populationSize ?? '?'} selected (${sr.month}, seed ${sr.seed}${partner}), ${reviewed}; ${later}`;
+  }
+  return `${pct(k.value)}${k.insufficientVolume ? ` (n=${k.n ?? '?'}, insufficient volume)` : ''}`;
+}
+
+/** #37: KRI status label shared by the Hub table and get-partner-kris. */
+export function kriStatus(k: KriLike): 'Breach' | 'OK' | 'Insufficient volume' | 'Sample review' {
+  if (k.sampleReview) return 'Sample review';
+  if (k.insufficientVolume) return 'Insufficient volume';
+  return k.breached ? 'Breach' : 'OK';
+}
+
 /** Trend-alert sentence shared by the Hub and get-partner-kris. */
 export function trendAlertText(
   partner: string,

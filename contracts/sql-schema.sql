@@ -185,3 +185,19 @@ CREATE TABLE IF NOT EXISTS kri_months (
   as_of              TEXT NOT NULL,
   PRIMARY KEY (tenant_id, partner_id, rule_id, month)
 );
+
+-- Audit samples for judgment rules (#37): the RE6 sample for a closed month is drawn once from that month's
+-- population and stored; later monitor runs reuse these refs instead of re-drawing. Tokenized case refs only.
+CREATE TABLE IF NOT EXISTS samples (
+  tenant_id          TEXT NOT NULL,
+  rule_pack_id       TEXT NOT NULL,
+  month              TEXT NOT NULL,              -- closed month the population was taken from, 'YYYY-MM'
+  seed               TEXT NOT NULL,
+  size               INTEGER NOT NULL,
+  population_size    INTEGER NOT NULL,
+  population_hash    TEXT NOT NULL,
+  refs_json          TEXT NOT NULL,
+  run_id             TEXT NOT NULL,              -- the run that drew it
+  drawn_at           TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, rule_pack_id, month)
+);

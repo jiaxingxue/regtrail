@@ -34,7 +34,7 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 - **PR #3** (rules + FRB calendar): approved by you, merged.
 - **PR #8** (review follow-ups 1–5): approved by you on Dec 15 14:52 PT with the change to choice 1, which is applied: without `firstDepositDate`, a transfer within 30 days after account opening is a new account (certain), before opening is not new, and more than 30 days after opening (or no dates) gives RE2 **needs-data** "First deposit date missing; cannot determine new-account status" (tests for each branch). Merged. Versions: `regE-1005.11@v1.1`, `cfpb-complaints@v1.1`, calendar `frb-2022-2027@v1.1`; demo numbers unchanged.
 
-## Run 6 (#37, needs-domain-review): review the PR in the morning; merge if approved, then redeploy both
+## Run 6 (#37): approved and merged (PR 19 + wording follow-up); deploy gateway and Forge, then re-check #34, #35, #37
 
 **Why RE6 changed overnight:** a monitor run with no explicit sample seed uses the first 12 hex characters of its population query hash. The monitor's window ends at each run's as-of date, so every daily run gets a new hash and seed and redraws the 25-case RE6 sample across all partners. The Dec 17 run (R-1RS8407Y) drew a Kestrel subset with one failure; 88.9% is consistent with 8 of 9. A run at the same as-of still reproduces the same sample.
 
@@ -43,9 +43,9 @@ The CI "Deploy gateway to Fly (optional)" job skips itself when the secret is ab
 2. Every KRI needs n ≥ 10 evaluated cases in its month to count as a breach or trend alert. Below that it shows "88.9% (n=9, insufficient volume)", with status "Insufficient volume" and "(not a breach)" in the Assistant.
 3. The Hub's tier sentence, the README and the skill say so. The monitor's breach work items already skipped RE6. Version 1.3.0.
 
-4. **Frozen audit sample (your PR 19 review, Dec 17 15:12 PT):** a monitor run draws the RE6 sample only from the **closed previous month's** population (Nov 2026 today). The first draw uses a **random 12-hex seed** recorded once at draw time. The gateway stores the selected refs, seed, population hash and population size in a new `samples` table (created at boot), keyed by site, rule pack and month. Every later monitor run reuses them instead of re-drawing, so the sample never changes after it is drawn, even if late data restates the month. The current month has no sample until it closes. Display: "25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes". `selected` is the sample size and the population size is shown separately (the earlier figure summed evaluated cases: fixed). Explicit test or lookback scopes keep their own seed or the default.
+4. **Frozen audit sample (your PR 19 review, Dec 17 15:12 PT):** a monitor run draws the RE6 sample only from the **closed previous month's** population (Nov 2026 today). The first draw uses a **random 12-hex seed** recorded once at draw time. The gateway stores the selected refs, seed, population hash and population size in a new `samples` table (created at boot), keyed by site, rule pack and month. Every later monitor run reuses them instead of re-drawing, so the sample never changes after it is drawn, even if late data restates the month. The current month has no sample until it closes. Display: "2026-11 sample: 25 of 480 cases across partners (seed 3f9c1a7be204), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes". `selected` is the sample size and the population size is shown separately (the earlier figure summed evaluated cases: fixed). Explicit test or lookback scopes keep their own seed or the default.
 
-After you merge:
+After the wording PR merges (I merge it on green CI):
 ```powershell
 cd regtrail
 git pull
@@ -60,9 +60,9 @@ cd ..
 | Re-check | Expected |
 |---|---|
 | `/healthz` | `"version":"1.3.0"` |
-| Admin → Run monitor now twice (or wait a day) | The Hub's RE6 line reads "25 of N selected (2026-11, seed <12 hex>, …), pending reviewer; 2026-12 sample drawn when the month closes", with the **same** seed and counts both times. The first run after the deploy draws the November sample; that seed is new (random) and then stays. |
-| Hub → Partner KRIs | Kestrel high, basis "RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 …" with **no** RE6 and no "2 KRIs breached". The KRI table shows RE6 as "25 of N selected (2026-11, seed …), pending reviewer", status Sample review. |
-| Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review with the same "25 of N selected" figures, not a breach; one breached KRI (RE2). |
+| Admin → Run monitor now twice (or wait a day) | The Hub's RE6 line reads "2026-11 sample: 25 of N cases across partners (seed <12 hex>), K from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes", with the **same** seed and counts both times. The first run after the deploy draws the November sample; that seed is new (random) and then stays. |
+| Hub → Partner KRIs | Kestrel high, basis "RE2 93.1% vs 98.0% threshold · breached RE2 has open MRA RT-13 …" with **no** RE6 and no "2 KRIs breached". The KRI table shows RE6 as "2026-11 sample: 25 of N cases across partners (seed …), K from Kestrel Card, pending reviewer", status Sample review. |
+| Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review with the same "2026-11 sample: 25 of N cases across partners" figures, not a breach; one breached KRI (RE2). |
 | #34 / #35 (Run 5) | Issue panel "Last monitor run" shows the monitor run; reply text has paragraph breaks before Lookback, By year, Radar and Sample. |
 
 ## After the freeze (Thu Dec 17 noon PT → Mon Dec 21): production, Sharing link, video, Devpost

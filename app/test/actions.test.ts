@@ -329,10 +329,10 @@ describe('other actions', () => {
     expect(k).toMatchObject({
       status: 'Sample review',
       value:
-        '25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes',
+        '2026-11 sample: 25 of 480 cases across partners (seed 3f9c1a7be204), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes',
     });
     expect(r.message).toContain(
-      'RE6 (No-error explanation and document rights (sampled)) 25 of 480 selected (2026-11, seed 3f9c1a7be204, 9 for this partner), pending reviewer; 2026-12 sample drawn when the month closes (sample review, not a KRI breach)',
+      'RE6 (No-error explanation and document rights (sampled)) 2026-11 sample: 25 of 480 cases across partners (seed 3f9c1a7be204), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes (sample review, not a KRI breach)',
     );
     expect(r.message).not.toMatch(/RE6[^\n]*breached/);
   });

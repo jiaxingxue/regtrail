@@ -257,7 +257,10 @@ const App = () => {
                   {v.partner.basis ? <Text size="small">{`Tier basis: ${v.partner.basis}`}</Text> : null}
                   <Text size="small">
                     {v.partner.kris
-                      .map((k) => `${k.ruleId} ${k.value} vs ${k.threshold}${k.breached ? ' (breach)' : ''}`)
+                      .map(
+                        (k) =>
+                          `${k.ruleId} ${k.value}${k.threshold === '—' ? '' : ` vs ${k.threshold}`}${k.breached ? ' (breach)' : ''}`,
+                      )
                       .join(' · ') || 'No KRIs yet'}
                   </Text>
                 </Stack>

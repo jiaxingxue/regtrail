@@ -2,7 +2,6 @@
  * createGateway(config, deps) → { app, db, queue, close() } — the RegTrail hosted gateway (contracts/api.md).
  */
 import express, { type NextFunction, type Request, type Response } from 'express';
-import crypto from 'node:crypto';
 import type { JWTVerifyGetKey } from 'jose';
 import type { RulesApi } from '@regtrail/contracts';
 import { createAgent, ensureTenant, type Agent } from './a2a/agent.js';
@@ -29,7 +28,7 @@ import { createRunnerRegistry, type RunnerRegistry } from './runner/registry.js'
 import { createRunnerRouter } from './runner/routes.js';
 import { createRunService, type RunService } from './runs/service.js';
 
-export const GATEWAY_VERSION = '1.3.0';
+export const GATEWAY_VERSION = '1.3.1';
 
 export interface GatewayDeps {
   /** @regtrail/rules implementation (tests inject a fake). */
@@ -176,36 +175,7 @@ export function createGateway(config: GatewayConfig, deps: GatewayDeps): Gateway
   mountApi(api, ctx);
   app.use('/api', api);
 
-  if (config.debugKey && config.nodeEnv !== 'production') {
-    const debug = express.Router();
-    debug.use((req, res, next) => {
-      const given = String(req.headers['x-debug-key'] ?? '');
-      const a = crypto.createHash('sha256').update(given).digest();
-      const b = crypto.createHash('sha256').update(config.debugKey).digest();
-      if (!given || !crypto.timingSafeEqual(a, b))
-        return void res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'debug key required' } });
-      next();
-    });
-    debug.get('/tasks/:id', (req, res) => {
-      const t = repos.tasks.get(req.params.id);
-      if (!t) return void res.status(404).end();
-      res.json({ ...t, input: { route: t.input.route, labels: t.input.labels } });
-    });
-    debug.get('/runs/:id', (req, res) => {
-      const r = repos.runs.get(req.params.id);
-      if (!r) return void res.status(404).end();
-      res.json({
-        run: r,
-        jobs: repos.jobs
-          .listByRun(r.runId)
-          .map((j) => ({ ...j, result: j.result ? { signature: '<omitted>' } : null })),
-      });
-    });
-    debug.get('/ledger/:tenantId/verify', (req, res) => res.json(repos.ledger.verifyChain(req.params.tenantId)));
-    debug.post('/sweep', (_req, res) => res.json({ affectedRuns: queue.sweep() }));
-    app.use('/debug', debug);
-    log.warn('/debug routes mounted (DEBUG_KEY set, NODE_ENV != production)');
-  }
+  // No debug surface: the /debug routes were removed before submission (DEBUG_KEY is ignored).
 
   app.use((req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: `no route for ${req.method} ${req.path}` } });

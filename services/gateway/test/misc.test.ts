@@ -60,20 +60,19 @@ describe('gateway surfaces', () => {
     await tg?.gw.close();
   });
 
-  it('/healthz reports db + embedded runner; /debug is not mounted in production even with DEBUG_KEY', async () => {
+  it('/healthz reports db + embedded runner; there is no /debug surface even with DEBUG_KEY', async () => {
     tg = await createTestGateway({ env: { NODE_ENV: 'production', DEBUG_KEY: 'dbg-test' } });
     http = await listen(tg.gw.app);
     const h = (await (await fetch(`${http.url}/healthz`)).json()) as any;
-    expect(h).toMatchObject({ ok: true, version: '1.3.0', db: 'ok', embeddedRunner: 'running' });
+    expect(h).toMatchObject({ ok: true, version: '1.3.1', db: 'ok', embeddedRunner: 'running' });
     expect((await fetch(`${http.url}/debug/runs/x`, { headers: { 'x-debug-key': 'dbg-test' } })).status).toBe(404);
   });
 
-  it('/debug is mounted with DEBUG_KEY outside production and requires the key', async () => {
+  it('/debug is not mounted outside production either (removed before submission)', async () => {
     tg = await createTestGateway({ env: { DEBUG_KEY: 'dbg-test' }, embedded: false });
     http = await listen(tg.gw.app);
-    expect((await fetch(`${http.url}/debug/ledger/${CLOUD_ID}/verify`)).status).toBe(401);
     const r = await fetch(`${http.url}/debug/ledger/${CLOUD_ID}/verify`, { headers: { 'x-debug-key': 'dbg-test' } });
-    expect(await r.json()).toEqual({ ok: true, length: 0 });
+    expect(r.status).toBe(404);
   });
 
   it('EMBEDDED_RUNNER=off → embeddedRunner stopped', async () => {

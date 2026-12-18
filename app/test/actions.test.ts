@@ -328,6 +328,7 @@ describe('other actions', () => {
     const k = (r.partners as { kris: { status: string; value: string }[] }[])[0]!.kris[0]!;
     expect(k).toMatchObject({
       status: 'Sample review',
+      threshold: '—',
       value:
         '2026-11 sample: 25 of 480 cases across partners (seed 3f9c1a7be204), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes',
     });

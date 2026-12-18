@@ -5,6 +5,7 @@ import type { KrisResponse, RadarResponse, RunPostResponse } from '../actions/ma
 import {
   fmtDateTime,
   kriStatus,
+  kriThresholdText,
   kriValueText,
   momText,
   partnerName,
@@ -34,7 +35,7 @@ export function kriRows(d: KrisResponse | null): KriRow[] {
       partner: p.name,
       ruleId: k.ruleId,
       value: kriValueText(k, p.name),
-      threshold: pct(k.threshold),
+      threshold: kriThresholdText(k),
       breached: k.breached,
       trendAlert: k.trendAlert,
       momChange: momText(k.momChangePts),

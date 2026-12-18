@@ -24,7 +24,7 @@ import {
   decisionFormError,
 } from '../src/view/panel';
 import { parseThresholds, thresholdsToForm, calendarRows, demoLoadRows, runnerRows } from '../src/view/admin';
-import { pct, shortHash, fmtDateTime, kriStatus, kriValueText } from '../src/shared/format';
+import { pct, shortHash, fmtDateTime, kriStatus, kriThresholdText, kriValueText } from '../src/shared/format';
 import { contextPack, HASH, runRecord, SUMMARY_TEXT } from './fixtures';
 import type { KrisResponse } from '../src/actions/map';
 
@@ -357,6 +357,9 @@ describe('#37 KRI value and status', () => {
     );
     expect(kriValueText(s)).toContain(', 9 from this partner, pending reviewer');
     expect(kriStatus(s)).toBe('Sample review');
+    // #38: a sample has no pass-rate threshold.
+    expect(kriThresholdText({ ...s, threshold: 0.98 })).toBe('—');
+    expect(kriThresholdText({ threshold: 0.98 })).toBe('98.0%');
     expect(
       kriValueText({
         value: null,

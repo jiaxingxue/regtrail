@@ -10,7 +10,6 @@ export interface GatewayConfig {
   runnerKey: string;
   /** True when RUNNER_KEY was not set and an ephemeral random master is in use. */
   runnerKeyEphemeral: boolean;
-  debugKey: string;
   nodeEnv: string;
   publicUrl: string;
   /** EMBEDDED_RUNNER=off disables the in-process demo runner. */
@@ -42,7 +41,6 @@ export function loadConfig(
     forgeAppId: env.FORGE_APP_ID ?? '',
     runnerKey: runnerKey || crypto.randomBytes(32).toString('base64url'),
     runnerKeyEphemeral: !runnerKey,
-    debugKey: env.DEBUG_KEY ?? '',
     nodeEnv: env.NODE_ENV ?? 'development',
     publicUrl: env.GATEWAY_PUBLIC_URL ?? DEFAULT_PUBLIC_URL,
     embeddedRunner: (env.EMBEDDED_RUNNER ?? 'on').toLowerCase() !== 'off',

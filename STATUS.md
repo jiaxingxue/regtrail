@@ -42,7 +42,9 @@ _Coordinator updates this at the end of every run._
 - Dec 17, 14:54 PT: Chris put quality ahead of the noon freeze and chose to review and merge PR 19 before production.
 - Dec 17, 15:12 PT, Chris's PR 19 review (logic approved, two changes): fixed `sampleReview.selected` (now the sample size, with the population size separately: "25 of 480 selected (seed …), pending reviewer"), and froze the sample: drawn once from the closed previous month with a random seed recorded at draw time, stored in a new `samples` table (refs, seed, population hash and size), and reused by every later monitor run. The current month shows "sample drawn when the month closes". Tests: 537 passed, 6 skipped.
 - Dec 17, 17:40 PT: Chris approved PR 19; merged. Follow-up PR: his RE6 wording ("2026-11 sample: 25 of 480 cases across partners (seed …), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes").
-- **Waiting on Chris:** one deploy (NEEDS-CHRIS Run 6, gateway + Forge) and the #34/#35/#37 re-checks, then the production steps.
+- Dec 17, 21:02 PT: Chris's Run 6 re-check passed: #37 (seed b867b20a0eba was the same across two Load demo scenario runs), #34 and #35. Feature work is done.
+- Dec 17, 21:30 PT: #38 (RE6 threshold "—" in the Hub, the panel and get-partner-kris). The `/debug` routes were removed from the code. Version 1.3.1. A history secret scan found nothing. NEEDS-CHRIS has an ordered submission checklist (S0–S7: deploy 1.3.1, key rotation, production, Sharing link plus K9, public repo, video, Devpost), with each step marked [Chris] or [Claude]. Tests: 537 passed, 6 skipped.
+- **Next:** Chris works through S1–S7. I fill in the Sharing link and the video URL in docs/devpost.md and the README when he sends them.
 
 ## Run 5 — Wed Dec 16, 21:40 PT (before the freeze)
 - NEEDS-AGENTS Dec 16 21:20 PT: the Run 3 and Run 4 re-checks all PASS (Hub tiers and watch line, #31/#32 in chat, RT-12 escalation box, approved-scope lookback #26, #29/#30 on RT-21).

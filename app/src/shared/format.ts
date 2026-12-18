@@ -49,6 +49,11 @@ export function kriValueText(k: KriLike, partnerName?: string): string {
   return `${pct(k.value)}${k.insufficientVolume ? ` (n=${k.n ?? '?'}, insufficient volume)` : ''}`;
 }
 
+/** #38: a sampled rule (RE6) has no pass-rate threshold: "—"; otherwise the threshold as a percentage. */
+export function kriThresholdText(k: { threshold: number; sampleReview?: unknown }): string {
+  return k.sampleReview ? '—' : pct(k.threshold);
+}
+
 /** #37: KRI status label shared by the Hub table and get-partner-kris. */
 export function kriStatus(k: KriLike): 'Breach' | 'OK' | 'Insufficient volume' | 'Sample review' {
   if (k.sampleReview) return 'Sample review';

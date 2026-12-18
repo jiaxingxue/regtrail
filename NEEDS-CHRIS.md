@@ -65,45 +65,101 @@ cd ..
 | Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review with the same "2026-11 sample: 25 of N cases across partners" figures, not a breach; one breached KRI (RE2). |
 | #34 / #35 (Run 5) | Issue panel "Last monitor run" shows the monitor run; reply text has paragraph breaks before Lookback, By year, Radar and Sample. |
 
-## After the freeze (Thu Dec 17 noon PT → Mon Dec 21): production, Sharing link, video, Devpost
+## After the freeze: submission checklist, in order (Fri Dec 18 → Mon Dec 21)
 
-Run 5's small fixes (#33 citing the approved-scope lookback, #34, #35) touch the **gateway only**. If you haven't redeployed since PR 16, one `fly deploy` covers them:
+Feature work is done (Run 6 re-check passed, Dec 17 21:02 PT). Do these in order. **[Chris]** marks steps only you can do (deploys, secrets, sites, accounts, GitHub settings, video, Devpost). **[Claude]** marks steps I do, or have done. Commands are PowerShell, one per line.
+
+### S0. [Claude] Done: last code PR (#38, no debug routes, version 1.3.1)
+- #38: RE6 shows "—" in the Hub's Threshold column. The panel's KRI line has no "vs 98.0%" for RE6, and `get-partner-kris` returns threshold "—" for it.
+- The `/debug/*` routes are **removed from the code**, not just switched off in production. `DEBUG_KEY` is now ignored.
+- I scanned all 98 commits on every branch for token patterns (Atlassian `ATATT…`, Fly, GitHub, runner keys, JWT/FIT, private keys, `x-forge-oauth-*` values) and for key assignments. **Nothing found.**
+
+### S1. [Chris] Deploy 1.3.1 (gateway, then Forge development)
 ```powershell
 cd regtrail
 git pull
 fly deploy --config services/gateway/fly.toml --dockerfile services/gateway/Dockerfile .
 curl.exe https://regtrail-gw-chris.fly.dev/healthz
-```
-
-### P1. Production deploy of the Forge app
-The gateway is shared by every Forge environment. It checks the same `app.id` audience and keys tenants by site (cloudId), so no gateway change is needed.
-```powershell
+curl.exe -s -o NUL -w "%{http_code}" https://regtrail-gw-chris.fly.dev/debug/runs/x
 npm ci
 npm run build
 cd app
 forge lint
+forge deploy
+cd ..
+```
+- `/healthz` should show `"version":"1.3.1"`, and the `/debug` call should print `404`.
+- Re-check #38: in the Hub, RE6's Threshold column shows "—". In RT-12's panel, the RE6 line has no "vs 98.0%".
+
+### S2. [Chris] Rotate the keys
+Rotate **before** production and the video, so nothing recorded uses the old ones.
+1. In RegTrail Admin, revoke the Kestrel laptop runner. After the rotation, its key stops working anyway. Register it again only just before the video's segment 8, as the video script says.
+2. Remove the debug key. The gateway ignores it now.
+```powershell
+fly secrets unset DEBUG_KEY -a regtrail-gw-chris
+```
+3. Rotate the runner master key. The new value stays in a PowerShell variable and is never printed. Setting it restarts the gateway. Data on `/data` is kept, and the embedded demo runner picks up the new key at boot.
+```powershell
+$b = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$k = [Convert]::ToBase64String($b)
+fly secrets set "RUNNER_KEY=$k" -a regtrail-gw-chris
+Remove-Variable k, b
+fly secrets list -a regtrail-gw-chris
+curl.exe https://regtrail-gw-chris.fly.dev/healthz
+```
+   - `fly secrets list` should show `FORGE_APP_ID` and `RUNNER_KEY` (plus `GETTASK_WRAP` if you set it), and **no** `DEBUG_KEY`.
+   - `/healthz` should show `"embeddedRunner":"running"`.
+   - Then click Admin → **Load demo scenario** once. The runs should complete on the demo runner.
+4. Revoke any Atlassian API tokens you made for testing, at https://id.atlassian.com/manage-profile/security/api-tokens. The app uses Forge tokens, not API tokens.
+5. In GitHub → Settings → Secrets and variables → Actions, check that no deploy tokens are left. `FLY_API_TOKEN` was removed on Dec 15.
+
+### S3. [Chris] Production deploy and install
+The gateway is shared by every Forge environment. It checks the same `app.id` audience and keys tenants by site (cloudId), so the gateway needs no change.
+```powershell
+cd app
 forge deploy -e production --approve SYSTEM_USER_CHANGE_RULE --approve MAJOR_VERSION_RULE
 forge install -p Jira -s one-atlas-kcud.atlassian.net -e production
 forge install -p Confluence -s one-atlas-kcud.atlassian.net -e production
 cd ..
 ```
-If `forge install` reports that the app is already installed on the site in development, either uninstall the development installation first (`forge uninstall -e development`, then pick the site and product) or install production on a second, clean site. The second site is also the K9 test below. RegTrail data is kept per site, so reinstalling on the same site keeps the runs, decisions and ledger.
-After installing: in **Studio → Agents → RegTrail Assistant → Surfaces → Work items**, turn work items on again for the production app. Then open **RegTrail Admin** and confirm the space, the runners and the "Demo runner on" setting. Click **Load demo scenario** only on a new site.
+- If `forge install` says the app is already installed on the site in development, you have two choices:
+  - Uninstall the development installation first, with `forge uninstall -e development` (it asks for the site and product).
+  - Or install production on a second, clean site. That site can also serve as the K9 site below.
+- RegTrail keeps its data per site, so reinstalling on the same site keeps the runs, decisions and ledger.
+- After installing, go to **Studio → Agents → RegTrail Assistant → Surfaces → Work items** and turn work items on again for the production app.
+- Then open **RegTrail Admin** and check the space, the runners and the "Demo runner on" setting. Click **Load demo scenario** only on a new site.
 
-### P2. Sharing link (distribution)
-1. In the Atlassian developer console, open RegTrail → **Distribution** and turn on sharing for the production environment. Copy the installation link.
-2. K9: open the link as a user who is **not** a contributor to the app, on a clean site, and install it on Jira and Confluence. Then follow `docs/judge-guide.md` steps 1–3: the Hub shows data after **Load demo scenario**.
-3. Put the link in `docs/devpost.md` and the Devpost form.
+### S4. [Chris] Sharing link and the K9 test with a second account
+1. In the Atlassian developer console, open RegTrail → **Distribution**. Turn on sharing for the production environment and copy the installation link.
+2. Sign in as a **second Atlassian account** that is not a contributor to the app. Use a clean site, ideally created by that account. Open the link and install the app on Jira and Confluence.
+3. Follow `docs/judge-guide.md` steps 1–3 as that user, including creating the Confluence space `RT` and **Load demo scenario**. The Hub should show data, and the Assistant should answer `How is Kestrel doing on Reg E?`.
+4. Note anything that differs from the judge guide in NEEDS-AGENTS.md, and send me the link. **[Claude]** then puts it into `docs/devpost.md` and the README.
 
-### P3. Video (`docs/video-script.md`, under 5 minutes)
-- Record on production, with the demo scenario loaded and a fresh monitor run (Admin → Load demo scenario, which starts one monitor run, or wait for the daily run).
-- Answer agent questions with ➤ in the session box (or Enter). "Refine in Chat" starts over without sending your text.
+### S5. [Chris] Make the repo public
+- I found no secrets in the history (S0). Public files do name your site `one-atlas-kcud`, the Fly URL, the `app.id`, and recorded A2A fixtures with Atlassian account IDs. None of these are secrets. Tell me if you want the site name replaced in the docs first.
+- GitHub → jiaxingxue/regtrail → Settings → General → Danger Zone → **Change visibility → Public**.
+- Then check that the clone from `docs/runner-guide.md` works without signing in:
+```powershell
+git clone https://github.com/jiaxingxue/regtrail.git regtrail-public-check
+Remove-Item -Recurse -Force regtrail-public-check
+```
+
+### S6. [Chris] Video (`docs/video-script.md`, under 5 minutes)
+- Record on production, with the demo scenario loaded. Admin → **Load demo scenario** starts a fresh monitor run.
+- In the session box, answer the agent's questions with ➤ (or Enter). "Refine in Chat" starts over without sending your text.
 - Refresh the work item after a run: comments and some card states only appear after a refresh.
-- Show: Test Runner assignment, the @mention question, the ISS-7 lookback and Context Pack (Kestrel **high** with the critical watch line, the Escalation box), the Hub tiers, and the Assistant answering "should we escalate Pinecone?" with "Yes, escalate (consumer impact on RE2) and scope a lookback."
+- Show these:
+  - Test Runner assignment and the @mention question.
+  - The ISS-7 lookback and the Context Pack: Kestrel **high** with the critical watch line, and the Escalation box.
+  - The Hub tiers, with RE6 shown as a frozen sample with threshold "—".
+  - The Assistant answering "should we escalate Pinecone?" with "Yes, escalate (consumer impact on RE2) and scope a lookback."
+- Register the Kestrel laptop runner just before segment 8, and cut the registration out of the video.
+- Upload the video (YouTube, unlisted or public) and send me the URL.
 
-### P4. Devpost (deadline Mon Dec 21)
-- Copy `docs/devpost.md`, then add the Sharing link, the video URL, the repo link (make the repo public or add the judges) and screenshots of the Hub, the issue panel and the Assistant answer.
-- Category: Best Agents (Rovo / Assignable). Keep the "Not legal advice: validate rule packs with your compliance team." line.
+### S7. [Claude, then Chris] Devpost (deadline Mon Dec 21)
+- **[Claude]** When you send the Sharing link and the video URL, I put them into `docs/devpost.md` and the README and update STATUS.
+- **[Chris]** Paste `docs/devpost.md` into the Devpost form, add the Sharing link, the video URL, the repo link, and screenshots of the Hub, the issue panel and the Assistant's answer. Category: Best Agents (Rovo / Assignable). Keep the line "Not legal advice: validate rule packs with your compliance team." Then submit.
 
 ## Run 4 (Thu Dec 17, before the noon freeze): review the PR, merge, ONE redeploy of both, then re-check (PowerShell, one command per line)
 
@@ -253,4 +309,4 @@ forge install -p Confluence -s one-atlas-kcud.atlassian.net -e development
 ```
 
 ### Optional
-- Make the repo public before submission (the runner guide clones it), or tell me to change the clone instructions.
+- Make the repo public before submission: now step S5 of the submission checklist.

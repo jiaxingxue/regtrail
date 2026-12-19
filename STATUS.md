@@ -44,6 +44,7 @@ _Coordinator updates this at the end of every run._
 - Dec 17, 17:40 PT: Chris approved PR 19; merged. Follow-up PR: his RE6 wording ("2026-11 sample: 25 of 480 cases across partners (seed …), 9 from Kestrel Card, pending reviewer · 2026-12 sample drawn when the month closes").
 - Dec 17, 21:02 PT: Chris's Run 6 re-check passed: #37 (seed b867b20a0eba was the same across two Load demo scenario runs), #34 and #35. Feature work is done.
 - Dec 17, 21:30 PT: #38 (RE6 threshold "—" in the Hub, the panel and get-partner-kris). The `/debug` routes were removed from the code. Version 1.3.1. A history secret scan found nothing. NEEDS-CHRIS has an ordered submission checklist (S0–S7: deploy 1.3.1, key rotation, production, Sharing link plus K9, public repo, video, Devpost), with each step marked [Chris] or [Claude]. Tests: 537 passed, 6 skipped.
+- Dec 19, 00:28 PT: Chris finished S1 (1.3.1 deployed, Forge dev 3.6.0, `/debug` 404) and S2 (DEBUG_KEY removed, RUNNER_KEY rotated, demo runner OK). **Devpost deadline: Tue Dec 22, 12:00 PT**; Chris plans to submit Mon Dec 21. Kestrel RE5 98.3% → 97.9%: KST-55d77a (Nov 30 notice) had an error determination on Dec 16 and was corrected Dec 18, a day after its Dec 17 deadline; the judge guide now says last-month KRIs can change while cases mature.
 - **Next:** Chris works through S1–S7. I fill in the Sharing link and the video URL in docs/devpost.md and the README when he sends them.
 
 ## Run 5 — Wed Dec 16, 21:40 PT (before the freeze)

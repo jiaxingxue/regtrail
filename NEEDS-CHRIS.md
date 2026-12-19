@@ -65,7 +65,7 @@ cd ..
 | Assistant: `How is Kestrel doing on Reg E?` | RE6 is described as a pending sample review with the same "2026-11 sample: 25 of N cases across partners" figures, not a breach; one breached KRI (RE2). |
 | #34 / #35 (Run 5) | Issue panel "Last monitor run" shows the monitor run; reply text has paragraph breaks before Lookback, By year, Radar and Sample. |
 
-## After the freeze: submission checklist, in order (Fri Dec 18 → Mon Dec 21)
+## After the freeze: submission checklist, in order (Fri Dec 18 → Devpost deadline Tue Dec 22, 12:00 PT; you plan to submit Mon Dec 21)
 
 Feature work is done (Run 6 re-check passed, Dec 17 21:02 PT). Do these in order. **[Chris]** marks steps only you can do (deploys, secrets, sites, accounts, GitHub settings, video, Devpost). **[Claude]** marks steps I do, or have done. Commands are PowerShell, one per line.
 
@@ -126,7 +126,15 @@ cd ..
 - If `forge install` says the app is already installed on the site in development, you have two choices:
   - Uninstall the development installation first, with `forge uninstall -e development` (it asks for the site and product).
   - Or install production on a second, clean site. That site can also serve as the K9 site below.
-- RegTrail keeps its data per site, so reinstalling on the same site keeps the runs, decisions and ledger.
+- RegTrail keeps its data per site (cloudId), so reinstalling on the same site keeps the runs, decisions, ledger, settings and stored RE6 samples.
+- **Plan (Chris, Dec 19):** uninstall development from one-atlas-kcud (Jira **and** Confluence), install production there, and use a second clean site for K9 (S4). Uninstall when no agent task is running.
+```powershell
+forge uninstall -e development
+forge uninstall -e development
+```
+  (Run it once for Jira and once for Confluence; it asks for the site and product.)
+- **Kept:** gateway data for the site (uninstall only marks it uninstalled and revokes its laptop runners; install marks it installed again and keeps the settings), Jira work items and comments, the MRA items, the Confluence space `RT` and its pages (site content, not app data), and the gateway's links from monitor and radar keys to existing work items, so later runs update RT-… in place. The app uses no Forge storage or Forge variables.
+- **Redo after the install:** Studio → RegTrail Assistant → Surfaces → Work items **on**. Check that the Assistant lists the Reg E skill. Check RegTrail Admin (space `RT`, thresholds, Demo runner on). Do **not** click Load demo scenario: the items exist already. Re-register the laptop runner only for the video. Rovo chats and agent session cards from the development app don't carry over (not verified): start new ones for the video.
 - After installing, go to **Studio → Agents → RegTrail Assistant → Surfaces → Work items** and turn work items on again for the production app.
 - Then open **RegTrail Admin** and check the space, the runners and the "Demo runner on" setting. Click **Load demo scenario** only on a new site.
 
@@ -157,7 +165,7 @@ Remove-Item -Recurse -Force regtrail-public-check
 - Register the Kestrel laptop runner just before segment 8, and cut the registration out of the video.
 - Upload the video (YouTube, unlisted or public) and send me the URL.
 
-### S7. [Claude, then Chris] Devpost (deadline Mon Dec 21)
+### S7. [Claude, then Chris] Devpost (deadline **Tue Dec 22, 12:00 PT**; planned submission Mon Dec 21)
 - **[Claude]** When you send the Sharing link and the video URL, I put them into `docs/devpost.md` and the README and update STATUS.
 - **[Chris]** Paste `docs/devpost.md` into the Devpost form, add the Sharing link, the video URL, the repo link, and screenshots of the Hub, the issue panel and the Assistant's answer. Category: Best Agents (Rovo / Assignable). Keep the line "Not legal advice: validate rule packs with your compliance team." Then submit.
 

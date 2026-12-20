@@ -33,7 +33,7 @@ iwr https://fly.io/install.ps1 -useb | iex
 ## 1. Deploy the gateway to Fly.io (≈15 min)
 
 ```powershell
-cd C:\Xue\A_Xue_Workspace\Hackathon\Codegeist_2026\regtrail\spike-kit\gateway
+cd regtrail\spike-kit\gateway
 fly auth signup
 fly launch --no-deploy --copy-config --name regtrail-gw-<yourname>
 fly volumes create regtrail_data --size 1 --region sjc

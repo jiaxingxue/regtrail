@@ -1,5 +1,5 @@
 /**
- * RegTrail shared domain types. COORDINATOR-OWNED: request changes in NEEDS-CHRIS.md / from the coordinator.
+ * RegTrail shared domain types. COORDINATOR-OWNED: request changes in docs/build-log/NEEDS-CHRIS.md / from the coordinator.
  *
  * Data-direction rule (CLAUDE.md #2):
  *   - `DisputeCase` and `ComplaintRecord` exist ONLY inside a runner. They never cross the wire.

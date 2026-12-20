@@ -6,7 +6,7 @@
  *
  * Verified (fixtures / spike):  SendMessage request, GetTask request, unwrapped GetTask result,
  *   TASK_STATE_WORKING / COMPLETED / CANCELED, ROLE_AGENT message, artifacts, push callback body.
- * UNVERIFIED (flagged in NEEDS-CHRIS):  TASK_STATE_INPUT_REQUIRED rendering in Jira, and how the user's
+ * UNVERIFIED (flagged in docs/build-log/NEEDS-CHRIS.md):  TASK_STATE_INPUT_REQUIRED rendering in Jira, and how the user's
  *   reply arrives (expected: a new SendMessage whose message.taskId / contextId = the paused task's ids).
  */
 

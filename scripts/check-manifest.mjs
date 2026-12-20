@@ -35,7 +35,7 @@ const expectedScopes = [
 ];
 const scopes = [...(manifest.permissions?.scopes || [])].sort();
 if (JSON.stringify(scopes) !== JSON.stringify(expectedScopes))
-  fail(`scopes changed (${scopes.join(', ')}); scope changes need Chris's approval (NEEDS-CHRIS.md)`);
+  fail(`scopes changed (${scopes.join(', ')}); scope changes need Chris's approval (docs/build-log/NEEDS-CHRIS.md)`);
 const agentName = manifest.modules?.['rovo:agentConnector']?.[0]?.name;
 if (agentName !== 'RegTrail Test Runner') fail('agentConnector name must stay "RegTrail Test Runner"');
 

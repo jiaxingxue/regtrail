@@ -124,7 +124,8 @@ JSM partner portal, Teamwork Graph `graph:connector`, Snowflake/BigQuery/SQL Ser
 
 ```
 regtrail/
-  CLAUDE.md, README.md, STATUS.md, NEEDS-CHRIS.md, NEEDS-AGENTS.md
+  CLAUDE.md, README.md, PRIVACY.md
+  docs/build-log/ (STATUS.md, NEEDS-CHRIS.md, NEEDS-AGENTS.md: build status, Chris's tasks, Chris's test findings)
   docs/ (BUILD-SPEC.md, COORDINATOR-PROMPT.md, design/, spikes.md, judge-guide.md, devpost.md, video-script.md, architecture.md)
   contracts/                     # COORDINATOR ONLY: types.ts, a2a.ts, job-protocol.md, api.md (gateway /api), sql-schema.sql, actions.json, rulepack.schema.json, population.schema.json
   packages/rules/                # WP1 calendar+rules+testing math+radar+grammar

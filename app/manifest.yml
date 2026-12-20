@@ -1,5 +1,5 @@
 # RegTrail Forge app manifest. COORDINATOR-OWNED (scopes, remotes, modules).
-# Scope decision (Dec 15, Chris chose option B): Jira + minimal Confluence scopes. See NEEDS-CHRIS.md D1.
+# Scope decision (Dec 15, Chris chose option B): Jira + minimal Confluence scopes. See docs/build-log/NEEDS-CHRIS.md D1.
 # Deploy: forge deploy --approve SYSTEM_USER_CHANGE_RULE ; forge install --upgrade (Jira)
 modules:
   # Remote agent (assignable / @mention / Rovo Chat), A2A 1.0 with push notifications — verified in spike K8/K11.

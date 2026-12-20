@@ -96,6 +96,7 @@ Run the gateway locally: see [services/gateway/README.md](services/gateway/READM
 | `docs/devpost.md`, `docs/video-script.md` | Submission drafts |
 | `contracts/` | Shared types, A2A types, gateway API, job protocol, SQL schema |
 | `docs/COORDINATOR-PROMPT.md` | Prompt for the cloud coordinator agent |
+| `docs/build-log/` | Build log: `STATUS.md` (per run), `NEEDS-CHRIS.md` (decisions, deploys, re-checks), `NEEDS-AGENTS.md` (manual test findings) |
 | `docs/design/` | Design history (v6–v10) |
 | `docs/spikes.md`, `test/fixtures/a2a/` | Verified platform behavior and real recorded payloads |
 | `packages/rules` | Calendar, rule packs, testing math, radar, scope grammar |
@@ -131,6 +132,14 @@ Rule packs `regE-1005.11@v1.1` and `cfpb-complaints@v1.1`, calendar `frb-2022-20
 - **Personal data reporting:** the gateway stores Atlassian account IDs and the text of agent requests with the work-item key, as [PRIVACY.md](PRIVACY.md) states. It stores no display names; names are read from Jira when shown. Support for Atlassian's personal data reporting API (closed or deleted accounts) is future work.
 
 The same list appears in every Confluence workpaper (`KNOWN_LIMITATIONS` in `@regtrail/rules`).
+
+## How this was built
+RegTrail was built by a **solo developer with banking compliance experience**, who directed a **Claude coordinator** and **parallel Claude subagents**, one per work package (rules, runner, demo data, gateway, Forge app, docs).
+- **Specs and contracts:** the developer set the build spec and made the product and domain decisions. The coordinator kept the contracts and the manifest, and merged small PRs on green CI.
+- **Domain review:** every rule-pack, calendar and risk-logic change went through the developer's domain review (PRs labelled `needs-domain-review`).
+- **Manual re-checks:** the developer did every deploy and re-checked each fix by hand in Jira and Confluence. Findings went back to the agents as numbered items (#1–#38) for the next run.
+
+The full trail is in [docs/build-log/](docs/build-log/): per-run status, decisions, deploy steps, re-check tables and test findings.
 
 ## Privacy
 What RegTrail stores outside Atlassian, for how long, and how to ask for deletion: [PRIVACY.md](PRIVACY.md).

@@ -14,7 +14,7 @@ Read `docs/BUILD-SPEC.md` first. It is the source of truth; the design docs in `
 9. **Degrade gracefully** when the gateway or a runner is unavailable: a clear message, the last known results with their timestamp, never a crash.
 
 ## Boundaries
-- `contracts/` and `app/manifest.yml` scopes, remotes and modules: **coordinator only**. Request changes in `NEEDS-CHRIS.md` with the reason.
+- `contracts/` and `app/manifest.yml` scopes, remotes and modules: **coordinator only**. Request changes in `docs/build-log/NEEDS-CHRIS.md` with the reason.
 - `spike-kit/` and `test/fixtures/a2a/`: **read-only** reference.
 - `packages/rules` must not import `@forge/*`, any database driver or network code.
 - Rule-pack or calendar changes (`packages/rules/src/rules/**`, `packages/rules/src/calendar/**`) need the PR label `needs-domain-review` and Chris's approval before merge.
@@ -27,6 +27,6 @@ Read `docs/BUILD-SPEC.md` first. It is the source of truth; the design docs in `
 - Commands written for Chris: **PowerShell, one command per line**.
 
 ## Status files
-- `STATUS.md`: coordinator updates at the end of every run (done, in progress, blocked, test counts, next wave).
-- `NEEDS-CHRIS.md`: anything needing a real Atlassian site, secrets, deploys, UI checks, domain review or decisions.
-- `NEEDS-AGENTS.md`: Chris's findings from manual testing; process these first on each run.
+- `docs/build-log/STATUS.md`: coordinator updates at the end of every run (done, in progress, blocked, test counts, next wave).
+- `docs/build-log/NEEDS-CHRIS.md`: anything needing a real Atlassian site, secrets, deploys, UI checks, domain review or decisions.
+- `docs/build-log/NEEDS-AGENTS.md`: Chris's findings from manual testing; process these first on each run.

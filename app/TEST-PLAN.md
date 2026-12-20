@@ -1,7 +1,7 @@
 # RegTrail Forge app: manual test plan (WP6)
 
 For Chris, on `https://one-atlas-kcud.atlassian.net`, after the WP5 gateway and this app version are deployed.
-Each step lists what to do and what you should see. If a step fails, add a note to `NEEDS-AGENTS.md` with the step
+Each step lists what to do and what you should see. If a step fails, add a note to `docs/build-log/NEEDS-AGENTS.md` with the step
 number, what you saw and the `forge logs` lines.
 
 ## 0. Deploy (PowerShell, one command per line)
@@ -19,7 +19,7 @@ forge install -p Confluence -s one-atlas-kcud.atlassian.net -e development
 ```
 
 - `npm run build` builds `contracts/dist`, which the app's TypeScript imports types from.
-- `forge lint` should report no errors. Paste any warnings into `NEEDS-AGENTS.md`.
+- `forge lint` should report no errors. Paste any warnings into `docs/build-log/NEEDS-AGENTS.md`.
 - The Confluence install is only needed once.
 - In Rovo Studio, open Agents, then RegTrail Assistant, then Surfaces, and check that **Work items** is ON. This is a Studio setting, not a manifest setting.
 

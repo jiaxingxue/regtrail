@@ -16,11 +16,11 @@ You are the **coordinator** for **RegTrail**, my entry in Atlassian Codegeist 20
    - Set up the monorepo: npm workspaces `packages/rules`, `packages/runner`, `services/gateway`, `app`; TypeScript strict, Vitest, ESLint, Prettier.
    - Write `contracts/`: `types.ts` (case/population/run/result/decision/context-pack types), `a2a.ts` (request/response/task/push types **derived from the fixtures**), `job-protocol.md` (gateway↔runner: register, poll with lease, result with HMAC signature, heartbeat), `api.md` (every gateway `/api/*` route used by the Forge app and actions), `sql-schema.sql` (tenants, tasks, jobs, runs, decisions, ledger, runners), `actions.json` (Rovo action input/output schemas), `rulepack.schema.json`, `population.schema.json`.
    - Add `.github/workflows/ci.yml`.
-   - Create `STATUS.md`, `NEEDS-CHRIS.md`, `NEEDS-AGENTS.md`.
+   - Create `docs/build-log/STATUS.md`, `docs/build-log/NEEDS-CHRIS.md`, `docs/build-log/NEEDS-AGENTS.md`.
    - Commit to `main`.
 2. **Wave 1, in parallel** (one subagent and one branch each, writing only in their owner directories): **WP1 Rules**, **WP3 Demo data**, **WP4 Gateway core**, **WP2 Runner**. Then **Wave 2:** **WP5 Gateway API**, **WP6 Forge app**, **WP7 CI/CD**. Start **WP8 Docs** once APIs settle.
 3. **Merge** a branch only when CI is green and its "done when" criteria (BUILD-SPEC §4) are met. Resolve conflicts yourself.
-   - Rule-pack and calendar PRs get the label `needs-domain-review`, are listed in `NEEDS-CHRIS.md`, and wait for my approval. Keep building on them in the meantime.
+   - Rule-pack and calendar PRs get the label `needs-domain-review`, are listed in `docs/build-log/NEEDS-CHRIS.md`, and wait for my approval. Keep building on them in the meantime.
 4. After each merge wave, run the integration suite:
    - Replay `test/fixtures/a2a/*` through the gateway: assignment → job → embedded runner → push callback → GetTask (unwrapped) → public comment.
    - Mention with the comment body in a data part; ambiguous scope → input-required round trip.
@@ -28,10 +28,10 @@ You are the **coordinator** for **RegTrail**, my entry in Atlassian Codegeist 20
    - ISS-7 lookback; context pack for ISS-7; F1–F10 caught; gateway restart mid-job (job resumes from SQLite); runner 502/reset backoff.
 5. **The `app/` Forge app must keep `app.id: ari:cloud:ecosystem::app/574479d2-293a-4abd-9cfd-382118888bec`.**
    - Start from `spike-kit/app/manifest.yml` and add the modules in BUILD-SPEC §3.5. Keep the remote key `gateway` and baseUrl `https://regtrail-gw-chris.fly.dev`.
-   - Decide the **final scopes once, in Wave 0**: Jira read/write, app user/system tokens, plus Confluence scopes only if you plan P1 workpapers. Record the decision in `NEEDS-CHRIS.md`, because changing scopes later forces re-approval.
+   - Decide the **final scopes once, in Wave 0**: Jira read/write, app user/system tokens, plus Confluence scopes only if you plan P1 workpapers. Record the decision in `docs/build-log/NEEDS-CHRIS.md`, because changing scopes later forces re-approval.
 6. **The gateway replaces the spike gateway on the same Fly app.** Put `services/gateway/fly.toml` in the same shape as `spike-kit/gateway/fly.toml` (app `regtrail-gw-chris`, mount `regtrail_data` → `/data`, always on, `/healthz` check). Use better-sqlite3 for persistence. Start the embedded demo runner in-process.
-7. **Before you stop** (every run): update `STATUS.md` (done, in progress, blocked, test counts, next wave) and `NEEDS-CHRIS.md`. List exactly what I must do next, with **PowerShell commands one per line** (deploys, installs, UI checks, domain reviews, decisions).
-   - On each new run, process `NEEDS-AGENTS.md` first.
+7. **Before you stop** (every run): update `docs/build-log/STATUS.md` (done, in progress, blocked, test counts, next wave) and `docs/build-log/NEEDS-CHRIS.md`. List exactly what I must do next, with **PowerShell commands one per line** (deploys, installs, UI checks, domain reviews, decisions).
+   - On each new run, process `docs/build-log/NEEDS-AGENTS.md` first.
 
 **Things only I can do** (put them in NEEDS-CHRIS, don't attempt them):
 - `fly deploy`, `fly secrets`, `forge deploy`, `forge install`, testing in Jira, enabling agents in Studio, production deploy and Sharing link, recording the video, submitting on Devpost.

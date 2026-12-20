@@ -126,4 +126,7 @@ Rule packs `regE-1005.11@v1.1` and `cfpb-complaints@v1.1`, calendar `frb-2022-20
 
 The same list appears in every Confluence workpaper (`KNOWN_LIMITATIONS` in `@regtrail/rules`).
 
+## Privacy
+What RegTrail stores outside Atlassian, for how long, and how to ask for deletion: [PRIVACY.md](PRIVACY.md).
+
 > Not legal advice: validate rule packs with your compliance team.

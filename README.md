@@ -13,6 +13,11 @@ RegTrail is an Atlassian Forge app for **regulatory compliance testing and monit
 
 Built for **Codegeist 2026** (Apps for Specialized Industries — finance).
 
+**Requirements:** a site with **Rovo agents active**, which you can tell by an **Ask Rovo** button in Jira.
+- On a new free site, Rovo agents come with the **Teamwork Collection**. A free trial is offered in admin.atlassian.com → Apps → Add app.
+- Without Rovo, the agents can't be assigned or chatted with. The Hub, Admin, demo loader and Context Pack still work.
+- One installation link installs both Jira and Confluence. See [docs/judge-guide.md](docs/judge-guide.md).
+
 ## Two agents, both assignable
 
 | Agent | Forge module | How you use it | What it does |
@@ -123,6 +128,7 @@ Rule packs `regE-1005.11@v1.1` and `cfpb-complaints@v1.1`, calendar `frb-2022-20
 - **New-account status without a first deposit date:** the first deposit can't precede account opening, so a transfer within 30 days after `accountOpenedDate` is a new account (certain) and a transfer before opening is not. A transfer more than 30 days after opening, or a case with neither date, gets RE2 **needs-data** ("First deposit date missing; cannot determine new-account status"). Standard timelines are never assumed.
 - **Written confirmation:** an oral notice with `writtenConfirmationRequested` unknown (`null`) is treated as requiring provisional credit (no exception).
 - **Reg Z, Reg DD and BSA** rule packs are on the roadmap.
+- **Personal data reporting:** the gateway stores Atlassian account IDs and the text of agent requests with the work-item key, as [PRIVACY.md](PRIVACY.md) states. It stores no display names; names are read from Jira when shown. Support for Atlassian's personal data reporting API (closed or deleted accounts) is future work.
 
 The same list appears in every Confluence workpaper (`KNOWN_LIMITATIONS` in `@regtrail/rules`).
 

@@ -1,31 +1,41 @@
-1. Install RegTrail on **both Jira and Confluence** on the same Atlassian site with this installation link: `<SHARING LINK>`.
-
 # RegTrail judge guide (about 10 minutes)
 
 **Test where the data lives. Decide with full context.** This guide takes you from a fresh Atlassian site to both RegTrail agents, the Hub and the Context Pack. Each step lists what to do and what you should see.
 
 > Not legal advice: validate rule packs with your compliance team. All demo data is synthetic and fictional (Ridgeline Community Bank and its fintech partners Kestrel Card, Pinecone Wallet and Larkspur Pay). Numbers below come from the synthetic dataset.
 
-**You need:** an Atlassian Cloud site with Jira and Confluence, site-admin rights, and Rovo enabled. Allow about 10 minutes. The demo runner is built in, so you don't install anything on your computer.
+## Requirements
+
+- An Atlassian Cloud site with Jira and Confluence, and site-admin rights.
+- **A site with Rovo agents active**, which you can tell by an **Ask Rovo** button in Jira.
+  - On a new free site, Rovo agents come with the **Teamwork Collection**. A free trial is offered in **admin.atlassian.com → Apps → Add app**.
+  - Without Rovo, the agents can't be assigned or chatted with, so steps 4–6 and 9–11 won't work. The Hub, Admin, the demo loader and the Context Pack still work (steps 1–3, 7 and 8).
+- About 10 minutes. The demo runner is built in, so you don't install anything on your computer.
+
+**Navigation tips**
+- **RegTrail Admin** is under Jira's own **⚙ settings** (not the gear on Atlassian Home) **→ Apps** (or **Marketplace apps**) **→ RegTrail Admin**.
+- **The issue panel** opens from the **Apps** (hexagon) button under the work item's title.
+- **Rovo lists each RegTrail agent twice**, "(Jira)" and "(Confluence)", because the app is installed on both. Pick the **(Jira)** one.
 
 ## Step 1: Install (1 min)
 
-1. Open the installation link `<SHARING LINK>`, pick your site and install on **Jira**.
-2. Open the same link again and install on **Confluence** on the same site. Confluence is used for procedure pages in the Context Pack; without it RegTrail falls back to regulation citation links.
-3. Approve the requested permissions.
+1. Open the installation link `<SHARING LINK>`, pick your site and approve the requested permissions. **One link installs both Jira and Confluence** in a single step, so you don't need to open it twice. Confluence holds the procedure pages for the Context Pack. Without it, RegTrail falls back to regulation citation links.
+2. To assign work items to the RegTrail Assistant (step 10), open Rovo **Studio → Agents → RegTrail Assistant (Jira) → ⋯ → Edit agent → Surfaces** and turn **Work items** ON. This is a site setting, not part of the app.
 
-**Expected:** "RegTrail Hub" appears under **Apps** in Jira, and "RegTrail Admin" under **Jira settings ⚙ → Marketplace apps**.
+**Expected:** "RegTrail Hub" appears under **Apps** in Jira, and "RegTrail Admin" under Jira's **⚙ → Apps** (or **Marketplace apps**).
 
 ## Step 2: Create the spaces (1 min)
 
-1. In Jira, create a **team-managed** software space named `RegTrail` with the key **RT**. The defaults (To Do / In Progress / In Review / Done) are what RegTrail expects.
-2. In Confluence, create a space with the key **RT** (any name, for example `RegTrail`).
+1. In Jira, you need a **team-managed** software space named `RegTrail` with the key **RT**. Its default columns (To Do / In Progress / In Review / Done) are what RegTrail expects.
+   - On a new site, the welcome flow creates **"My Kanban Space"** (key **KAN**) for you. Rename it in **⋯ → Space settings** to the name `RegTrail` and key **RT**.
+   - Or create a new team-managed space with the key **RT**.
+2. In Confluence, create a space with the key **RT** (any name, for example `RegTrail`). In the **Create space** dialog, the key is under **Customize space key**.
 
 **Expected:** both spaces exist with the key `RT`. RegTrail writes only to these spaces.
 
 ## Step 3: Load the demo scenario (1 min)
 
-1. Go to **Jira settings ⚙ → Marketplace apps → RegTrail Admin**.
+1. Go to Jira's **⚙ → Apps** (or **Marketplace apps**) **→ RegTrail Admin**.
 2. Check the yellow notice at the top: "Not legal advice: validate rule packs with your compliance team."
 3. Click **Load demo scenario**.
 
@@ -39,7 +49,7 @@
 - Under **Runners**, the embedded demo runner is `online` with attestation `demo`.
 - Clicking the button again lists everything as `existing` (it is idempotent).
 
-Jira assigns its own keys (RT-1, RT-2, …). This guide uses the demo names ISS-7 and MRA-3; the Admin table shows which RT key each one got.
+Jira assigns its own keys (RT-1, RT-2, …), in creation order. This guide uses the demo names ISS-7 and MRA-3. On a fresh site, **ISS-7 = RT-4** and **MRA-3 = RT-5**, and the Admin table shows the mapping for your site.
 
 ## Step 4: Assign a Test Request to the RegTrail Test Runner (1 min)
 
@@ -125,7 +135,7 @@ Optional: type `test RE3 for Pinecone since Dec 1` in **Run now** and click **Ru
 
 ## Step 10: Assign a work item to the RegTrail Assistant (1 min)
 
-1. In Rovo **Studio → Agents → RegTrail Assistant → Surfaces**, turn **Work items** ON. This is a site setting, not part of the app.
+1. Check that **Work items** is ON in Rovo **Studio → Agents → RegTrail Assistant (Jira) → ⋯ → Edit agent → Surfaces** (step 1).
 2. In space RT, create a Task with the summary `Test RE2 provisional credit for Kestrel since Dec 1`.
 3. Assign it to **RegTrail Assistant**.
 
@@ -146,7 +156,8 @@ The RegTrail Assistant uses this skill automatically: it is attached to the agen
 | Yellow banner "RegTrail gateway unavailable" in the Hub or panel | The hosted gateway is restarting or unreachable. The page keeps showing the last known results with their timestamp. Wait a minute and click **Refresh**. The Assistant answers "RegTrail gateway unavailable (…)" instead of guessing. |
 | Yellow banner "No runner online", or a reply like "Kestrel laptop offline since …" | No runner covers that partner. In Admin → Runners, check that the embedded demo runner is `online` (Demo runner on), or revoke a stale partner runner so routing falls back to the demo runner. |
 | RegTrail Test Runner isn't offered in Assignee | Use a Jira software or business work item. Agents can't be assigned Jira Service Management requests. Make sure the app is installed on this site's Jira. |
-| RegTrail Assistant isn't offered in Assignee | Turn on **Studio → Agents → RegTrail Assistant → Surfaces → Work items** (step 10). |
+| RegTrail Assistant isn't offered in Assignee | Turn on **Studio → Agents → RegTrail Assistant (Jira) → ⋯ → Edit agent → Surfaces → Work items** (step 1). |
+| No Ask Rovo button, and no agents in Assignee or Chat | Rovo agents aren't active on the site. On a free site, start the Teamwork Collection trial in admin.atlassian.com → Apps → Add app (see Requirements). |
 | Agent session reply is visible but no public comment | The session reply is private ("Only visible to you"); the comment follows within about a minute. If the gateway restarted mid-run, the result is still in the Hub and the issue panel. |
 | Procedure shows "Regulation citation" instead of a Confluence page | The app isn't installed on Confluence, or there is no Confluence space with key RT. Fix it and click **Load demo scenario** again. |
 | Typed reply to the agent seems lost, or the agent asks again | Send replies with the ➤ (paper-plane) button in the session box, or press Enter. **Refine in Chat** opens Rovo Chat and starts over from the mention without sending your text. |

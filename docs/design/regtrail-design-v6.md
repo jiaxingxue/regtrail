@@ -137,8 +137,8 @@ All third-party data is **inbound only** (attachments and web triggers). There i
 
 | # | Pain point | Evidence | Strength |
 |---|---|---|---|
-| P1 | **Sponsor banks are being held responsible for partner compliance** | Shumaker: between 2022 and 2025 the FDIC, OCC and Federal Reserve issued consent orders against **seven** sponsor banks running BaaS programs. Banking Dive: consent orders highlight failures to do due diligence and to monitor partner activity regularly. A May 2026 OCC consent order against a community bank with payments partners followed similar themes. | Strong, current |
-| P2 | **Reg E dispute handling fails and triggers lookbacks** | Consumer Finance Monitor: one FDIC order covered Regulation E and DD violations and required a **4-year lookback** of Reg E dispute handling. | Strong |
+| P1 | **Sponsor banks are being held responsible for partner compliance** | In 2024, US banking regulators issued a series of consent orders against banking-as-a-service sponsor banks over weak oversight of their fintech partners. Banking Dive: consent orders highlight failures to do due diligence and to monitor partner activity regularly. A May 2026 OCC consent order against a community bank with payments partners followed similar themes. | Strong, current |
+| P2 | **Reg E dispute handling fails and triggers lookbacks** | One FDIC order (February 2024, FDIC-23-0038b) required a **4-year lookback** of the bank's handling of Regulation E disputes. | Strong |
 | P3 | **Strict, business-day-based deadlines** that are easy to miscount | 12 CFR 1005.11(c): determine within 10 business days; report results within 3 business days; correct within 1 business day. The 45-day extension requires provisional credit within 10 business days and notice within 2 business days of crediting. | Strong (regulation text) |
 | P4 | **Complaint deadlines**: 15 days to respond, up to 60 for a final response; late responses can be referred to supervision | CFPB company process page; NMP summary of the Company Portal Manual | Strong |
 | P5 | **Testing still runs on spreadsheets and samples**; full-population testing is out of reach manually | ABA Banking Journal: testing a sample is the only option for most teams; full-population testing removes unknown violations. Wolters Kluwer: some multi-billion-dollar institutions still use spreadsheets for regulatory compliance. ABA: risk testing "at its most primitive" is Excel line items. | Strong |
@@ -392,7 +392,7 @@ v6 adds **one domain-review item per day**: check any rule-pack change against t
 
 | Time | Segment |
 |---|---|
-| 0:00–0:30 | **Human hook:** "Maya reports a $480 charge she didn't make. Federal law (Regulation E) gives her bank 10 business days to decide or give her money back while it investigates. But Maya's bank is really a fintech app, and the bank holding the charter can't see the fintech's support desk." Then the context: seven sponsor banks got consent orders between 2022 and 2025, and one order required a 4-year lookback of Reg E disputes. |
+| 0:00–0:30 | **Human hook:** "Maya reports a $480 charge she didn't make. Federal law (Regulation E) gives her bank 10 business days to decide or give her money back while it investigates. But Maya's bank is really a fintech app, and the bank holding the charter can't see the fintech's support desk." Then the context: in 2024, regulators issued a series of consent orders against BaaS sponsor banks, and one FDIC order (FDIC-23-0038b, February 2024) required a 4-year lookback of Reg E disputes. |
 | 0:30–0:50 | Who: sponsor-bank compliance tester and CCO, fintech partner ops. Tools: Zendesk, processor exports, CFPB portal, spreadsheets. Your background in bank compliance. |
 | 0:50–1:20 | Partner uploads November data through the JSM portal; a Zendesk dispute streams in live; a file with full card numbers is rejected (data minimization) |
 | 1:20–2:05 | **Dispute Clock** on D-1042: deadlines adjusted for Thanksgiving, citation, LATE; then F6 (60-day window counted from the wrong date) |
@@ -439,9 +439,9 @@ Post-hackathon, the three could become one **"Trail" platform** with rule packs 
 - 12 CFR 1005.11 (eCFR): https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11
 - CFPB, company complaint process (15 / 60 days): https://www.consumerfinance.gov/compliance/consumer-complaint-program/company-process/
 - National Mortgage Professional, CFPB Company Portal (late responses may be referred): https://nationalmortgageprofessional.com/news/25538/regulatory-compliance-outlook-cfpbs-company-portal-consumer-complaints
-- Shumaker, bank-fintech liability allocation in BaaS (seven sponsor-bank consent orders 2022–2025): https://www.shumaker.com/?p=18355
+- Shumaker, bank-fintech liability allocation in BaaS: https://www.shumaker.com/?p=18355
 - Banking Dive, BaaS enforcement tracker: https://www.bankingdive.com/news/bank-fintech-partnership-enforcement-actions-baas-tracker/729121/
-- Consumer Finance Monitor, FDIC consent orders incl. Reg E 4-year lookback: https://www.consumerfinancemonitor.com/?p=41645
+- Consumer Finance Monitor, FDIC consent orders incl. FDIC-23-0038b (February 2024) and its Reg E 4-year lookback: https://www.consumerfinancemonitor.com/?p=41645
 - JD Supra / Bradley, OCC April 2026 consent order and community bank fintech partnerships: https://www.jdsupra.com:443/legalnews/the-occ-s-recent-consent-order-is-a-9422725/
 - ABA Banking Journal, full-population testing: https://bankingjournal.aba.com/?p=45954
 - ABA Banking Journal, automation and AI in risk and compliance testing: https://bankingjournal.aba.com/2020/09/automation-and-ai-solutions-in-risk-and-compliance-testing/

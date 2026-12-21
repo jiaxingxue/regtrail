@@ -35,6 +35,17 @@ _Coordinator updates this at the end of every run._
 - Chris deployed the Forge app (v3.0.0; `forge lint` clean) and installed it on Jira + Confluence. His fixes (b574679: app tsconfig emit, `app.rovo`, skill name, tools table) are on main.
 - CI was red on b574679 only because the npm `@forge/manifest` 13.10 schema rejects `app.rovo`; `check:manifest` now allows it (forge lint passes). Deploy commands updated in NEEDS-CHRIS, TEST-PLAN, README.
 
+## Demo video recorded — Mon Dec 21 (docs only)
+- **Video published** (public, 4:45): https://youtu.be/yn98Gru6jOQ. Linked in `docs/devpost.md` (Video demo field and the top of the story) and near the top of the README. `docs/video-script.md` now matches the final cut: a spoken intro on the title card ("RegTrail. Test where the data lives, and decide with full context."), then segments 1–11; segment 8 uses the runner **Bank laptop – Kestrel** (bank-executed). The Devpost AI-use disclosure says the narration uses an ElevenLabs AI voice.
+- **What the recording changed on the production site one-atlas-kcud** (Chris, Dec 21):
+  - New Test Request **RT-35** (Kestrel RE2), assigned to RegTrail Test Runner (segment 4).
+  - New Test Request **RT-36** (Pinecone RE2), run by **RegTrail Assistant** (segment 9).
+  - **RT-12** (ISS-7) reassigned to RegTrail Test Runner: a fresh lookback run with the same result as before, **249 affected cases / $66,048.69** (approved scope 2022-09-01 to 2026-12-15). **Escalate to Committee** was recorded in the hash-chained ledger (segment 7).
+  - Laptop runner **Bank laptop – Kestrel** (bank-executed) was registered for segment 8, then **revoked**.
+  - So the site now has extra runs and ledger entries from the recording; judges installing on their own site are not affected (data is kept per site).
+- No code changes; tests not re-run (docs only; last count 537 passed, 6 skipped).
+- **Next:** Chris submits on Devpost (S7) by Tue Dec 22, 12:00 PT.
+
 ## Run 6 — Wed Dec 16, 23:10 PT (#37, PR 19 approved by Chris and merged Dec 17)
 - NEEDS-AGENTS Dec 16 22:55 PT: #33 and #36 PASS. New P1 #37: monitor R-1RS8407Y flipped Kestrel RE6 (sampled) to 88.9%, a breach, which gave "2 KRIs breached".
 - Cause: the default seed is the population hash, and the monitor window moves daily, so the RE6 sample is redrawn each day.

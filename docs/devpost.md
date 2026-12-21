@@ -2,15 +2,19 @@
 
 **Tagline:** Test where the data lives. Decide with full context.
 
+**Video demo** (Devpost field): https://youtu.be/yn98Gru6jOQ
+
 **Category:** Apps for Specialized Industries (finance). **Bonus:** Best Agents (Rovo / Assignable).
 
-**Links:** [installation link](https://developer.atlassian.com/console/install/574479d2-293a-4abd-9cfd-382118888bec?signature=AYABeM8LsCxHmsXw%2Fpd9eEXpsBIAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYVa1ryogM6dM2yq8BFnzfwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKh3LHdd%2F02rDfd9vQIBEIA7pP0bw%2BGWk3Ut1yN0hBeBo7iwendyA9HyVovajKd63jT3jwTjRzAas9cVLAU5tpVfMtXyaCvMk%2FyaZBkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgG7ztgJHaw1ZCzzLZzE1jT6AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM5S%2FnECwv0Plc8v5LAgEQgDtLR%2Fa5nyFn9AqTgho1PqTcQtHHnpV7c8EaTx5uWpsaKPLZEYKRnZrbtk2r64HE%2BaCdvuOise%2FozQ92LAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZUNZCgb65UuJspc87NEh4EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzsHFeElcMVtthPqv4CARCAO4BSXVR7FWwPul2Z5smwMPBKgRR6cvULTj6Qi51Fkabi%2BrQb3AZYoeu9ydaYK9E864%2BZa32oKAplWv9rAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIELn6Ad7KMhQNrEa9xcIbv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIn2uGWYSqzJEMTM%2BS3OgSGex2YuTzYzDdUtK5Hd3qI7c9JMTM2Tv87qs8EH%2BkjD0zlAfz%2FP%2FEUpy0xG5008oTxpN0%3D&product=confluence&product=jira) · video `<VIDEO LINK>` · repo `https://github.com/jiaxingxue/regtrail` · judge guide [`docs/judge-guide.md`](judge-guide.md)
+**Links:** [installation link](https://developer.atlassian.com/console/install/574479d2-293a-4abd-9cfd-382118888bec?signature=AYABeM8LsCxHmsXw%2Fpd9eEXpsBIAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYVa1ryogM6dM2yq8BFnzfwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKh3LHdd%2F02rDfd9vQIBEIA7pP0bw%2BGWk3Ut1yN0hBeBo7iwendyA9HyVovajKd63jT3jwTjRzAas9cVLAU5tpVfMtXyaCvMk%2FyaZBkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgG7ztgJHaw1ZCzzLZzE1jT6AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM5S%2FnECwv0Plc8v5LAgEQgDtLR%2Fa5nyFn9AqTgho1PqTcQtHHnpV7c8EaTx5uWpsaKPLZEYKRnZrbtk2r64HE%2BaCdvuOise%2FozQ92LAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZUNZCgb65UuJspc87NEh4EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzsHFeElcMVtthPqv4CARCAO4BSXVR7FWwPul2Z5smwMPBKgRR6cvULTj6Qi51Fkabi%2BrQb3AZYoeu9ydaYK9E864%2BZa32oKAplWv9rAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIELn6Ad7KMhQNrEa9xcIbv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIn2uGWYSqzJEMTM%2BS3OgSGex2YuTzYzDdUtK5Hd3qI7c9JMTM2Tv87qs8EH%2BkjD0zlAfz%2FP%2FEUpy0xG5008oTxpN0%3D&product=confluence&product=jira) · [video demo](https://youtu.be/yn98Gru6jOQ) · repo `https://github.com/jiaxingxue/regtrail` · judge guide [`docs/judge-guide.md`](judge-guide.md)
 
 > Not legal advice: validate rule packs with your compliance team. All demo data is synthetic and fictional (Ridgeline Community Bank and its partners Kestrel Card, Pinecone Wallet and Larkspur Pay). Numbers marked *(synthetic)* come from the demo dataset.
 
+▶ **Watch the 4:45 demo:** [https://youtu.be/yn98Gru6jOQ](https://youtu.be/yn98Gru6jOQ)
+
 ## Inspiration
 
-When a consumer disputes a $480 debit-card charge, Regulation E gives the bank **10 business days** to resolve it or give provisional credit (12 CFR 1005.11(c)). It's easy to miscount around Thanksgiving. In banking-as-a-service, the dispute is handled by a fintech partner's tools, but the **sponsor bank** holding the charter is responsible. Between 2022 and 2025, US banking regulators issued consent orders against at least seven sponsor banks for weak partner oversight, and one order required a **4-year lookback** of Reg E dispute handling.
+When a consumer disputes a $480 debit-card charge, Regulation E gives the bank **10 business days** to resolve it or give provisional credit (12 CFR 1005.11(c)). It's easy to miscount around Thanksgiving. In banking-as-a-service, the dispute is handled by a fintech partner's tools, but the **sponsor bank** holding the charter is responsible. In 2024, US banking regulators issued a series of consent orders against banking-as-a-service sponsor banks over weak oversight of their fintech partners. One FDIC order (February 2024, FDIC-23-0038b) required a **4-year lookback** of the bank's handling of Regulation E disputes.
 
 Meanwhile, compliance testing still runs on quarterly spreadsheet extracts and small samples. Violations are found months after the consumer was harmed. The issue, the exam commitment it repeats, the procedure and what was decided last time live in different tools.
 
@@ -113,6 +117,12 @@ RegTrail ships **two** agents, and **both can be assigned Jira work items**:
 | Mention / chat | @mention in a comment → parses the scope; asks with options when ambiguous (A2A input required) | Rovo Chat → KRIs, Radar, explain a rule, Context Pack, record a decision |
 | Human in the loop | Input required with explicit options, never guesses | Rovo **Confirm** step before running a test or recording a decision |
 | Grounding | Deterministic templates: rule IDs, eCFR citations, run ID, rule-pack version, result hash, attestation label, "Not legal advice" | Actions return gateway data verbatim; no invented results |
+
+## AI-use disclosure
+
+- **RegTrail's own code makes no LLM calls.** The RegTrail Test Runner's replies are deterministic templates filled from computed results. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions, so every number is re-performable.
+- **Built with Claude.** A solo developer directed a Claude coordinator and parallel Claude subagents that wrote the code, tests and docs under the developer's spec, domain review and manual re-checks (see "How this was built" in the README).
+- **Video narration.** The demo video's voice-over uses an **ElevenLabs AI voice** reading the developer's script. The screen recordings are of the real app on the production site; all data shown is synthetic and fictional.
 
 ## Built with
 

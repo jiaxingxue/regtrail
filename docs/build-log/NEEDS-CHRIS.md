@@ -154,6 +154,7 @@ Remove-Item -Recurse -Force regtrail-public-check
 ```
 
 ### S6. [Chris] Video (`docs/video-script.md`, under 5 minutes)
+- **Done (Dec 21):** published at https://youtu.be/yn98Gru6jOQ (public, 4:45). Site changes from the recording are in STATUS.md ("Demo video recorded").
 - Record on production, with the demo scenario loaded. Admin → **Load demo scenario** starts a fresh monitor run.
 - In the session box, answer the agent's questions with ➤ (or Enter). "Refine in Chat" starts over without sending your text.
 - Refresh the work item after a run: comments and some card states only appear after a refresh.
@@ -166,7 +167,7 @@ Remove-Item -Recurse -Force regtrail-public-check
 - Upload the video (YouTube, unlisted or public) and send me the URL.
 
 ### S7. [Claude, then Chris] Devpost (deadline **Tue Dec 22, 12:00 PT**; planned submission Mon Dec 21)
-- **[Claude]** When you send the Sharing link and the video URL, I put them into `docs/devpost.md` and the README and update STATUS.
+- **[Claude] Done:** the Sharing link (PR 27) and the video URL are in `docs/devpost.md` and the README; the AI-use disclosure mentions the ElevenLabs narration.
 - **[Chris]** Paste `docs/devpost.md` into the Devpost form, add the Sharing link, the video URL, the repo link, and screenshots of the Hub, the issue panel and the Assistant's answer. Category: Best Agents (Rovo / Assignable). Keep the line "Not legal advice: validate rule packs with your compliance team." Then submit.
 
 ## Run 4 (Thu Dec 17, before the noon freeze): review the PR, merge, ONE redeploy of both, then re-check (PowerShell, one command per line)

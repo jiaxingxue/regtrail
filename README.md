@@ -2,6 +2,8 @@
 
 **Test where the data lives. Decide with full context.**
 
+▶ **Demo video (4:45):** [https://youtu.be/yn98Gru6jOQ](https://youtu.be/yn98Gru6jOQ)
+
 RegTrail is an Atlassian Forge app for **regulatory compliance testing and monitoring** in banking and fintech. A sponsor bank and its fintech partners run cited, versioned rule packs (Reg E error resolution, [12 CFR 1005.11](https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11); CFPB complaint timeliness) **on demand, continuously, and before deadlines are missed**, on data that never leaves its owner. Results land in Jira, beside the context needed to decide what to do about them.
 
 - **RegTrail Test Runner:** a remote agent (Forge `rovo:agentConnector`, A2A 1.0) that you **assign** or **@mention** on Jira work items.
@@ -86,7 +88,7 @@ Run the gateway locally: see [services/gateway/README.md](services/gateway/READM
 | [docs/architecture.md](docs/architecture.md) | Components, assignment sequence, data direction, trust controls |
 | [docs/runner-guide.md](docs/runner-guide.md) | Run a partner runner on a laptop or server |
 | [docs/devpost.md](docs/devpost.md) | Devpost submission draft |
-| [docs/video-script.md](docs/video-script.md) | Demo video script (4:30) |
+| [docs/video-script.md](docs/video-script.md) | Demo video script (final cut, 4:45) |
 
 ## Repo
 | Path | What |

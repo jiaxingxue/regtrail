@@ -14,7 +14,7 @@
 
 ## Inspiration
 
-When a consumer disputes a $480 debit-card charge, Regulation E gives the bank **10 business days** to resolve it or give provisional credit (12 CFR 1005.11(c)). It's easy to miscount around Thanksgiving. In banking-as-a-service, the dispute is handled by a fintech partner's tools, but the **sponsor bank** holding the charter is responsible. Between 2022 and 2025, US banking regulators issued consent orders against at least seven sponsor banks for weak partner oversight, and one order required a **4-year lookback** of Reg E dispute handling.
+When a consumer disputes a $480 debit-card charge, Regulation E gives the bank **10 business days** to resolve it or give provisional credit (12 CFR 1005.11(c)). It's easy to miscount around Thanksgiving. In banking-as-a-service, the dispute is handled by a fintech partner's tools, but the **sponsor bank** holding the charter is responsible. In 2024, US banking regulators issued a series of consent orders against banking-as-a-service sponsor banks over weak oversight of their fintech partners. One FDIC order (February 2024, FDIC-23-0038b) required a **4-year lookback** of the bank's handling of Regulation E disputes.
 
 Meanwhile, compliance testing still runs on quarterly spreadsheet extracts and small samples. Violations are found months after the consumer was harmed. The issue, the exam commitment it repeats, the procedure and what was decided last time live in different tools.
 
@@ -120,7 +120,7 @@ RegTrail ships **two** agents, and **both can be assigned Jira work items**:
 
 ## AI-use disclosure
 
-- **The product makes no LLM calls.** Every agent reply is a template filled from computed results, so every number is re-performable.
+- **RegTrail's own code makes no LLM calls.** The RegTrail Test Runner's replies are deterministic templates filled from computed results. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions, so every number is re-performable.
 - **Built with Claude.** A solo developer directed a Claude coordinator and parallel Claude subagents that wrote the code, tests and docs under the developer's spec, domain review and manual re-checks (see "How this was built" in the README).
 - **Video narration.** The demo video's voice-over uses an **ElevenLabs AI voice** reading the developer's script. The screen recordings are of the real app on the production site; all data shown is synthetic and fictional.
 

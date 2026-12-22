@@ -238,7 +238,7 @@ forge install --demo-site
 > - No secrets in the repo or logs; never log tokens, FITs or runner keys.
 > - FIT-verify every Jira/Forge request to the gateway. Authenticate runners with registration-derived keys. Sign and verify results. Scope every job to tenant + partner.
 > - Consumer data never leaves the runner. Only aggregates, rule outcomes, tokenized refs and hashes flow back. Nothing consumer-level goes into Forge storage or Teamwork Graph.
-> - Deterministic results and recommendations; no LLM. Agent text is templated, citing rule IDs, procedure sections, run IDs and decisions. Ask (INPUT_REQUIRED) on ambiguity.
+> - Deterministic results and recommendations; no LLM calls in RegTrail's own code. The Test Runner's text is templated, citing rule IDs, procedure sections, run IDs and decisions. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions. Ask (INPUT_REQUIRED) on ambiguity.
 > - Every run records rule-pack version, calendar version, as-of watermark, query hash, row count, seed, result hash and runner identity + attestation type, hash-chained.
 > - Synthetic fictional data only; show "Not legal advice: validate rule packs with your compliance team."
 > - Degrade gracefully when the gateway or a runner is unavailable.

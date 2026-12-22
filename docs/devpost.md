@@ -74,7 +74,7 @@ RegTrail is a Forge app plus a hosted gateway and portable runners.
 - **`@regtrail/rules`:** a pure TypeScript engine with no Forge, database or network imports. It covers the calendar, rule packs, seeded (re-performable) sampling, KRIs, the Deadline Radar, a deterministic scope grammar ("test RE2 for Kestrel since Dec 1") and result hashing.
 - **`@regtrail/runner`:** a CLI (`register`, `start`), files and Postgres connectors with mapping files, a PII screen, HMAC signing, and backoff with jitter.
 - **Synthetic data generator:** deterministic and seeded. It produces about 4 years of history for Ridgeline Community Bank and three partners (50k+ cases), plus a **time-driven live feed** in which cases arrive as a pure function of the clock, so deadlines approach in real time. Planted failures F1–F10 include late provisional credit around Thanksgiving 2026, repeating the root cause of a prior-year MRA.
-- **No LLM calls anywhere.** Agent replies are templates filled from computed results, so every number is re-performable.
+- **No LLM calls in RegTrail's own code.** The Test Runner's replies are templates filled from computed results; the Assistant's wording comes from Rovo, but its figures and decisions come from RegTrail's deterministic actions. Every number is re-performable.
 - We verified the platform behavior first with recorded payloads (spikes on day 1) and wrote contract tests that replay real A2A requests. Rules are tested table-driven, including holiday edge cases.
 
 ## Challenges we ran into
@@ -88,7 +88,7 @@ RegTrail is a Forge app plus a hosted gateway and portable runners.
 ## Accomplishments that we're proud of
 
 - **Both agent types are assignable on Jira work items**, and they share one deterministic engine. The remote Test Runner is reached over A2A; the built-in Assistant uses Rovo actions with a human Confirm step.
-- A partner's **laptop runner** produces a `partner-attested` result in Jira while its consumer data never leaves the laptop.
+- A **laptop runner** run by the bank or a partner produces a bank-executed or partner-attested result in Jira, while the consumer data never leaves that machine.
 - Every result is re-performable: same watermark and seed give the same result hash, recorded in a hash-chained ledger with rule-pack and calendar versions.
 - The Context Pack connects a test exception to the exam finding it repeats, the procedure that applies and what was already decided, at the moment someone has to decide.
 

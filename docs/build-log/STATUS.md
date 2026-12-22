@@ -44,7 +44,9 @@ _Coordinator updates this at the end of every run._
   - Laptop runner **Bank laptop – Kestrel** (bank-executed) was registered for segment 8, then **revoked**.
   - So the site now has extra runs and ledger entries from the recording; judges installing on their own site are not affected (data is kept per site).
 - No code changes; tests not re-run (docs only; last count 537 passed, 6 skipped).
-- **Next:** Chris submits on Devpost (S7) by Tue Dec 22, 12:00 PT.
+- **S7 done:** Chris submitted on Devpost on Mon Dec 21, 5:37 PM PT.
+- After the submission, `docs/devpost.md` was corrected (docs only, tests not re-run): "No LLM calls" now refers to RegTrail's own code, because the Assistant's wording comes from Rovo, and the laptop runner line covers both bank-executed and partner-attested runs. The README, `docs/architecture.md` and the v8 and v9 design docs now make the same distinction. The live Devpost page already has the corrected lines (Chris).
+- In progress: none. Blocked: none. **Next:** no open submission steps.
 
 ## Run 6 — Wed Dec 16, 23:10 PT (#37, PR 19 approved by Chris and merged Dec 17)
 - NEEDS-AGENTS Dec 16 22:55 PT: #33 and #36 PASS. New P1 #37: monitor R-1RS8407Y flipped Kestrel RE6 (sampled) to 88.9%, a breach, which gave "2 KRIs breached".

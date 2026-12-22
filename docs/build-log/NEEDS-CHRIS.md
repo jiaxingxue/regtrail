@@ -166,7 +166,8 @@ Remove-Item -Recurse -Force regtrail-public-check
 - Register the Kestrel laptop runner just before segment 8, and cut the registration out of the video.
 - Upload the video (YouTube, unlisted or public) and send me the URL.
 
-### S7. [Claude, then Chris] Devpost (deadline **Tue Dec 22, 12:00 PT**; planned submission Mon Dec 21)
+### S7. [Claude, then Chris] Devpost (deadline **Tue Dec 22, 12:00 PT**)
+- **Done:** Chris submitted on Devpost on Mon Dec 21, 5:37 PM PT.
 - **[Claude] Done:** the Sharing link (PR 27) and the video URL are in `docs/devpost.md` and the README; the AI-use disclosure mentions the ElevenLabs narration.
 - **[Chris]** Paste `docs/devpost.md` into the Devpost form, add the Sharing link, the video URL, the repo link, and screenshots of the Hub, the issue panel and the Assistant's answer. Category: Best Agents (Rovo / Assignable). Keep the line "Not legal advice: validate rule packs with your compliance team." Then submit.
 

@@ -67,7 +67,7 @@
 
 ### Design rules
 1. **One rules package.** `packages/rules` (`@regtrail/rules`) holds the calendar, rule packs, testing math and sampling. It's used by the runner (warehouse mode) and the Forge app (Lite mode). Pure TypeScript, no Forge imports, table-driven tests.
-2. **Deterministic verdicts.** Rules compute; nothing is generated. The agent's text is templated from results, with rule IDs, citations, run IDs and query hashes. Request parsing is a **deterministic grammar plus structured fields**; on ambiguity the agent asks (INPUT_REQUIRED) with explicit options. No LLM in the MVP. If you add one later, use it only to parse requests, never for verdicts, with a per-tenant cap.
+2. **Deterministic verdicts.** Rules compute; nothing is generated. The Test Runner's text is templated from results, with rule IDs, citations, run IDs and query hashes. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions. Request parsing is a **deterministic grammar plus structured fields**; on ambiguity the agent asks (INPUT_REQUIRED) with explicit options. No LLM calls in RegTrail's own code in the MVP. If you add one later, use it only to parse requests, never for verdicts, with a per-tenant cap.
 3. **Data minimization by direction.**
    - Atlassian → runner: work-item fields, the user's message, tenant/cloud ID.
    - Runner → Atlassian: aggregates, rule results, **tokenized** case refs.
@@ -245,7 +245,7 @@ Record results in `docs/spikes.md`, then lock the manifest.
 > - Don't change `app/manifest.yml` scopes, remotes or modules without a `NEEDS-CHRIS.md` request. No secrets in the repo, logs or prompts; never log tokens or FITs.
 > - Every runner request must be FIT-verified (JWKS). Use the invoking user's app token for agent-initiated Jira calls and the app system token only for scheduled monitoring writes to bank-only projects.
 > - Data minimization: no consumer names, PANs or account numbers anywhere. Only tokenized case refs and aggregates leave the runner. Forge stores run summaries and aggregates only.
-> - Deterministic results only; no LLM. Agent messages are templates filled from results, with rule IDs, citations, run IDs and query hashes. On ambiguous scope, ask with explicit options (INPUT_REQUIRED); never guess.
+> - Deterministic results only; no LLM calls in RegTrail's own code. The Test Runner's messages are templates filled from results, with rule IDs, citations, run IDs and query hashes. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions. On ambiguous scope, ask with explicit options (INPUT_REQUIRED); never guess.
 > - Every run records rule-pack version, calendar version, as-of watermark, query hash, population count, seed and result hash, written to the hash-chained ledger.
 > - `packages/rules` must not import `@forge/*` or any warehouse driver.
 > - Demo data is synthetic and fictional (Ridgeline Community Bank; Kestrel Card, Pinecone Wallet, Larkspur Pay). Show "Not legal advice: validate rule packs with your compliance team" in Admin, workpapers and the README.

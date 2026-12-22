@@ -55,7 +55,7 @@ See [docs/runner-guide.md](docs/runner-guide.md).
 - **Consumer data never leaves the runner.** Only aggregates, rule outcomes, tokenized case refs (for example `KST-2b8c44`) and hashes reach the gateway, Jira, Confluence or logs. No names, card numbers, account numbers or emails.
 - The runner's connector refuses sources with columns or values that look like consumer identifiers (PII screen).
 - Results are deterministic and re-performable: every run records the rule-pack version, calendar version, as-of watermark, population query hash, row count, sample seed, result hash, runner ID and attestation label in a hash-chained ledger.
-- No LLM calls anywhere. Agent replies are templates filled from computed results.
+- RegTrail's own code makes no LLM calls. The RegTrail Test Runner's replies are deterministic templates filled from computed results. The RegTrail Assistant runs inside Rovo: Rovo's model chooses which RegTrail action to call and phrases the answer, but every figure, rule outcome and escalation decision comes from RegTrail's deterministic actions.
 - Forge tokens are held in memory only for the work they authorize; they are never stored or logged.
 
 Details and diagrams: [docs/architecture.md](docs/architecture.md).
